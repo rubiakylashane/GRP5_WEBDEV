@@ -86,15 +86,15 @@
     <!-- UNIFORM NAVBAR -->
     <header>
         <div style="display: flex; align-items: center; gap: 30px;">
-            <img src="/images/LOGO.png" style="height: 36px; width: auto;" alt="Logo">
+            <img src="../images/LOGO.png" style="height: 36px; width: auto;" alt="Logo">
         </div>
         <div style="display: flex; align-items: center; gap: 24px;">
             <div style="display: flex; background-color: rgba(255,255,255,0.2); padding: 3px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.3); backdrop-filter: blur(8px);">
                 <button style="background: none; color: rgba(255,255,255,0.7); border: none; padding: 6px 20px; font-size: 11px; font-weight: 800; border-radius: 20px; cursor: pointer;">BUY</button>
                 <button onclick="if (!(window.handleSellEntryAction && window.handleSellEntryAction(event))) { const r=(sessionStorage.getItem('currentUserRole')||'').toLowerCase(); if (r==='admin') { window.location.href='../admin.php'; } else if (r==='seller') { window.location.href='../sellerhomeprofile.php'; } else { window.location.href='../sellerregistration.php'; } }" style="background-color: #ffffff; color: #000000; border: none; padding: 6px 20px; font-size: 11px; font-weight: 800; border-radius: 20px; cursor: pointer;">SELL</button>
             </div>
-            <a href="/index.php" style="color:white; font-size:20px; text-decoration:none;"><i class="fa-solid fa-house"></i></a>
-            <a href="/shoppingcart.php" style="color:white; font-size:20px; text-decoration:none;"><i class="fa-solid fa-bag-shopping"></i></a>
+            <a href="../index.php" style="color:white; font-size:20px; text-decoration:none;"><i class="fa-solid fa-house"></i></a>
+            <a href="../shoppingcart.php" style="color:white; font-size:20px; text-decoration:none;"><i class="fa-solid fa-bag-shopping"></i></a>
             <span id="loginStatus" style="color: #000000; font-size: 12px; font-weight: 600; background-color: rgba(255, 255, 255, 0.7); padding: 4px 8px; border-radius: 4px;">Not logged in</span>
         </div>
     </header>
@@ -102,7 +102,7 @@
     <div class="main-container">
         <div class="tabs">
             <div class="tab active">Shop Information</div>
-            <a href="/css/ReviewSubmit.php" class="tab" id="tab-review" onclick="return handleReviewTabClick(event)">Review & Submit</a>
+            <a href="../css/ReviewSubmit.php" class="tab" id="tab-review" onclick="return handleReviewTabClick(event)">Review & Submit</a>
         </div>
 
         <div class="form-content">
@@ -183,7 +183,7 @@
         <button class="btn-next" onclick="goToReview()">NEXT</button>
     </div>
 
-    <script src="/js/app.js"></script>
+    <script src="../js/app.js"></script>
     <script>
         const DOCUMENT_KEY = 'sellerDocumentMap';
         const STEP1_KEY = 'sellerRegistrationStep1Done';
@@ -229,8 +229,8 @@
             const token = sessionStorage.getItem('authToken');
             const currentUserId = sessionStorage.getItem('currentUserId');
             if (!token || !currentUserId) {
-                const next = '/css/SellerRegistration2.php';
-                window.location.href = '/login.php?next=' + encodeURIComponent(next);
+                const next = '../css/SellerRegistration2.php';
+                window.location.href = '../login.php?next=' + encodeURIComponent(next);
                 return false;
             }
             return true;
@@ -262,7 +262,7 @@
             formData.append('documentType', documentType);
             formData.append('file', file);
 
-            const response = await fetch('/api/seller/documents', {
+            const response = await fetch('../api/seller/documents', {
                 method: 'POST',
                 headers: getAuthHeaders(),
                 body: formData
@@ -402,7 +402,7 @@
             }
             saveData();
             sessionStorage.setItem(STEP1_KEY, '1');
-            window.location.href = "/css/ReviewSubmit.php";
+            window.location.href = "../css/ReviewSubmit.php";
         }
 
         function handleReviewTabClick(event) {

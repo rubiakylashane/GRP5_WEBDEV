@@ -5,14 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ukay Ukay | Log In</title>
-    <link rel="stylesheet" href="/css/login.css">
+    <link rel="stylesheet" href="./css/login.css">
 </head>
 <body>
 
 
     <div class="login-wrapper">
         <div class="logo-container">
-            <img src="/images/LOGO.png" alt="Ukay Ukay Logo">
+            <img src="./images/LOGO.png" alt="Ukay Ukay Logo">
         </div>
        
         <h2><strong>Log in</strong> to continue shopping</h2>
@@ -43,7 +43,7 @@
         async function fetchSellerRequests(userId, token) {
             if (!userId) return [];
             try {
-                const response = await fetch(`/api/seller/requests?userId=${encodeURIComponent(userId)}`, {
+                const response = await fetch(`./api/seller/requests?userId=${encodeURIComponent(userId)}`, {
                     headers: token ? { 'Authorization': 'Bearer ' + token } : {}
                 });
                 if (!response.ok) return [];
@@ -91,7 +91,7 @@
 
 
         async function loginUser(email, password) {
-            const response = await fetch('/api/auth/login', {
+            const response = await fetch('./api/auth/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -112,7 +112,7 @@
         async function hydrateSellerFlags(userId, token) {
             if (!userId) return;
             try {
-                const response = await fetch(`/api/profile/${encodeURIComponent(userId)}`, {
+                const response = await fetch(`./api/profile/${encodeURIComponent(userId)}`, {
                     headers: token ? { 'Authorization': 'Bearer ' + token } : {}
                 });
                 if (!response.ok) return;
@@ -165,7 +165,7 @@
                 sessionStorage.setItem('currentUserFullName', data.fullName);
                 await hydrateSellerFlags(data.userId, data.token);
                 // Role-based redirect: only use nextUrl if it was actually set by a redirect
-                const isDefaultUrl = (nextUrl === './index.php' || nextUrl === '/' || nextUrl === '/index.php');
+                const isDefaultUrl = (nextUrl === './index.php' || nextUrl === '/' || nextUrl === './index.php');
                 const sellerApproved = sessionStorage.getItem('currentUserSellerApproved') === 'true'
                     && (sessionStorage.getItem('currentUserVerificationStatus') || '').toUpperCase() === 'APPROVED';
                 const requestSummary = summarizeSellerRequests(await fetchSellerRequests(data.userId, data.token));

@@ -159,8 +159,8 @@
         async function loadStats() {
             try {
                 const [requestsRes, usersRes] = await Promise.all([
-                    fetch('/api/admin/requests', { headers: authHeader() }),
-                    fetch('/api/admin/users', { headers: authHeader() })
+                    fetch('./api/admin/requests', { headers: authHeader() }),
+                    fetch('./api/admin/users', { headers: authHeader() })
                 ]);
 
                 const requests = requestsRes.ok ? await requestsRes.json() : [];

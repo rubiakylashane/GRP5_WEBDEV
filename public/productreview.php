@@ -48,7 +48,7 @@
 <header>
     <div style="display:flex; align-items:center; gap:20px;">
         <button class="nav-btn home-trigger"><i class="fa-solid fa-house"></i></button>
-        <img src="/images/logo.png" style="height:32px; width:auto;" alt="Ukay Ukay">
+        <img src="./images/LOGO.png" style="height:32px; width:auto;" alt="Ukay Ukay">
     </div>
     <div style="display:flex; align-items:center; gap:20px;">
         <button class="nav-btn profile-trigger"><i class="fa-regular fa-user"></i></button>
@@ -58,7 +58,7 @@
 
 <div class="review-wrapper">
     <div class="product-preview">
-        <img id="productImg" src="/images/item1.jpg" alt="Product" onerror="this.src='/images/item1.jpg'">
+        <img id="productImg" src="./images/item1.jpg" alt="Product" onerror="this.src='./images/item1.jpg'">
         <div class="product-preview-info">
             <h2 id="productName">Loading product…</h2>
             <p id="productMeta">—</p>
@@ -86,8 +86,8 @@
     </div>
 </div>
 
-<script src="/js/jquery-3.6.0.min.js"></script>
-<script src="/js/app.js"></script>
+<script src="./js/jquery-3.6.0.min.js"></script>
+<script src="./js/app.js"></script>
 <script>
     const params = new URLSearchParams(window.location.search);
     const productId = params.get('productId');
@@ -101,14 +101,14 @@
 
     // Load product info
     if (productId) {
-        fetch('/api/products/' + productId)
+        fetch('./api/products/' + productId)
             .then(r => r.ok ? r.json() : null)
             .then(function(product) {
                 if (!product) return;
                 document.getElementById('productName').textContent = product.itemName || 'Product';
                 document.getElementById('productMeta').textContent = [product.category, product.size, product.itemCondition].filter(Boolean).join(' · ') || '—';
                 if (product.imagePath) {
-                    const src = product.imagePath.startsWith('/') ? product.imagePath : '/' + product.imagePath;
+                    const src = './' + product.imagePath.replace(/^\/+/, '');
                     document.getElementById('productImg').src = src;
                 }
             })
@@ -163,7 +163,7 @@
         };
         if (orderId) payload.orderId = parseInt(orderId);
 
-        fetch('/api/reviews', {
+        fetch('./api/reviews', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}) },
             body: JSON.stringify(payload)

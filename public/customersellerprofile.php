@@ -79,7 +79,7 @@
 
    <header style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; height: 90px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; box-sizing: border-box; z-index: 9999;">
     <div style="display: flex; align-items: center; gap: 30px;">
-        <img src="/images/logo.png" style="height: 36px; width: auto;" alt="Ukay Ukay">
+        <img src="./images/LOGO.png" style="height: 36px; width: auto;" alt="Ukay Ukay">
     </div>
 
     <div style="display: flex; align-items: center; gap: 24px; position: relative; z-index: 10000;">
@@ -322,7 +322,7 @@
 
     <main class="profile-container">
         <div class="profile-header-card">
-            <img id="profileImage" src="/images/profile-placeholder.jpg" alt="Seller profile" class="profile-image">
+            <img id="profileImage" src="./images/profile-placeholder.jpg" alt="Seller profile" class="profile-image">
             
             <div class="profile-info">
                 <div class="profile-title">
@@ -382,8 +382,8 @@
         </div>
     </main>
 
-    <script src="/js/jquery-3.6.0.min.js"></script>
-    <script src="/js/app.js"></script>
+    <script src="./js/jquery-3.6.0.min.js"></script>
+    <script src="./js/app.js"></script>
     <script>
         // Update login status label
         const loginStatusEl = document.getElementById('loginStatus');
@@ -432,14 +432,14 @@
 
             container.innerHTML = activeProducts.map((product) => {
                 const productId = product?.productId ?? product?.id ?? '';
-                const image = product?.imagePath || '/images/profile-placeholder.jpg';
+                const image = product?.imagePath || './images/profile-placeholder.jpg';
                 const title = product?.itemName || product?.productName || product?.name || 'Untitled Item';
                 const price = formatPrice(product?.price || product?.productPrice);
                 const description = product?.description ? String(product.description).slice(0, 90) : 'No description available.';
                 const details = [product?.itemCondition ? `Condition: ${product.itemCondition}` : null, product?.size ? `Size: ${product.size}` : null, product?.category ? `Category: ${product.category}` : null].filter(Boolean).join(' • ');
                 return `
                     <div class="seller-product-card masonry-item" data-product-id="${productId}">
-                        <img src="${image}" alt="${title}" onerror="this.src='/images/item1.jpg'">
+                        <img src="${image}" alt="${title}" onerror="this.src='./images/item1.jpg'">
                         <div class="seller-product-info">
                             <p class="seller-product-title item-title-badge">${title}</p>
                             <div class="seller-product-price item-price-tag">${price}</div>
@@ -463,9 +463,9 @@
             }
 
             const [seller, shop, products] = await Promise.all([
-                fetchJson(`/api/profile/${sellerId}`),
-                fetchJson(`/api/shops/seller/${sellerId}`).catch(() => null),
-                fetchJson(`/api/products/seller/${sellerId}`)
+                fetchJson(`./api/profile/${sellerId}`),
+                fetchJson(`./api/shops/seller/${sellerId}`).catch(() => null),
+                fetchJson(`./api/products/seller/${sellerId}`)
             ]);
 
             const safeSeller = seller || {};
@@ -476,7 +476,7 @@
             const displayName = formatDisplayName(safeSeller, safeShop);
             document.getElementById('sellerDisplayName').textContent = displayName;
             document.getElementById('profileImage').alt = displayName;
-            document.getElementById('profileImage').src = safeShop.shopLogoUrl || safeSeller.businessPermitUrl || '/images/profile-placeholder.jpg';
+            document.getElementById('profileImage').src = safeShop.shopLogoUrl || safeSeller.businessPermitUrl || './images/profile-placeholder.jpg';
             document.getElementById('sellerMeta').textContent = safeShop.shopName ? `Shop profile • ${safeShop.shopName}` : `Seller profile • ${safeSeller.fullName || safeSeller.businessName || 'Seller'}`;
             document.getElementById('aboutTitle').textContent = `About ${displayName}`;
             document.getElementById('aboutDescription').textContent = safeShop.shopDescription || safeSeller.businessDescription || 'This seller has not added a description yet.';

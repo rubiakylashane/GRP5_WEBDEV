@@ -5,14 +5,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Item Description</title>
-    <link rel="stylesheet" href="/css/ItemDescription.css" />
+    <link rel="stylesheet" href="./css/ItemDescription.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" defer></script>
   </head>
   <body>
     <header class="navbar">
       <div class="nav-left">
         <button class="icon-btn" type="button"><i class="fa-solid fa-magnifying-glass"></i></button>
-        <a href="index.php"><img src="/images/logo.png" class="brand-logo" alt="Ukay Ukay"></a>
+        <a href="index.php"><img src="./images/LOGO.png" class="brand-logo" alt="Ukay Ukay"></a>
       </div>
 
       <div class="nav-right">
@@ -31,7 +31,7 @@
       <aside class="sidebar">
         <section class="product-image-section">
           <div class="main-image">
-            <img id="mainImage" src="/images/item1.jpg" alt="Product image" />
+            <img id="mainImage" src="./images/item1.jpg" alt="Product image" />
           </div>
         </section>
 
@@ -110,8 +110,8 @@
       </main>
     </div>
 
-    <script src="/js/jquery-3.6.0.min.js"></script>
-    <script src="/js/app.js"></script>
+    <script src="./js/jquery-3.6.0.min.js"></script>
+    <script src="./js/app.js"></script>
     <script>
       function formatPrice(value) {
         if (value == null || value === '') return 'Price unavailable';
@@ -122,7 +122,7 @@
       function updateProductDetails(product) {
         if (!product) return;
 
-        document.getElementById('mainImage').src = product.imagePath || '/images/item1.jpg';
+        document.getElementById('mainImage').src = product.imagePath || './images/item1.jpg';
         document.getElementById('mainImage').alt = product.itemName || 'Product image';
         document.getElementById('productTitle').textContent = product.itemName || 'Untitled product';
         document.getElementById('productBrand').textContent = product.style || product.category || 'Fashion';
@@ -169,7 +169,7 @@
               return window.location.href = './login.php';
             }
 
-            fetch(`/api/cart/add?userId=${encodeURIComponent(userId)}&productId=${encodeURIComponent(productId)}`, {
+            fetch(`./api/cart/add?userId=${encodeURIComponent(userId)}&productId=${encodeURIComponent(productId)}`, {
               method: 'POST'
             })
               .then(response => {
@@ -195,7 +195,7 @@
           return;
         }
 
-        fetch(`/api/products/${encodeURIComponent(productId)}`)
+        fetch(`./api/products/${encodeURIComponent(productId)}`)
           .then(response => {
             if (!response.ok) return response.text().then(text => { throw new Error(text || 'Unable to load product details'); });
             return response.json();

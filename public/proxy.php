@@ -4,6 +4,10 @@
 require_once __DIR__ . '/../includes/config.php';
 
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
+$base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/proxy.php')), '/');
+if ($base !== '' && strpos($uri, $base . '/') === 0) {
+    $uri = substr($uri, strlen($base));
+}
 $target = JAVA_BACKEND_URL . $uri;
 
 $method = $_SERVER['REQUEST_METHOD'];

@@ -422,7 +422,7 @@
     <header class="topbar">
         <div class="topbar-left">
             <div class="brand">
-                <img src="/images/logo.png" alt="Ukay Ukay">
+                <img src="./images/LOGO.png" alt="Ukay Ukay">
                 <span>Seller Portal</span>
             </div>
         </div>
@@ -443,7 +443,7 @@
         <section class="hero">
             <article class="card hero-card">
                 <div class="avatar">
-                    <img id="sellerAvatar" src="/images/profile-placeholder.jpg" alt="Seller profile">
+                    <img id="sellerAvatar" src="./images/profile-placeholder.jpg" alt="Seller profile">
                 </div>
                 <div class="hero-copy">
                     <h1 id="welcomeTitle">Your seller dashboard is ready</h1>
@@ -544,7 +544,7 @@
         </section>
     </main>
 
-    <script src="/js/jquery-3.6.0.min.js"></script>
+    <script src="./js/jquery-3.6.0.min.js"></script>
     <script>
         const userId = sessionStorage.getItem('currentUserId');
         const token = sessionStorage.getItem('authToken');
@@ -571,7 +571,7 @@
 
         async function fetchSellerRequests() {
             try {
-                const response = await fetch(`/api/seller/requests?userId=${encodeURIComponent(userId)}`, { headers: authHeader() });
+                const response = await fetch(`./api/seller/requests?userId=${encodeURIComponent(userId)}`, { headers: authHeader() });
                 if (!response.ok) return [];
                 const requests = await response.json();
                 return Array.isArray(requests) ? requests : [];
@@ -634,12 +634,12 @@
                 const productId = product.productId || product.id;
                 const title = product.itemName || 'Untitled product';
                 const price = formatCurrency(product.price);
-                const imagePath = product.imagePath || '/images/item1.jpg';
+                const imagePath = product.imagePath || './images/item1.jpg';
                 const description = (product.description || 'No description yet.').trim();
                 const card = document.createElement('article');
                 card.className = 'product-card';
                 card.innerHTML = `
-                    <img src="${imagePath}" alt="${title}" onerror="this.src='/images/item1.jpg'">
+                    <img src="${imagePath}" alt="${title}" onerror="this.src='./images/item1.jpg'">
                     <div class="product-card-body">
                         <h4>${title}</h4>
                         <div class="price">${price}</div>
@@ -655,7 +655,7 @@
 
         async function loadSellerData() {
             try {
-                const profileResponse = await fetch(`/api/profile/${encodeURIComponent(userId)}`, { headers: authHeader() });
+                const profileResponse = await fetch(`./api/profile/${encodeURIComponent(userId)}`, { headers: authHeader() });
                 if (!profileResponse.ok) {
                     document.getElementById('sellerStatusBanner').style.display = 'block';
                     document.getElementById('sellerStatusTitle').textContent = 'Seller profile unavailable';
@@ -701,7 +701,7 @@
 
                 setAddProductEnabled(approved);
 
-                const productResponse = await fetch(`/api/products/seller/${encodeURIComponent(userId)}`, { headers: authHeader() });
+                const productResponse = await fetch(`./api/products/seller/${encodeURIComponent(userId)}`, { headers: authHeader() });
                 const products = productResponse.ok ? await productResponse.json() : [];
 
                 renderProducts(products || []);

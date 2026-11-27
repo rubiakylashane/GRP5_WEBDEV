@@ -109,15 +109,15 @@
     <!-- UNIFORM NAVBAR -->
     <header>
         <div style="display: flex; align-items: center; gap: 30px;">
-            <img src="/images/LOGO.png" style="height: 36px; width: auto;" alt="Logo">
+            <img src="../images/LOGO.png" style="height: 36px; width: auto;" alt="Logo">
         </div>
         <div style="display: flex; align-items: center; gap: 24px;">
             <div style="display: flex; background-color: rgba(255,255,255,0.2); padding: 3px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.3); backdrop-filter: blur(8px);">
                 <button style="background: none; color: rgba(255,255,255,0.7); border: none; padding: 6px 20px; font-size: 11px; font-weight: 800; border-radius: 20px; cursor: pointer;">BUY</button>
                 <button onclick="if (!(window.handleSellEntryAction && window.handleSellEntryAction(event))) { const r=(sessionStorage.getItem('currentUserRole')||'').toLowerCase(); if (r==='admin') { window.location.href='../admin.php'; } else if (r==='seller') { window.location.href='../sellerhomeprofile.php'; } else { window.location.href='../sellerregistration.php'; } }" style="background-color: #ffffff; color: #000000; border: none; padding: 6px 20px; font-size: 11px; font-weight: 800; border-radius: 20px; cursor: pointer;">SELL</button>
             </div>
-            <a href="/index.php" style="color:white; font-size:20px; text-decoration:none;"><i class="fa-solid fa-house"></i></a>
-            <a href="/shoppingcart.php" style="color:white; font-size:20px; text-decoration:none;"><i class="fa-solid fa-bag-shopping"></i></a>
+            <a href="../index.php" style="color:white; font-size:20px; text-decoration:none;"><i class="fa-solid fa-house"></i></a>
+            <a href="../shoppingcart.php" style="color:white; font-size:20px; text-decoration:none;"><i class="fa-solid fa-bag-shopping"></i></a>
             <span id="loginStatus" style="color: #000000; font-size: 12px; font-weight: 600; background-color: rgba(255, 255, 255, 0.7); padding: 4px 8px; border-radius: 4px;">Not logged in</span>
         </div>
     </header>
@@ -148,7 +148,7 @@
                 <div class="review-grid">
                     <div class="review-left">
                         <div class="profile-pic-container">
-                            <img id="reviewProfileImage" src="/images/profile-placeholder.jpg" alt="Profile Picture">
+                            <img id="reviewProfileImage" src="../images/profile-placeholder.jpg" alt="Profile Picture">
                         </div>
                         <div class="contact-info">
                             <strong>Contact Number</strong>
@@ -314,7 +314,7 @@
             };
 
             try {
-                const response = await fetch('/api/seller/request', {
+                const response = await fetch('../api/seller/request', {
                     method: 'POST',
                     headers: buildAuthHeaders(),
                     body: JSON.stringify(payload)

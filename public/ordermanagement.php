@@ -69,7 +69,7 @@
     <header class="navbar">
         <div style="display: flex; align-items: center; gap: 30px;">
             <button class="nav-icon-btn" onclick="window.location.href='./index.php'"><i class="fa-solid fa-magnifying-glass"></i></button>
-            <img src="/images/logo.png" style="height: 36px; width: auto; cursor:pointer;" alt="Logo" onclick="window.location.href='./index.php'">
+            <img src="./images/LOGO.png" style="height: 36px; width: auto; cursor:pointer;" alt="Logo" onclick="window.location.href='./index.php'">
         </div>
         <div style="display: flex; align-items: center; gap: 24px;">
             <div class="toggle-container">
@@ -117,8 +117,8 @@
         </main>
     </div>
 
-    <script src="/js/jquery-3.6.0.min.js"></script>
-    <script src="/js/app.js"></script>
+    <script src="./js/jquery-3.6.0.min.js"></script>
+    <script src="./js/app.js"></script>
     <script>
         const userId = sessionStorage.getItem('currentUserId');
         const token = sessionStorage.getItem('authToken');
@@ -147,7 +147,7 @@
         }
 
         // Load profile from API
-        fetch('/api/profile/' + userId, { headers: authHeader() })
+        fetch('./api/profile/' + userId, { headers: authHeader() })
             .then(r => r.json())
             .then(user => {
                 const name = user.fullName || user.email || 'User';
@@ -248,7 +248,7 @@
                 container.appendChild(card);
 
                 // Load order items
-                fetch('/api/orders/' + orderId + '/items', { headers: authHeader() })
+                fetch('./api/orders/' + orderId + '/items', { headers: authHeader() })
                     .then(r => r.json())
                     .then(items => {
                         const itemsDiv = document.getElementById('items-' + orderId);
@@ -259,11 +259,11 @@
                         itemsDiv.innerHTML = '';
                         items.forEach(function(item) {
                             const product = item.product || {};
-                            const imageUrl = product.imagePath || '/images/item1.jpg';
+                            const imageUrl = product.imagePath || './images/item1.jpg';
                             const itemDiv = document.createElement('div');
                             itemDiv.style.cssText = 'display:flex;gap:15px;margin-bottom:15px;';
                             itemDiv.innerHTML = `
-                                <img src="${imageUrl}" class="product-img" alt="${product.itemName || 'Item'}" onerror="this.src='/images/item1.jpg'">
+                                <img src="${imageUrl}" class="product-img" alt="${product.itemName || 'Item'}" onerror="this.src='./images/item1.jpg'">
                                 <div class="product-info">
                                     <h3>${product.itemName || 'Product'}</h3>
                                     <p>Size: ${product.size || '—'} · Condition: ${product.itemCondition || '—'}</p>
@@ -281,7 +281,7 @@
                     });
 
                 // Load shipment info
-                fetch('/api/shipments/order/' + orderId, { headers: authHeader() })
+                fetch('./api/shipments/order/' + orderId, { headers: authHeader() })
                     .then(r => r.json())
                     .then(shipments => {
                         const trackEl = document.getElementById('track-' + orderId);
@@ -312,7 +312,7 @@
         }
 
         // Load orders from API
-        fetch('/api/orders/customer/' + userId, { headers: authHeader() })
+        fetch('./api/orders/customer/' + userId, { headers: authHeader() })
             .then(r => {
                 if (!r.ok) throw new Error('Failed to load orders');
                 return r.json();

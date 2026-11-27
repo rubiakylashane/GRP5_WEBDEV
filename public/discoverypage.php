@@ -6,16 +6,16 @@
     <meta name="viewport" content="initial-scale=1, width=device-width" />
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="/css/homepage.css">
-    <link rel="stylesheet" href="/css/discoverypage.css">
-    <link rel="stylesheet" href="/css/discoveryglobal.css">
+    <link rel="stylesheet" href="./css/homepage.css">
+    <link rel="stylesheet" href="./css/discoverypage.css">
+    <link rel="stylesheet" href="./css/discoveryglobal.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <!-- Navbar -->
     <header class="navbar" style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; z-index: 9999;">    
         <div class="nav-left">
-            <img src="/images/logo.png" alt="Ukay Ukay" class="brand-logo" style="height: 36px; width: auto;">
+            <img src="./images/LOGO.png" alt="Ukay Ukay" class="brand-logo" style="height: 36px; width: auto;">
         </div>
         <div class="nav-right">
             <div class="toggle-container">
@@ -67,7 +67,7 @@
     </footer>
     
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="/js/app.js"></script>
+    <script src="./js/app.js"></script>
     <script>
         const userId = sessionStorage.getItem('currentUserId');
         const token = sessionStorage.getItem('authToken');
@@ -119,9 +119,9 @@
         let allProducts = [];
 
         function normalizeImg(path) {
-            if (!path || typeof path !== 'string' || path.trim() === '') return '/images/item1.jpg';
+            if (!path || typeof path !== 'string' || path.trim() === '') return './images/item1.jpg';
             if (/^https?:\/\//i.test(path.trim())) return path.trim();
-            return path.trim().startsWith('/') ? path.trim() : '/' + path.trim();
+            return './' + path.trim().replace(/^\/+/, '');
         }
 
         function renderProducts(products) {
@@ -149,7 +149,7 @@
                     const itemDiv = document.createElement('div');
                     itemDiv.style.cssText = 'position:relative;overflow:hidden;cursor:pointer;margin-bottom:16px;';
                     itemDiv.innerHTML = `
-                        <img src="${img}" alt="${name}" style="width:100%;height:auto;display:block;" onerror="this.src='/images/item1.jpg'">
+                        <img src="${img}" alt="${name}" style="width:100%;height:auto;display:block;" onerror="this.src='./images/item1.jpg'">
                         <div class="item-hover-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.15);opacity:0;transition:opacity 0.3s;display:flex;flex-direction:column;justify-content:space-between;padding:12px;box-sizing:border-box;">
                             <div style="display:flex;justify-content:space-between;align-items:center;">
                                 <div style="background:#1a1a1a;color:#fff;font-size:10px;font-weight:700;padding:6px 10px;text-transform:uppercase;">${name}</div>
@@ -184,7 +184,7 @@
                         }
                         
                         // Integrated headers payload prevents the 401/403 connection blocks
-                        fetch('/api/cart/add?userId=' + encodeURIComponent(userId) + '&productId=' + encodeURIComponent(pid), {
+                        fetch('./api/cart/add?userId=' + encodeURIComponent(userId) + '&productId=' + encodeURIComponent(pid), {
                             method: 'POST', 
                             headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader())
                         })
@@ -236,8 +236,8 @@
 
         // Load targeted data views based on parameters
         const apiUrl = categoryParam
-            ? '/api/products?category=' + encodeURIComponent(categoryParam)
-            : '/api/products';
+            ? './api/products?category=' + encodeURIComponent(categoryParam)
+            : './api/products';
 
         fetch(apiUrl)
             .then(r => r.ok ? r.json() : [])

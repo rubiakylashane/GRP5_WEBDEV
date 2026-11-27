@@ -16,7 +16,7 @@
 
   <header style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; height: 90px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; box-sizing: border-box; z-index: 9999;">
       <div style="display: flex; align-items: center; gap: 30px;">
-          <img src="/images/logo.png" style="height: 36px; width: auto;" alt="Logo">
+          <img src="./images/LOGO.png" style="height: 36px; width: auto;" alt="Logo">
       </div>
 
       <div style="display: flex; align-items: center; gap: 24px;">
@@ -37,7 +37,7 @@
 
     <section class="card" aria-labelledby="registration-title">
       <div class="card-inner">
-        <img class="check-list" src="/images/LOGO.png" alt="UKY logo" />
+        <img class="check-list" src="./images/LOGO.png" alt="UKY logo" />
         <p class="register-now-and">Register now and start selling with us today!</p>
         <button type="button" class="register-btn" id="registration-title" aria-label="Register">Register</button>
       </div>
@@ -48,10 +48,10 @@
     const registerBtn = document.getElementById('registration-title');
     if (registerBtn) {
       registerBtn.addEventListener('click', function() {
-        window.location.href = '/css/SellerRegistration2.php';
+        window.location.href = './css/SellerRegistration2.php';
       });
     }
   </script>
-  <script src="/js/app.js"></script>
+  <script src="./js/app.js"></script>
 </body>
 </html>

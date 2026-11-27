@@ -8,7 +8,7 @@
     <!-- Imports clean scalable vector icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Links to your unified homepage styles -->
-    <link rel="stylesheet" href="/css/homepage.css">
+    <link rel="stylesheet" href="./css/homepage.css">
 </head>
 <body>
 
@@ -24,7 +24,7 @@
                 <input type="text" id="searchInputField" class="search-input" placeholder="Search items...">
             </div>
             
-            <img src="/images/logo.png" alt="Ukay Ukay" class="brand-logo">
+            <img src="./images/LOGO.png" alt="Ukay Ukay" class="brand-logo">
         </div>
         <div class="nav-right">
             <div class="toggle-container">
@@ -44,9 +44,9 @@
          ========================================================================== -->
     <section class="hero-carousel">
         <div class="carousel-container" id="carouselContainer">
-            <div class="slide" style="background-image: url('/images/carousel-img1.jpg');"></div>
-            <div class="slide active" style="background-image: url('/images/carousel-img2.jpg');"></div>
-            <div class="slide" style="background-image: url('/images/carousel-img3.jpg');"></div>
+            <div class="slide" style="background-image: url('./images/carousel-img1.jpg');"></div>
+            <div class="slide active" style="background-image: url('./images/carousel-img2.jpg');"></div>
+            <div class="slide" style="background-image: url('./images/carousel-img3.jpg');"></div>
         </div>
         <div class="hero-overlay"></div>
         <div class="hero-content">
@@ -88,12 +88,12 @@
             <a href="./discoverypage.php" class="view-all">VIEW ALL ➔</a>
         </div>
         <div class="category-grid">
-            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=TOPS'"><img src="/images/tops.jpg" alt="Tops"><span>TOPS</span></div>
-            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=BOTTOMS'"><img src="/images/bottoms.jpg" alt="Bottoms"><span>BOTTOMS</span></div>
-            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=OUTERWEAR'"><img src="/images/outerwear.jpg" alt="Outerwear"><span>OUTERWEAR</span></div>
-            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=BAGS'"><img src="/images/bags.jpg" alt="Bags"><span>BAGS</span></div>
-            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=ACCESSORIES'"><img src="/images/accessories.jpg" alt="Accesories"><span>ACCESORIES</span></div>
-            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=SHIRTS'"><img src="/images/shirts.jpg" alt="Shirts"><span>SHIRTS</span></div>
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=TOPS'"><img src="./images/tops.jpg" alt="Tops"><span>TOPS</span></div>
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=BOTTOMS'"><img src="./images/bottoms.jpg" alt="Bottoms"><span>BOTTOMS</span></div>
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=OUTERWEAR'"><img src="./images/outerwear.jpg" alt="Outerwear"><span>OUTERWEAR</span></div>
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=BAGS'"><img src="./images/bags.jpg" alt="Bags"><span>BAGS</span></div>
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=ACCESSORIES'"><img src="./images/accessories.jpg" alt="Accesories"><span>ACCESORIES</span></div>
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=SHIRTS'"><img src="./images/shirts.jpg" alt="Shirts"><span>SHIRTS</span></div>
         </div>
     </section>
 
@@ -119,9 +119,9 @@
             <a href="#" class="btn-dark">LEARN MORE</a>
         </div>
         <div class="story-gallery">
-            <img src="/images/story1.jpg" alt="Story 1">
-            <img src="/images/story2.jpg" alt="Story 2">
-            <img src="/images/story3.jpg" alt="Story 3">
+            <img src="./images/story1.jpg" alt="Story 1">
+            <img src="./images/story2.jpg" alt="Story 2">
+            <img src="./images/story3.jpg" alt="Story 3">
         </div>
     </section>
 
@@ -130,13 +130,13 @@
             <h2>REAL FITS, REAL PEOPLE. <span class="handle">@UKAY.OFFICIAL</span></h2>
         </div>
         <div class="instagram-grid">
-            <img src="/images/fit1.jpg" alt="Fit 1">
-            <img src="/images/fit2.jpg" alt="Fit 2">
-            <img src="/images/fit3.jpg" alt="Fit 3">
-            <img src="/images/fit4.jpg" alt="Fit 4">
-            <img src="/images/fit5.jpg" alt="Fit 5">
-            <img src="/images/fit6.jpg" alt="Fit 6">
-            <img src="/images/fit7.jpg" alt="Fit 7">
+            <img src="./images/fit1.jpg" alt="Fit 1">
+            <img src="./images/fit2.jpg" alt="Fit 2">
+            <img src="./images/fit3.jpg" alt="Fit 3">
+            <img src="./images/fit4.jpg" alt="Fit 4">
+            <img src="./images/fit5.jpg" alt="Fit 5">
+            <img src="./images/fit6.jpg" alt="Fit 6">
+            <img src="./images/fit7.jpg" alt="Fit 7">
             <div class="insta-follow-card">
                 <p>FOLLOW US ON INSTAGRAM</p>
                 <span class="icon"><i class="fa-brands fa-instagram"></i></span>
@@ -234,7 +234,7 @@
         <button type="button" class="close-modal-btn" id="closeModalBtn">&times;</button>
         
         <div class="logo-container">
-            <img src="/images/LOGO.png" alt="Ukay Ukay Logo">
+            <img src="./images/LOGO.png" alt="Ukay Ukay Logo">
         </div>
        
         <h2><strong>Log in</strong> to continue shopping</h2>
@@ -260,8 +260,8 @@
         </div>
     </div>
 </div>
-<script src="/js/jquery-3.6.0.min.js"></script>
-<script src="/js/app.js"></script>
+<script src="./js/jquery-3.6.0.min.js"></script>
+<script src="./js/app.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const loginModal = document.getElementById('loginModalOverlay');

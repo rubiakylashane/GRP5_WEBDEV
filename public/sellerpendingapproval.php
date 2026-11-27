@@ -96,7 +96,7 @@
         async function fetchSellerRequests(userId, token) {
             if (!userId) return [];
             try {
-                const response = await fetch(`/api/seller/requests?userId=${encodeURIComponent(userId)}`, {
+                const response = await fetch(`./api/seller/requests?userId=${encodeURIComponent(userId)}`, {
                     headers: token ? { 'Authorization': 'Bearer ' + token } : {}
                 });
                 if (!response.ok) return [];
@@ -150,7 +150,7 @@
             }
 
             try {
-                const response = await fetch(`/api/profile/${encodeURIComponent(userId)}`, {
+                const response = await fetch(`./api/profile/${encodeURIComponent(userId)}`, {
                     headers: token ? { 'Authorization': 'Bearer ' + token } : {}
                 });
 

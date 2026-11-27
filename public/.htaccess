@@ -6,5 +6,6 @@ RewriteEngine On
 RewriteRule ^(api|api-docs|swagger-ui|images/uploaded|uploads)(/|\.|$) proxy.php [L]
 
 # Lumang .html links -> .php
-RewriteCond %{DOCUMENT_ROOT}/$1.php -f
-RewriteRule ^(.+)\.html$ /$1.php [R=301,L]
+RewriteCond %{REQUEST_FILENAME} ^(.+)\.html$
+RewriteCond %1.php -f
+RewriteRule ^(.+)\.html$ $1.php [R=302,L]

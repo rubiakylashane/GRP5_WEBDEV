@@ -67,7 +67,7 @@
     <header class="navbar" style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; height: 90px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; box-sizing: border-box; z-index: 9999;">
         <div class="nav-left" style="display: flex; align-items: center; gap: 30px;">
             <button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;"><i class="fa-solid fa-magnifying-glass"></i></button>
-            <img src="/images/logo.png" style="height: 36px; width: auto;" alt="Ukay Ukay">
+            <img src="./images/LOGO.png" style="height: 36px; width: auto;" alt="Ukay Ukay">
         </div>
         <div class="nav-right" style="display: flex; align-items: center; gap: 24px;">
             <div class="toggle-container" style="display: flex; background-color: rgba(255,255,255,0.2); padding: 3px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.3); margin-right: 12px;">
@@ -188,7 +188,7 @@
         </section>
     </main>
 
-    <script src="/js/jquery-3.6.0.min.js"></script>
+    <script src="./js/jquery-3.6.0.min.js"></script>
     <script src="js/app.js"></script>
     <script>
         const uploadBox = document.querySelector('.upload-box');
@@ -338,14 +338,14 @@
                 price: price,
                 stockQuantity: 1,
                 description: (flaws ? `${description}\nFlaw Notes: ${flaws}` : description) + tagsSuffix,
-                imagePath: '/images/default-product.png',
+                imagePath: './images/default-product.png',
                 size,
                 itemCondition,
                 status,
                 style: brand
             };
 
-            const requestUrl = `/api/products/seller/${encodeURIComponent(currentUserId)}`;
+            const requestUrl = `./api/products/seller/${encodeURIComponent(currentUserId)}`;
             const formData = new FormData();
             formData.append('product', JSON.stringify(productBody));
 

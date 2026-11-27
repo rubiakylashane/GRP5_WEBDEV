@@ -157,7 +157,7 @@
 
         async function loadLogs() {
             try {
-                const res = await fetch('/api/admin/audit-logs', { headers: authHeader() });
+                const res = await fetch('./api/admin/audit-logs', { headers: authHeader() });
                 if (!res.ok) throw new Error('Failed to load logs');
                 allLogs = await res.json();
                 renderRows(allLogs);

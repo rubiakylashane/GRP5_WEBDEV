@@ -488,7 +488,7 @@ registrationForm.addEventListener('submit', async (event) => {
   const idFile = document.getElementById('idUpload')?.files?.[0] || null;
 
   try {
-    const response = await fetch('/api/auth/register', {
+    const response = await fetch('./api/auth/register', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -509,7 +509,7 @@ registrationForm.addEventListener('submit', async (event) => {
       const idFormData = new FormData();
       idFormData.append('file', idFile);
       try {
-        const idResponse = await fetch('/api/discount/id-document?userId=' + encodeURIComponent(createdUser.userId), {
+        const idResponse = await fetch('./api/discount/id-document?userId=' + encodeURIComponent(createdUser.userId), {
           method: 'POST',
           body: idFormData
         });
