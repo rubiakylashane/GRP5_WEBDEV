@@ -1,0 +1,262 @@
+<?php require_once __DIR__.'/../includes/config.php'; ?>
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="initial-scale=1, width=device-width" />
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/homepage.css">
+    <link rel="stylesheet" href="/css/discoverypage.css">
+    <link rel="stylesheet" href="/css/discoveryglobal.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- Navbar -->
+    <header class="navbar" style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; z-index: 9999;">    
+        <div class="nav-left">
+            <img src="/images/logo.png" alt="Ukay Ukay" class="brand-logo" style="height: 36px; width: auto;">
+        </div>
+        <div class="nav-right">
+            <div class="toggle-container">
+                <button class="toggle-btn active" data-view="buy">BUY</button>
+                <button class="toggle-btn" id="sellToggle" data-view="sell" onclick="return window.handleSellEntryAction && window.handleSellEntryAction(event)">SELL</button>
+            </div>
+            <button class="icon-btn home-trigger" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
+            <button class="icon-btn profile-trigger" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
+            <button class="icon-btn cart-trigger" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
+            <span class="login-status" id="loginStatus" style="color: #ffffff;">Not logged in</span>
+        </div>
+    </header>      
+      
+    <!-- Search Section -->
+    <section class="hero-search-section" style="margin-top: 90px;">
+      <h1 class="discover" id="discoveryTitle">DISCOVER</h1>
+      <div class="search-bar">
+        <div class="frame2">
+          <input class="search" id="discoverySearch" placeholder="Search items..." type="text" />
+          <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true" style="cursor:pointer;" onclick="runSearch()"></i>
+        </div>
+      </div>
+            <p id="searchResultsMeta" style="margin-top:10px;text-align:center;color:#444;font-size:13px;font-family:'Inter', sans-serif;"></p>
+            <p id="searchResultsHint" style="margin-top:6px;text-align:center;color:#777;font-size:12px;font-family:'Inter', sans-serif;"></p>
+      <!-- Category filter chips -->
+      <div id="categoryChips" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;"></div>
+    </section>
+
+    <!-- Dynamic Masonry Grid -->
+    <section class="section-container">
+        <div id="dynamicMasonryContainer" class="masonry-grid">
+            <div class="loading-placeholder" style="width: 100%; text-align: center; padding: 60px 20px; color: #666; font-family: 'Inter', sans-serif;">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 24px; margin-bottom: 15px; color: #111;"></i>
+                <p>Loading curated vintage pieces...</p>
+            </div>
+        </div>
+    </section>
+
+    <footer style="background-color: #111111; color: #ffffff; padding: 60px 0; text-align: center; font-family: 'Inter', sans-serif;">
+      <div style="display: flex; justify-content: center; gap: 40px; margin-bottom: 20px;">
+        <b style="font-size: 14px; letter-spacing: 0.05em;">PRIVACY POLICY</b>
+        <b style="font-size: 14px; letter-spacing: 0.05em;">ABOUT UKAY</b>
+      </div>
+      <div style="display: flex; justify-content: center; gap: 20px; font-size: 20px; margin-bottom: 20px;">
+        <i class="fa-solid fa-globe"></i>
+        <i class="fa-brands fa-instagram"></i>
+      </div>
+      <div style="font-size: 12px; color: #666666;">© Ukay 2026</div>
+    </footer>
+    
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="/js/app.js"></script>
+    <script>
+        const userId = sessionStorage.getItem('currentUserId');
+        const token = sessionStorage.getItem('authToken');
+        const urlParams = new URLSearchParams(window.location.search);
+        const categoryParam = urlParams.get('category') || '';
+        const searchParam = (urlParams.get('search') || '').trim();
+
+        function authHeader() { 
+            return token ? { 'Authorization': 'Bearer ' + token } : {}; 
+        }
+
+        // Update login status display
+        const fullName = sessionStorage.getItem('currentUserFullName');
+        if (fullName) {
+            const statusEl = document.getElementById('loginStatus');
+            if (statusEl) statusEl.textContent = fullName;
+        }
+
+        // Show category title if filtered
+        if (categoryParam) {
+            document.getElementById('discoveryTitle').textContent = categoryParam.toUpperCase();
+            document.getElementById('discoverySearch').placeholder = 'Search in ' + categoryParam + '...';
+        }
+
+        if (searchParam) {
+            document.getElementById('discoverySearch').value = searchParam;
+        }
+
+        // Category chips
+        const categories = ['TOPS','BOTTOMS','OUTERWEAR','BAGS','ACCESSORIES','SHIRTS'];
+        const chipsContainer = document.getElementById('categoryChips');
+        categories.forEach(function(cat) {
+            const chip = document.createElement('button');
+            chip.textContent = cat;
+            chip.style.cssText = 'padding:8px 18px;border-radius:20px;border:1px solid #ddd;background:' + (categoryParam.toUpperCase() === cat ? '#fbce60' : 'white') + ';font-weight:700;font-size:12px;cursor:pointer;letter-spacing:0.05em;';
+            chip.addEventListener('click', function() {
+                window.location.href = './discoverypage.php?category=' + encodeURIComponent(cat);
+            });
+            chipsContainer.appendChild(chip);
+        });
+        
+        // "All" chip
+        const allChip = document.createElement('button');
+        allChip.textContent = 'ALL';
+        allChip.style.cssText = 'padding:8px 18px;border-radius:20px;border:1px solid #ddd;background:' + (!categoryParam ? '#fbce60' : 'white') + ';font-weight:700;font-size:12px;cursor:pointer;letter-spacing:0.05em;';
+        allChip.addEventListener('click', function() { window.location.href = './discoverypage.php'; });
+        chipsContainer.prepend(allChip);
+
+        let allProducts = [];
+
+        function normalizeImg(path) {
+            if (!path || typeof path !== 'string' || path.trim() === '') return '/images/item1.jpg';
+            if (/^https?:\/\//i.test(path.trim())) return path.trim();
+            return path.trim().startsWith('/') ? path.trim() : '/' + path.trim();
+        }
+
+        function renderProducts(products) {
+            const container = document.getElementById('dynamicMasonryContainer');
+            if (!products || products.length === 0) {
+                container.innerHTML = '<div style="text-align:center;padding:60px;color:#666;"><i class="fa-solid fa-box-open" style="font-size:48px;color:#ccc;margin-bottom:15px;display:block;"></i><p>No items found.</p></div>';
+                return;
+            }
+            container.innerHTML = '';
+            
+            // Partition products across a dynamic 4-column viewport layout
+            const columns = [[], [], [], []];
+            products.forEach((p, i) => columns[i % 4].push(p));
+            
+            columns.forEach(function(col) {
+                if (col.length === 0) return;
+                const colDiv = document.createElement('div');
+                colDiv.style.cssText = 'display:flex;flex-direction:column;flex:0 1 260px;max-width:260px;gap:16px;';
+                
+                col.forEach(function(p) {
+                    const pid = p.productId || p.id;
+                    const img = normalizeImg(p.imagePath || p.imageUrl);
+                    const name = p.itemName || 'Item';
+                    const price = parseFloat(p.price || 0).toFixed(2);
+                    const itemDiv = document.createElement('div');
+                    itemDiv.style.cssText = 'position:relative;overflow:hidden;cursor:pointer;margin-bottom:16px;';
+                    itemDiv.innerHTML = `
+                        <img src="${img}" alt="${name}" style="width:100%;height:auto;display:block;" onerror="this.src='/images/item1.jpg'">
+                        <div class="item-hover-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.15);opacity:0;transition:opacity 0.3s;display:flex;flex-direction:column;justify-content:space-between;padding:12px;box-sizing:border-box;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <div style="background:#1a1a1a;color:#fff;font-size:10px;font-weight:700;padding:6px 10px;text-transform:uppercase;">${name}</div>
+                                <div style="background:#fff;width:28px;height:28px;border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,0.1);"><i class="fa-solid fa-magnifying-glass"></i></div>
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;box-shadow:0 4px 10px rgba(0,0,0,0.15);">
+                                <div style="background:#1a1a1a;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:8px;">₱${price}</div>
+                                <button class="btn-add-cart-action" data-product-id="${pid}" data-product-name="${name}" style="background:#fff;color:#000;border:1px solid #1a1a1a;font-size:10px;font-weight:700;text-transform:uppercase;cursor:pointer;padding:8px;">ADD TO CART</button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Interaction listeners
+                    const overlay = itemDiv.querySelector('.item-hover-overlay');
+                    itemDiv.addEventListener('mouseenter', () => overlay.style.opacity = '1');
+                    itemDiv.addEventListener('mouseleave', () => overlay.style.opacity = '0');
+                    
+                    // Deep item details routing
+                    itemDiv.addEventListener('click', function(e) {
+                        if (e.target.closest('.btn-add-cart-action')) return;
+                        window.location.href = './ItemDescription.php?productId=' + pid;
+                    });
+                    
+                    // Add to cart execution
+                    const cartBtn = itemDiv.querySelector('.btn-add-cart-action');
+                    cartBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        if (!userId || !token) {
+                            alert("Authentication required before modifying shopping carts.");
+                            window.location.href = './login.php?next=' + encodeURIComponent(window.location.href);
+                            return;
+                        }
+                        
+                        // Integrated headers payload prevents the 401/403 connection blocks
+                        fetch('/api/cart/add?userId=' + encodeURIComponent(userId) + '&productId=' + encodeURIComponent(pid), {
+                            method: 'POST', 
+                            headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader())
+                        })
+                        .then(response => { 
+                            if (!response.ok) return response.text().then(t => { throw new Error(t); });
+                            alert('Successfully added ' + name + ' to your cart!'); 
+                        })
+                        .catch(err => alert('Cart addition failed: ' + (err.message || 'Please try again.')));
+                    });
+                    
+                    colDiv.appendChild(itemDiv);
+                });
+                container.appendChild(colDiv);
+            });
+        }
+
+        function runSearch() {
+            const meta = document.getElementById('searchResultsMeta');
+            const hint = document.getElementById('searchResultsHint');
+            const query = document.getElementById('discoverySearch').value.trim().toLowerCase();
+            if (!query) {
+                if (meta) meta.textContent = 'Showing all ' + allProducts.length + ' items';
+                if (hint) hint.textContent = '';
+                renderProducts(allProducts);
+                return;
+            }
+            const filtered = allProducts.filter(function(p) {
+                return (p.itemName || '').toLowerCase().includes(query) ||
+                        (p.category || '').toLowerCase().includes(query) ||
+                        (p.description || '').toLowerCase().includes(query);
+            });
+            if (meta) {
+                const noun = filtered.length === 1 ? 'item' : 'items';
+                meta.textContent = 'Showing ' + filtered.length + ' ' + noun + ' for "' + query + '"';
+            }
+            if (hint) {
+                if (filtered.length === 0) {
+                    hint.textContent = 'No exact matches. Try keywords like tops, jeans, shirt, bag, or vintage.';
+                } else {
+                    hint.textContent = '';
+                }
+            }
+            renderProducts(filtered);
+        }
+
+        document.getElementById('discoverySearch').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') runSearch();
+        });
+
+        // Load targeted data views based on parameters
+        const apiUrl = categoryParam
+            ? '/api/products?category=' + encodeURIComponent(categoryParam)
+            : '/api/products';
+
+        fetch(apiUrl)
+            .then(r => r.ok ? r.json() : [])
+            .then(products => {
+                allProducts = products || [];
+                if (searchParam) {
+                    runSearch();
+                } else {
+                    const meta = document.getElementById('searchResultsMeta');
+                    const hint = document.getElementById('searchResultsHint');
+                    if (meta) meta.textContent = 'Showing all ' + allProducts.length + ' items';
+                    if (hint) hint.textContent = '';
+                    renderProducts(allProducts);
+                }
+            })
+            .catch(() => {
+                document.getElementById('dynamicMasonryContainer').innerHTML =
+                    '<div style="text-align:center;padding:60px;color:#666;"><p>Could not load products. Please try again.</p></div>';
+            });
+    </script>
+  </body>
+</html>

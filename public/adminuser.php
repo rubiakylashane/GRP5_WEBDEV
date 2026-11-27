@@ -1,0 +1,19 @@
+<?php require_once __DIR__.'/../includes/config.php'; ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal Redirect</title>
+    <script>
+        const token = sessionStorage.getItem('authToken');
+        const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
+        if (!token || role !== 'admin') {
+            window.location.replace('./login.php');
+        } else {
+            window.location.replace('./admin.php');
+        }
+    </script>
+</head>
+<body></body>
+</html>

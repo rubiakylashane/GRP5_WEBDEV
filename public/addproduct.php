@@ -1,0 +1,395 @@
+<?php require_once __DIR__.'/../includes/config.php'; ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Product - Ukay Ukay</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/addproduct.css">
+    <link rel="stylesheet" href="css/globals.css">
+    <style>
+        /* Base Styles */
+        body { font-family: 'Inter', sans-serif; margin: 0; padding-top: 110px; background-color: #faf9ee; color: #333; }
+        * { box-sizing: border-box; }
+        
+        .layout-container { max-width: 1200px; margin: 0 auto; display: flex; gap: 40px; padding: 20px; align-items: start; }
+        
+        /* Left Column: Image Upload Preview */
+        .upload-section { flex: 1; background: white; padding: 25px; border-radius: 6px; border: 1px solid #e5e5e5; }
+        .upload-box { border: 2px dashed #ccc; border-radius: 6px; height: 300px; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #fdfdfd; cursor: pointer; color: #666; margin-bottom: 20px; }
+        .upload-box:hover { border-color: #fbce60; background: #fff9e6; }
+        .upload-box i { font-size: 40px; margin-bottom: 10px; color: #999; }
+        .tag-input-row { display: flex; gap: 10px; align-items: center; }
+        .tag-input-row input { flex: 1; }
+        .btn-tag-add { border: 1px solid #d9d9d9; background: #fff; border-radius: 6px; padding: 10px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .btn-tag-add:hover { background: #fafafa; }
+        .tags-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .tag-chip { background: #f5f5f5; padding: 6px 10px; border-radius: 16px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+        .tag-remove { border: none; background: transparent; padding: 0; line-height: 1; font-size: 14px; cursor: pointer; color: #666; }
+        .tag-remove:hover { color: #222; }
+
+        /* Right Column: Form */
+        .form-section { flex: 2; background: white; padding: 40px; border-radius: 6px; border: 1px solid #e5e5e5; }
+        .form-section h3 { margin-top: 0; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px; font-size: 18px; }
+        
+        .form-row { display: flex; gap: 20px; margin-bottom: 20px; }
+        .form-group { flex: 1; display: flex; flex-direction: column; }
+        .form-group label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+        .form-group input[type="text"], .form-group textarea, .form-group select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 4px; font-family: 'Inter', sans-serif; font-size: 14px; outline: none; }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: #fbce60; }
+        
+        /* Selection Pills (Categories, Sizes, Condition) */
+        .pill-group { display: flex; flex-wrap: wrap; gap: 10px; }
+        .pill-label { display: block; position: relative; cursor: pointer; }
+        .pill-label input { position: absolute; opacity: 0; cursor: pointer; }
+        .pill-text { display: block; padding: 8px 16px; background: #f5f5f5; border: 1px solid #e5e5e5; border-radius: 20px; font-size: 13px; transition: all 0.2s; }
+        .pill-label input:checked ~ .pill-text { background: #fbce60; border-color: #f7b92c; font-weight: 600; }
+
+        /* Color Selection */
+        .color-group { display: flex; flex-wrap: wrap; gap: 12px; }
+        .color-swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #ddd; cursor: pointer; display: inline-block; }
+        .color-swatch.active { border: 2px solid #333; transform: scale(1.1); }
+        .bg-black { background: #000; } .bg-white { background: #fff; } .bg-red { background: #ff4d4d; } .bg-orange { background: #ffa64d; }
+        .bg-yellow { background: #ffd24d; } .bg-green { background: #4dff4d; } .bg-blue { background: #4d4dff; } .bg-purple { background: #b34dff; }
+        .bg-pink { background: #ff4da6; } .bg-brown { background: #8b4513; } .bg-gray { background: #808080; }
+
+        /* Action Row */
+        /* Action Row */
+.action-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee; }
+.btn-submit { background: #fbce60; border: none; padding: 12px 40px; font-weight: 700; font-size: 14px; border-radius: 4px; cursor: pointer; }
+        .btn-submit:hover { background: #f7b92c; }
+    </style>
+</head>
+<body>
+
+    <header class="navbar" style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; height: 90px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; box-sizing: border-box; z-index: 9999;">
+        <div class="nav-left" style="display: flex; align-items: center; gap: 30px;">
+            <button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;"><i class="fa-solid fa-magnifying-glass"></i></button>
+            <img src="/images/logo.png" style="height: 36px; width: auto;" alt="Ukay Ukay">
+        </div>
+        <div class="nav-right" style="display: flex; align-items: center; gap: 24px;">
+            <div class="toggle-container" style="display: flex; background-color: rgba(255,255,255,0.2); padding: 3px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.3); margin-right: 12px;">
+                <button class="toggle-btn" style="background-color: #ffffff; color: #000000; border: none; padding: 6px 20px; font-size: 11px; font-weight: 800; border-radius: 20px; cursor: pointer;">BUY</button>
+                <button class="toggle-btn" onclick="if (!(window.handleSellEntryAction && window.handleSellEntryAction(event))) { const r=(sessionStorage.getItem('currentUserRole')||'').toLowerCase(); if (r==='admin') { window.location.href='./admin.php'; } else if (r==='seller') { window.location.href='./sellerhomeprofile.php'; } else { window.location.href='./sellerregistration.php'; } }" style="background: none; color: rgba(255,255,255,0.7); border: none; padding: 6px 20px; font-size: 11px; font-weight: 800; border-radius: 20px; cursor: pointer;">SELL</button>
+            </div>
+            <a href="index.php" style="color:white; text-decoration:none; font-size:20px; cursor:pointer;"><i class="fa-solid fa-house"></i></a>
+            <a href="ordermanagement.php" style="color:white; text-decoration:none; font-size:20px; cursor:pointer;"><i class="fa-regular fa-user"></i></a>
+            <a href="shoppingcart.php" style="color:white; text-decoration:none; font-size:20px; cursor:pointer;"><i class="fa-solid fa-bag-shopping"></i></a>
+            <span style="color: #000000; font-size: 14px;">Logged in</span>
+        </div>
+    </header>
+
+    <main class="layout-container">
+        <aside class="upload-section">
+            <input type="file" id="productPhotoInput" accept="image/*" style="display: none;">
+            <div class="upload-box">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <div>Upload Photo Here</div>
+            </div>
+        </aside>
+
+        <section class="form-section">
+            
+            <h3>Basic Product Information</h3>
+            <div class="form-row">
+                <div class="form-group" style="flex: 2;">
+                    <label>Product Name</label>
+                    <input type="text" id="productNameInput" placeholder="e.g. Vintage Plaid Button Down">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>Price (PHP)</label>
+                    <input type="text" id="productPriceInput" placeholder="0.00">
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label>Brand Name</label>
+                <input type="text" id="productBrandInput" placeholder="e.g. Levi's, Unbranded">
+            </div>
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label>Product Description</label>
+                <textarea id="productDescriptionInput" rows="4" placeholder="Describe the item..."></textarea>
+            </div>
+            <div class="form-group" style="margin-bottom: 40px;">
+                <label>Category</label>
+                <div class="pill-group">
+                    <label class="pill-label"><input type="radio" name="category" value="Tops" checked><span class="pill-text">Tops</span></label>
+                    <label class="pill-label"><input type="radio" name="category" value="Bottoms"><span class="pill-text">Bottoms</span></label>
+                    <label class="pill-label"><input type="radio" name="category" value="Outerwear"><span class="pill-text">Outerwear</span></label>
+                    <label class="pill-label"><input type="radio" name="category" value="Bags"><span class="pill-text">Bags</span></label>
+                    <label class="pill-label"><input type="radio" name="category" value="Accessories"><span class="pill-text">Accessories</span></label>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 40px;">
+                <label>Product Tags</label>
+                <div class="tag-input-row">
+                    <input type="text" id="productTagInput" placeholder="Type a tag and press Enter (e.g. vintage, y2k, streetwear)">
+                    <button type="button" class="btn-tag-add" id="addTagButton">Add Tag</button>
+                </div>
+                <div id="productTagsContainer" class="tags-container"></div>
+            </div>
+
+            <h3>Product Details</h3>
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label>Color</label>
+                <div class="color-group" id="productColorGroup">
+                    <span class="color-swatch bg-black active" data-color="Black"></span>
+                    <span class="color-swatch bg-white" data-color="White"></span>
+                    <span class="color-swatch bg-red" data-color="Red"></span>
+                    <span class="color-swatch bg-orange" data-color="Orange"></span>
+                    <span class="color-swatch bg-yellow" data-color="Yellow"></span>
+                    <span class="color-swatch bg-green" data-color="Green"></span>
+                    <span class="color-swatch bg-blue" data-color="Blue"></span>
+                    <span class="color-swatch bg-purple" data-color="Purple"></span>
+                    <span class="color-swatch bg-pink" data-color="Pink"></span>
+                    <span class="color-swatch bg-brown" data-color="Brown"></span>
+                    <span class="color-swatch bg-gray" data-color="Gray"></span>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 40px;">
+                <label>Size</label>
+                <div class="pill-group">
+                    <label class="pill-label"><input type="radio" name="size" value="XS"><span class="pill-text">XS</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="S"><span class="pill-text">S</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="M" checked><span class="pill-text">M</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="L"><span class="pill-text">L</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="XL"><span class="pill-text">XL</span></label>
+                </div>
+            </div>
+
+            <h3>Condition Section</h3>
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label>Condition Rating</label>
+                <div class="pill-group">
+                    <label class="pill-label"><input type="radio" name="condition" value="Like New" checked><span class="pill-text">Like New</span></label>
+                    <label class="pill-label"><input type="radio" name="condition" value="Excellent"><span class="pill-text">Excellent</span></label>
+                    <label class="pill-label"><input type="radio" name="condition" value="Good"><span class="pill-text">Good</span></label>
+                    <label class="pill-label"><input type="radio" name="condition" value="Fair"><span class="pill-text">Fair</span></label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Flaw Notes</label>
+                <textarea id="productFlawNotesInput" rows="2" placeholder="List any stains, tears, or missing buttons..."></textarea>
+            </div>
+
+            <div class="action-row">
+                <div class="form-group" style="width: 200px;">
+                    <label>Status</label>
+                    <select id="productStatusSelect">
+                        <option value="AVAILABLE">Active / Published</option>
+                        <option value="DRAFT">Draft</option>
+                    </select>
+                </div>
+                <button type="button" class="btn-submit" id="addProductButton">ADD ITEM</button>
+            </div>
+
+        </section>
+    </main>
+
+    <script src="/js/jquery-3.6.0.min.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        const uploadBox = document.querySelector('.upload-box');
+        const productPhotoInput = document.getElementById('productPhotoInput');
+        const categoryRadios = document.querySelectorAll('input[name="category"]');
+        const sizeRadios = document.querySelectorAll('input[name="size"]');
+        const conditionRadios = document.querySelectorAll('input[name="condition"]');
+        const colorSwatches = document.querySelectorAll('.color-swatch');
+        const addProductButton = document.getElementById('addProductButton');
+        const productTagInput = document.getElementById('productTagInput');
+        const addTagButton = document.getElementById('addTagButton');
+        const productTagsContainer = document.getElementById('productTagsContainer');
+        let selectedImageData = null;
+        let selectedColor = 'Black';
+        let productTags = [];
+
+        function renderTags() {
+            productTagsContainer.innerHTML = '';
+            productTags.forEach((tag, index) => {
+                const chip = document.createElement('span');
+                chip.className = 'tag-chip';
+                chip.innerHTML = `<span>${tag}</span><button type="button" class="tag-remove" aria-label="Remove ${tag}" data-index="${index}">×</button>`;
+                productTagsContainer.appendChild(chip);
+            });
+        }
+
+        function addTagsFromText(rawText) {
+            const candidates = String(rawText || '')
+                .split(',')
+                .map(tag => tag.trim())
+                .filter(tag => tag.length > 0);
+
+            candidates.forEach(tag => {
+                const normalized = tag.slice(0, 30);
+                if (!productTags.some(existing => existing.toLowerCase() === normalized.toLowerCase())) {
+                    productTags.push(normalized);
+                }
+            });
+
+            renderTags();
+        }
+
+        uploadBox.addEventListener('click', () => {
+            productPhotoInput.click();
+        });
+
+        productPhotoInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                selectedImageData = event.target.result;
+                uploadBox.style.backgroundImage = `url(${selectedImageData})`;
+                uploadBox.style.backgroundSize = 'cover';
+                uploadBox.style.backgroundPosition = 'center';
+                uploadBox.style.color = 'transparent';
+                uploadBox.style.border = 'none';
+                uploadBox.innerHTML = '';
+            };
+            reader.readAsDataURL(file);
+        });
+
+        colorSwatches.forEach(swatch => {
+            swatch.addEventListener('click', () => {
+                colorSwatches.forEach(s => s.classList.remove('active'));
+                swatch.classList.add('active');
+                selectedColor = swatch.dataset.color || selectedColor;
+            });
+        });
+
+        addTagButton.addEventListener('click', () => {
+            addTagsFromText(productTagInput.value);
+            productTagInput.value = '';
+            productTagInput.focus();
+        });
+
+        productTagInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                addTagButton.click();
+            }
+        });
+
+        productTagsContainer.addEventListener('click', (event) => {
+            const removeButton = event.target.closest('.tag-remove');
+            if (!removeButton) return;
+            const index = Number(removeButton.dataset.index);
+            if (Number.isInteger(index)) {
+                productTags.splice(index, 1);
+                renderTags();
+            }
+        });
+
+        function getCheckedValue(nodes, fallback) {
+            const checked = Array.from(nodes).find(node => node.checked);
+            return checked ? checked.value : fallback;
+        }
+
+        function buildRequestHeaders() {
+            const headers = {};
+            if (typeof getAuthHeaders === 'function') {
+                Object.assign(headers, getAuthHeaders());
+            } else {
+                const token = sessionStorage.getItem('authToken');
+                if (token) headers['Authorization'] = 'Bearer ' + token;
+            }
+            return headers;
+        }
+
+        async function submitProduct() {
+            const currentUserId = sessionStorage.getItem('currentUserId');
+            if (!currentUserId) {
+                alert('Please login before adding a product.');
+                window.location.href = 'login.php';
+                return;
+            }
+
+            const name = document.getElementById('productNameInput').value.trim();
+            const priceValue = document.getElementById('productPriceInput').value.trim();
+            const brand = document.getElementById('productBrandInput').value.trim();
+            const description = document.getElementById('productDescriptionInput').value.trim();
+            const flaws = document.getElementById('productFlawNotesInput').value.trim();
+            const status = document.getElementById('productStatusSelect').value;
+            addTagsFromText(productTagInput.value);
+
+            const tagsSuffix = productTags.length ? `\nTags: ${productTags.join(', ')}` : '';
+
+            if (!name || !priceValue) {
+                alert('Product name and price are required.');
+                return;
+            }
+
+            const price = parseFloat(priceValue.replace(/,/g, ''));
+            if (Number.isNaN(price) || price < 0) {
+                alert('Please enter a valid price.');
+                return;
+            }
+
+            const category = getCheckedValue(categoryRadios, 'Tops');
+            const size = getCheckedValue(sizeRadios, 'M');
+            const itemCondition = getCheckedValue(conditionRadios, 'Like New');
+
+            const productBody = {
+                itemName: name,
+                category,
+                price: price,
+                stockQuantity: 1,
+                description: (flaws ? `${description}\nFlaw Notes: ${flaws}` : description) + tagsSuffix,
+                imagePath: '/images/default-product.png',
+                size,
+                itemCondition,
+                status,
+                style: brand
+            };
+
+            const requestUrl = `/api/products/seller/${encodeURIComponent(currentUserId)}`;
+            const formData = new FormData();
+            formData.append('product', JSON.stringify(productBody));
+
+            const selectedFile = productPhotoInput.files && productPhotoInput.files[0];
+            if (selectedFile) {
+                formData.append('image', selectedFile);
+            }
+
+            const requestOptions = {
+                method: 'POST',
+                headers: buildRequestHeaders(),
+                body: formData
+            };
+
+            addProductButton.disabled = true;
+            addProductButton.textContent = 'Saving...';
+
+            try {
+                const response = await fetch(requestUrl, requestOptions);
+
+                if (!response.ok) {
+                    let text = await response.text();
+                    try {
+                        const json = JSON.parse(text);
+                        text = json?.message || json?.error || text;
+                    } catch (_) {
+                        // not JSON
+                    }
+                    throw new Error(text || 'Product save failed');
+                }
+
+                alert('Product saved successfully.');
+                window.location.href = 'inventorymanagement.php';
+            } catch (error) {
+                console.error('Add product failed', error);
+                alert(`Unable to save product: ${error.message}`);
+            } finally {
+                addProductButton.disabled = false;
+                addProductButton.textContent = 'ADD ITEM';
+            }
+        }
+
+        addProductButton.addEventListener('click', submitProduct);
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Para sa Apache (XAMPP/WAMP). Kailangan naka-enable ang mod_rewrite.
+DirectoryIndex index.php
+RewriteEngine On
+
+# API at uploaded images -> Java backend (via proxy.php)
+RewriteRule ^(api|api-docs|swagger-ui|images/uploaded|uploads)(/|\.|$) proxy.php [L]
+
+# Lumang .html links -> .php
+RewriteCond %{DOCUMENT_ROOT}/$1.php -f
+RewriteRule ^(.+)\.html$ /$1.php [R=301,L]

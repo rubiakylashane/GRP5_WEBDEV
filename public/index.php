@@ -1,0 +1,342 @@
+<?php require_once __DIR__.'/../includes/config.php'; ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ukay Ukay | Curated Vintage</title>
+    <!-- Imports clean scalable vector icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Links to your unified homepage styles -->
+    <link rel="stylesheet" href="/css/homepage.css">
+</head>
+<body>
+
+    <!-- ==========================================================================
+         1. STICKY NAVIGATION HEADER
+         ========================================================================== -->
+    <header class="navbar">
+        <div class="nav-left" style="position: relative; display: flex; align-items: center; gap: 30px;">
+            <div class="search-container" id="searchContainer">
+                <button class="icon-btn" id="searchToggleBtn" type="button">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+                <input type="text" id="searchInputField" class="search-input" placeholder="Search items...">
+            </div>
+            
+            <img src="/images/logo.png" alt="Ukay Ukay" class="brand-logo">
+        </div>
+        <div class="nav-right">
+            <div class="toggle-container">
+                <button class="toggle-btn active" data-view="buy">BUY</button>
+                <button class="toggle-btn" id="sellToggle" data-view="sell" onclick="return window.handleSellEntryAction && window.handleSellEntryAction(event)">SELL</button>
+            </div>
+            <button class="icon-btn home-trigger"><i class="fa-solid fa-house"></i></button>
+            <a href="./ordermanagement.php" class="icon-btn profile-trigger" aria-label="Order Management"><i class="fa-regular fa-user"></i></a>
+            <button class="icon-btn cart-trigger"><i class="fa-solid fa-bag-shopping"></i></button>
+            <button class="logout-btn" id="logoutBtn" type="button">LOG OUT</button>
+            <span class="login-status" id="loginStatus">Not logged in</span>
+        </div>
+    </header>
+
+    <!-- ==========================================================================
+         2. HERO SLIDER CAROUSEL (image_3a0bbe.jpg)
+         ========================================================================== -->
+    <section class="hero-carousel">
+        <div class="carousel-container" id="carouselContainer">
+            <div class="slide" style="background-image: url('/images/carousel-img1.jpg');"></div>
+            <div class="slide active" style="background-image: url('/images/carousel-img2.jpg');"></div>
+            <div class="slide" style="background-image: url('/images/carousel-img3.jpg');"></div>
+        </div>
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1>CURATED VINTAGE.<br>ONE OF A KIND.</h1>
+            <p>Real clothes with real stories.</p>
+            <div class="hero-buttons">
+       <a href="#products" class="btn btn-primary">SHOP NEW ARRIVALS</a>      
+         <a href="./discoverypage.php" class="btn btn-outline">BROWSE COLLECTION</a>
+            </div>
+        </div>
+        <button class="carousel-arrow prev" id="prevSlide">❮</button>
+        <button class="carousel-arrow next" id="nextSlide">❯</button>
+    </section>
+    
+<!-- ==========================================================================
+         3. TRUST FEATURES STRIP (FIGMA EXACT SEPARATORS)
+         ========================================================================== -->
+    <section class="features-bar">
+        <div class="feature-item">
+            <i class="fa-solid fa-bolt"></i> 
+            <div><strong>FAST SHIPPING</strong><p>Fast and reliable shipping</p></div>
+        </div>
+        <div class="feature-item">
+            <i class="fa-solid fa-shield-halved"></i> 
+            <div><strong>SECURE CHECKOUTS</strong><p>Safe Payments</p></div>
+        </div>
+        <div class="feature-item">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> 
+            <div><strong>NEW DROPS WEEKLY</strong><p>Fresh pieces every week</p></div>
+        </div>
+    </section>
+
+    <!-- ==========================================================================
+         4. SHOP BY CATEGORY (FIGMA EXACT SPELLING & RENDERING)
+         ========================================================================== -->
+    <section class="section-container">
+        <div class="section-header">
+            <h2>SHOP BY CATEGORY</h2>
+            <a href="./discoverypage.php" class="view-all">VIEW ALL ➔</a>
+        </div>
+        <div class="category-grid">
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=TOPS'"><img src="/images/tops.jpg" alt="Tops"><span>TOPS</span></div>
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=BOTTOMS'"><img src="/images/bottoms.jpg" alt="Bottoms"><span>BOTTOMS</span></div>
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=OUTERWEAR'"><img src="/images/outerwear.jpg" alt="Outerwear"><span>OUTERWEAR</span></div>
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=BAGS'"><img src="/images/bags.jpg" alt="Bags"><span>BAGS</span></div>
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=ACCESSORIES'"><img src="/images/accessories.jpg" alt="Accesories"><span>ACCESORIES</span></div>
+            <div class="category-card" onclick="window.location.href='./discoverypage.php?category=SHIRTS'"><img src="/images/shirts.jpg" alt="Shirts"><span>SHIRTS</span></div>
+        </div>
+    </section>
+
+    <!-- ==========================================================================
+         5. NEW ARRIVALS (Flexible Recommended Items)
+         ========================================================================== -->
+    <section class="section-container" id="newArrivalsSection">
+        <div class="section-header">
+            <h2>NEW ARRIVALS</h2>
+            <a href="./discoverypage.php" class="view-all">VIEW ALL ➔</a>
+        </div>
+
+        <div id="newArrivalsContainer" class="masonry-grid">
+            <div class="recommended-loading">Loading new arrivals…</div>
+        </div>
+    </section>
+
+    <section class="our-story-section">
+        <div class="story-text">
+            <h2>OUR STORY</h2>
+            <p>Ukay is more than a store; it’s a passion for timeless style, individuality, and sustainability. Every piece is handpicked for its quality, character, and uniqueness.</p>
+            <p><strong>No mass production. No restocks. Just real clothes with real stories.</strong></p>
+            <a href="#" class="btn-dark">LEARN MORE</a>
+        </div>
+        <div class="story-gallery">
+            <img src="/images/story1.jpg" alt="Story 1">
+            <img src="/images/story2.jpg" alt="Story 2">
+            <img src="/images/story3.jpg" alt="Story 3">
+        </div>
+    </section>
+
+    <section class="section-container">
+        <div class="section-header">
+            <h2>REAL FITS, REAL PEOPLE. <span class="handle">@UKAY.OFFICIAL</span></h2>
+        </div>
+        <div class="instagram-grid">
+            <img src="/images/fit1.jpg" alt="Fit 1">
+            <img src="/images/fit2.jpg" alt="Fit 2">
+            <img src="/images/fit3.jpg" alt="Fit 3">
+            <img src="/images/fit4.jpg" alt="Fit 4">
+            <img src="/images/fit5.jpg" alt="Fit 5">
+            <img src="/images/fit6.jpg" alt="Fit 6">
+            <img src="/images/fit7.jpg" alt="Fit 7">
+            <div class="insta-follow-card">
+                <p>FOLLOW US ON INSTAGRAM</p>
+                <span class="icon"><i class="fa-brands fa-instagram"></i></span>
+            </div>
+        </div>
+    </section>
+
+
+    <footer class="main-footer">
+        <div class="footer-links">
+            <a href="#">PRIVACY POLICY</a>
+            <a href="#">ABOUT UKAY</a>
+        </div>
+        <div class="footer-socials">
+            <a href="#"><i class="fa-solid fa-globe"></i></a>
+            <a href="#"><i class="fa-brands fa-instagram"></i></a>
+            <a href="#"><i class="fa-brands fa-x-twitter"></i></a>
+        </div>
+        <p class="copyright">© Ukay 2026</p>
+    </footer>
+
+    <div class="backend-functional-containers" style="display: none;padding: 40px 5%; background: #ffffff; border-top: 2px solid #000000;">
+        <section id="profile-section">
+            <h2>About Me</h2>
+            <div id="profileInfo">Not logged in.</div>
+            <form id="profileForm" style="margin-top:10px; display:none;">
+                <label>Full name<br><input type="text" id="profileFullName"></label><br>
+                <label>Contact number<br><input type="text" id="profileContactNo"></label><br>
+                <label>Email<br><input type="email" id="profileEmail"></label><br>
+                <label>Password<br><input type="password" id="profilePassword" placeholder="Leave blank to keep current"></label><br>
+                <button type="submit">Update Profile</button>
+                <div id="profileStatus"></div>
+            </form>
+        </section>
+
+        <section id="notifications-section">
+            <h2>Notifications</h2>
+            <div id="notifications">Not logged in.</div>
+        </section>
+
+        <section id="checkout-section">
+            <h2>Checkout</h2>
+            <form id="checkoutForm">
+                <label>Shipping address<br><input type="text" id="shippingAddress" required></label><br>
+                <label>Payment method<br>
+                    <select id="paymentMethod">
+                        <option>Cash on Delivery</option>
+                        <option>Card</option>
+                    </select>
+                </label><br>
+                <button type="submit">Place Order</button>
+            </form>
+        </section>
+
+        <section id="admin-section">
+            <h3>Verify Seller</h3>
+            <form id="verifySellerForm">
+                <label>Seller ID<br><input type="number" id="adminSellerId" required></label>
+                <button type="button" id="loadSellerDetailsBtn">Load Seller Details</button><br>
+                <label>Status<br>
+                    <select id="adminSellerStatus">
+                        <option value="APPROVED">APPROVED</option>
+                        <option value="REJECTED">REJECTED</option>
+                    </select>
+                </label><br>
+                <button type="submit">Submit Verification</button>
+                <div id="verifySellerStatus"></div>
+            </form>
+            <div id="sellerInfo">
+                <h4>Seller Details</h4>
+                <div id="sellerDetails">Enter a Seller ID and click Load Seller Details.</div>
+                <h4>Seller Products</h4>
+                <div id="sellerProducts">Seller products will appear here.</div>
+            </div>
+
+            <h3>Business Requests</h3>
+            <div id="adminRequests">Loading requests…</div>
+
+            <h3>Change User Account Status</h3>
+            <form id="changeAccountStatusForm">
+                <label>User ID<br><input type="number" id="adminUserId" required></label><br>
+                <label>Active<br>
+                    <select id="adminUserActive">
+                        <option value="true">Active</option>
+                        <option value="false">Suspended</option>
+                    </select>
+                </label><br>
+                <button type="submit">Update Status</button>
+                <div id="changeAccountStatusStatus"></div>
+            </form>
+        </section>
+    </div>
+<div class="login-modal-overlay" id="loginModalOverlay">
+    <div class="login-wrapper">
+        <button type="button" class="close-modal-btn" id="closeModalBtn">&times;</button>
+        
+        <div class="logo-container">
+            <img src="/images/LOGO.png" alt="Ukay Ukay Logo">
+        </div>
+       
+        <h2><strong>Log in</strong> to continue shopping</h2>
+       
+        <form id="modalLoginForm">
+            <div class="form-group">
+                <label for="modalEmail">EMAIL</label>
+                <input type="email" id="modalEmail" placeholder="Enter your email" required>
+            </div>
+            
+            <div style="margin-bottom: 20px; text-align: left;">
+    <label style="display: block; font-weight: bold; font-size: 14px; margin-bottom: 5px;">PASSWORD</label>
+    <input id="modalPassword" type="password" placeholder="Enter your password" style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; box-sizing: border-box;">
+    
+    </div>
+
+<button type="submit" class="btn-login" style="width: 100%; background-color: #fbce60; color: #000; border: none; padding: 12px; font-weight: bold; font-size: 14px; cursor: pointer; margin-bottom: 30px;">
+    LOG IN
+</button>
+        
+        <div class="signup-prompt">
+            Don't have an account? <a href="./REGISTRATION.php">Sign up</a>
+        </div>
+    </div>
+</div>
+<script src="/js/jquery-3.6.0.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const loginModal = document.getElementById('loginModalOverlay');
+
+        // --- EXISTING LOGIN MODAL LOGIC ---
+        function openLoginModal(nextUrl = './index.php') {
+            if (loginModal) {
+                sessionStorage.setItem('pendingRedirect', nextUrl);
+                loginModal.classList.add('active');
+                document.body.classList.add('modal-open');
+            } else {
+                window.location.href = `./login.php?next=${encodeURIComponent(nextUrl)}`;
+            }
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('modal') === 'login') {
+            openLoginModal('./index.php');
+        }
+
+        // NOTE: the SELL button's click handling (login check, pending-approval
+        // redirect, etc.) is handled centrally by the .toggle-btn logic in app.js
+        // to avoid duplicate/conflicting navigation.
+
+        // ==========================================
+        // NEW: EXPANDING SEARCH BAR LOGIC
+        // ==========================================
+        const searchToggleBtn = document.getElementById('searchToggleBtn');
+        const searchContainer = document.getElementById('searchContainer');
+        const searchInputField = document.getElementById('searchInputField');
+
+        function runHomepageSearch() {
+            if (!searchInputField) return;
+            const query = searchInputField.value.trim();
+            if (!query) return;
+            window.location.href = './discoverypage.php?search=' + encodeURIComponent(query);
+        }
+
+        if (searchToggleBtn && searchContainer) {
+            searchToggleBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const alreadyOpen = searchContainer.classList.contains('active');
+
+                // If the search bar is open and has text, treat click as submit.
+                if (alreadyOpen && searchInputField && searchInputField.value.trim()) {
+                    runHomepageSearch();
+                    return;
+                }
+
+                searchContainer.classList.toggle('active');
+
+                // Focus the cursor inside the input when opened
+                if (searchContainer.classList.contains('active')) {
+                    searchInputField.focus();
+                }
+            });
+
+            if (searchInputField) {
+                searchInputField.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        runHomepageSearch();
+                    }
+                });
+            }
+
+            // Close the search bar if the user clicks outside of it
+            document.addEventListener('click', function(e) {
+                if (!searchContainer.contains(e.target)) {
+                    searchContainer.classList.remove('active');
+                }
+            });
+        }
+    });
+</script>
+</script>
+</body>
+</html>

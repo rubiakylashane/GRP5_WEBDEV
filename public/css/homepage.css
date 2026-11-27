@@ -1,0 +1,1017 @@
+/* ==========================================================================
+   HOMEPAGE BRAND THEME VARIABLES
+   ========================================================================== */
+:root {
+    --bg-cream: #faf9ee;
+    --primary-yellow: #fbce60;
+    --text-black: #000000;
+    --text-muted: #555555;
+    --border-gray: #e0e0e0;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-cream);
+    font-family: 'Inter', sans-serif;
+    color: var(--text-black);
+    overflow-x: hidden;
+}
+
+/* ==========================================================================
+   GLOBAL STRUCTURE & SECTION REPAIR (Pushes View All to the far right)
+   ========================================================================== */
+.section-container {
+    padding: 40px 5%;
+    box-sizing: border-box;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 24px;
+    padding: 0;
+}
+
+.section-header h2 {
+    font-size: 22px;
+    font-weight: 900;
+    color: #1a1a1a;
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.view-all {
+    font-size: 11px;
+    font-weight: 800;
+    color: #1a1a1a;
+    text-decoration: none;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition: opacity 0.2s;
+}
+
+.view-all:hover {
+    opacity: 0.7;
+}
+
+/* ==========================================================================
+   1. TRANSPARENT NAVIGATION OVERLAY HEADER (FIGMA EXACT MATCH)
+   ========================================================================== */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 5%;
+    background-color: rgba(32, 34, 38, 0.00);
+    border-bottom: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 1000;
+    height: 90px;
+    box-sizing: border-box;
+    transition: background-color 0.3s ease, backdrop-filter 0.3s ease, box-shadow 0.3s ease;
+}
+
+.navbar.scrolled {
+    background-color: rgba(40, 44, 50, 0.78);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+}
+
+.nav-left {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.brand-logo {
+    height: 36px;
+    width: auto;
+}
+
+.icon-btn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff; 
+    transition: transform 0.2s;
+}
+
+.icon-btn:hover {
+    transform: scale(1.1);
+}
+
+.toggle-container {
+    display: flex;
+    background-color: rgba(255, 255, 255, 0.2); 
+    padding: 3px;
+    border-radius: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    margin-right: 12px;
+    backdrop-filter: blur(8px);
+}
+
+.toggle-btn {
+    background: none;
+    border: none;
+    padding: 6px 20px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    border-radius: 20px;
+    cursor: pointer;
+    color: rgba(255, 255, 255, 0.7);
+    text-transform: uppercase;
+}
+
+.toggle-btn.active {
+    background-color: #ffffff;
+    color: #000000;
+}
+
+.logout-btn {
+    display: none;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    padding: 7px 12px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+}
+
+.logout-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+/* ==========================================================================
+   2. HERO BLOCK (FIXED: LEFT-ALIGNED CONTENT & FULL VIEWPORT BLEED)
+   ========================================================================== */
+.hero-carousel {
+    position: relative;
+    height: 85vh; 
+    background-color: #111111;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end; 
+    justify-content: flex-start; 
+    width: 100%;
+}
+
+.carousel-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+.slide {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center 20%;
+    opacity: 0;
+    transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slide.active {
+    opacity: 0.65; 
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.4) 100%);
+    z-index: 2;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: left; 
+    color: #ffffff;
+    width: 100%;
+    max-width: 850px;
+    padding-left: 5%; 
+    padding-bottom: 80px; 
+    box-sizing: border-box;
+}
+
+.hero-content h1 {
+    font-size: 64px; 
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    margin: 0 0 16px 0;
+    text-transform: uppercase;
+}
+
+.hero-content p {
+    font-size: 18px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    margin: 0 0 32px 0;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.hero-buttons {
+    display: flex;
+    justify-content: flex-start; 
+    gap: 16px;
+}
+
+.btn {
+    padding: 14px 32px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    display: inline-block;
+    transition: all 0.2s ease;
+}
+
+.btn-primary {
+    background-color: var(--primary-yellow);
+    color: var(--text-black);
+    border: 1px solid var(--primary-yellow);
+}
+
+.btn-primary:hover {
+    background-color: #f5c44c;
+    transform: translateY(-1px);
+}
+
+.btn-outline {
+    border: 1px solid #ffffff;
+    color: #ffffff;
+}
+
+.btn-outline:hover {
+    background-color: #ffffff;
+    color: #000000;
+    transform: translateY(-1px);
+}
+
+.carousel-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    color: rgba(255, 255, 255, 0.6);
+    border: none;
+    font-size: 32px;
+    cursor: pointer;
+    z-index: 15;
+    transition: color 0.2s;
+}
+
+.carousel-arrow:hover {
+    color: #ffffff;
+}
+
+.prev { left: 40px; }
+.next { right: 40px; }
+
+/* ==========================================================================
+   3. TRUST FEATURES STRIP (VERTICAL BORDER DIVIDERS)
+   ========================================================================== */
+.features-bar {
+    display: flex;
+    justify-content: stretch;
+    align-items: stretch;
+    background-color: #ffffff;
+    border-bottom: 1px solid #e5e4da;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.feature-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0;
+    gap: 12px;
+    padding: 20px 20px;
+    border-right: 1px solid #e5e4da;
+    box-sizing: border-box;
+}
+
+.feature-item:last-child {
+    border-right: none;
+}
+
+.feature-item i {
+    font-size: 16px;
+    color: #1a1a1a;
+}
+
+.feature-item strong {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #1a1a1a;
+}
+
+.feature-item p {
+    margin: 2px 0 0 0;
+    font-size: 10px;
+    color: #777777;
+}
+
+/* ==========================================================================
+   4. SHOP BY CATEGORY (HIGH-RESOLUTION FULL IMAGE BOXES - NO SQUARES)
+   ========================================================================== */
+.category-grid {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    margin-top: 10px;
+}
+
+.category-card {
+    flex: 1;
+    background: transparent !important; /* 🔥 Clears background boxes entirely */
+    border: none !important; /* 🔥 Ensures zero restrictive borders */
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end; /* Keeps descriptions pinned flush to base line */
+    padding: 0;
+    text-decoration: none;
+}
+
+.category-card:hover {
+    transform: translateY(-4px);
+}
+
+.category-card img {
+    width: 100%; /* Spans across entire grid slot smoothly */
+    height: auto;
+    max-height: 140px; 
+    object-fit: contain; 
+    display: block;
+    background: transparent !important;
+    margin-bottom: 14px; 
+}
+
+.category-card span {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #1a1a1a;
+    text-transform: uppercase;
+    display: block;
+    margin-top: auto;
+}
+
+/* ==========================================================================
+   5. NEW ARRIVALS (PERFECT FIGMA ACCURACY REFRESH)
+   ========================================================================== */
+.masonry-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 20px;
+    justify-content: center;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.recommended-card {
+    width: 100%;
+    margin: 0;
+    position: relative;
+    background-color: #ffffff;
+    border: 1px solid #e8e8e8;
+    border-radius: 0;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.recommended-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.12);
+}
+
+.recommended-image img {
+    width: 100%;
+    height: 340px;
+    object-fit: cover;
+    display: block;
+    background: #f2efe7;
+    transition: transform 0.25s ease;
+}
+
+.recommended-card:hover .recommended-image img {
+    transform: scale(1.01);
+}
+
+.recommended-loading {
+    font-size: 16px;
+    color: #555;
+    text-align: center;
+    width: 100%;
+    padding: 40px 0;
+}
+
+.recommended-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.18) 100%);
+    pointer-events: none;
+}
+
+.recommended-details {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(17, 17, 17, 0.86);
+    border-radius: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+    pointer-events: none;
+}
+
+.recommended-label {
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+}
+
+.recommended-actions {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    gap: 6px;
+    justify-content: flex-start;
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+    pointer-events: none;
+}
+
+.recommended-price-pill {
+    flex: 0 0 70px;
+    min-height: 42px;
+    height: 42px;
+    background: #ff7b42;
+    border: 1px solid transparent;
+    color: #ffffff;
+    font-weight: 800;
+    border-radius: 0;
+    cursor: default;
+    padding: 0 10px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.recommended-actions .btn-view-item {
+    flex: 0 0 52px;
+    min-height: 42px;
+    height: 42px;
+    background: rgba(255, 255, 255, 0.98);
+    color: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+}
+
+.recommended-actions .btn-add-cart-action {
+    flex: 0 0 90px;
+    min-height: 42px;
+    height: 42px;
+    background: #111111;
+    color: #ffffff;
+    border: 1px solid #111111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+}
+
+.recommended-card:hover .recommended-details,
+.recommended-card:hover .recommended-actions {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+}
+
+.recommended-actions button {
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    border-radius: 0;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    box-sizing: border-box;
+}
+
+@media (max-width: 1400px) {
+    .masonry-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1000px) {
+    .masonry-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .masonry-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .masonry-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.recommended-actions .btn-view-item:hover {
+    background: #ffffff;
+    color: #000000;
+}
+
+.recommended-actions .btn-add-cart-action:hover {
+    background: #333333;
+}
+
+/* ==========================================================================
+   FULL-FRAME HOVER OVERLAY SYSTEM (NO TOP GAP / SEAMLESS COVER)
+   ========================================================================== */
+.item-hover-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%; 
+    background-color: rgba(255, 255, 255, 0.15); 
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px;
+    box-sizing: border-box;
+    z-index: 10;
+}
+
+.masonry-item:hover .item-hover-overlay {
+    opacity: 1;
+}
+
+.overlay-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.item-title-badge {
+    background-color: #1a1a1a;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 6px 10px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 82%;
+}
+
+.zoom-icon-circle {
+    background-color: #ffffff;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 13px;
+    color: #000000;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+.overlay-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+.item-price-tag {
+    background-color: #1a1a1a;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px;
+}
+
+.item-price-tag span {
+    color: #888888;
+    font-size: 9px;
+    margin-left: 3px;
+}
+
+.btn-add-cart-action {
+    background-color: #ffffff;
+    color: #000000;
+    border: 1px solid #1a1a1a;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, color 0.2s;
+}
+
+.btn-add-cart-action:hover {
+    background-color: var(--primary-yellow);
+    color: #000000;
+}
+
+/* ==========================================================================
+   6. OUR STORY SECTION (YELLOW CONTAINER BLOCK)
+   ========================================================================== */
+.our-story-section {
+    background-color: #f9d162;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 40px;
+    padding: 60px 6%;
+    align-items: center;
+}
+
+.story-text h2 {
+    font-size: 28px;
+    font-weight: 900;
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+.story-text p {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.btn-dark {
+    display: inline-block;
+    background-color: var(--text-black);
+    color: #ffffff;
+    padding: 12px 24px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    letter-spacing: 0.05em;
+}
+
+.story-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 250px;
+    gap: 15px;
+    align-items: stretch;
+    background-color: #f9d162 !important;
+}
+
+.story-gallery > * {
+    overflow: hidden;
+    background-color: #f9d162 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+}
+
+.story-gallery img {
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 100% !important;
+    min-height: 100% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    display: block !important;
+    background-color: #f9d162 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* ==========================================================================
+   7. REAL FITS INSTAGRAM GRID (8 COLUMNS ELEMENTS)
+   ========================================================================== */
+.instagram-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 10px;
+}
+
+.instagram-grid img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    background-color: #e5e4da;
+}
+
+.insta-follow-card {
+    background-color: #1a1a1a;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 10px;
+    cursor: pointer;
+}
+
+.insta-follow-card p {
+    font-size: 10px;
+    font-weight: 700;
+    margin: 0 0 8px 0;
+    letter-spacing: 0.05em;
+}
+
+.insta-follow-card .icon {
+    font-size: 16px;
+}
+
+/* ==========================================================================
+   9. GLOBAL SYSTEM FOOTER
+   ========================================================================== */
+.main-footer {
+    background-color: #111111;
+    color: #ffffff;
+    padding: 40px 4%;
+    text-align: center;
+}
+
+.footer-links {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-bottom: 20px;
+}
+
+.footer-links a {
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+    text-decoration: none;
+    letter-spacing: 0.05em;
+}
+
+.footer-socials {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    font-size: 18px;
+    margin-bottom: 20px;
+}
+
+.footer-socials a {
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.copyright {
+    font-size: 11px;
+    color: #666666;
+    margin: 0;
+}
+
+/* Solid background for pages without a dark hero image */
+.navbar.solid-bg {
+    background-color: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(5px);
+    z-index: 9999;
+}
+
+.navbar.solid-bg .icon-btn,
+.navbar.solid-bg .login-status,
+.navbar .login-status {
+    color: #ffffff;
+}
+
+/* --- LOGIN MODAL OVERLAY --- */
+.login-modal-overlay {
+    display: none; /* Hidden by default */
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent dimming */
+    backdrop-filter: blur(5px); /* Elegant blur effect over the homepage */
+    z-index: 10000; /* Ensures it sits on top of navigation and hero slides */
+    justify-content: center;
+    align-items: center;
+}
+
+/* Class to show the modal via JavaScript */
+.login-modal-overlay.active {
+    display: flex;
+}
+
+/* Visual hint for login-protected actions */
+.requires-login {
+    opacity: 0.92;
+}
+
+.requires-login .btn-add-cart-action,
+.requires-login .btn-view-item,
+.requires-login .btn-primary,
+.requires-login .btn-outline,
+.requires-login .category-card,
+.requires-login .view-all {
+    cursor: pointer;
+}
+
+/* White Cutout Container (Styled to match your login screenshot) */
+.login-modal-overlay .login-wrapper {
+    background: #ffffff;
+    padding: 40px;
+    border-radius: 4px;
+    box-shadow: 0 4px 25px rgba(0, 0, 0, 0.15);
+    width: 100%;
+    max-width: 420px;
+    position: relative;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+/* Close button style inside the popup card */
+.close-modal-btn {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    background: none;
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+    color: #999;
+    line-height: 1;
+    transition: color 0.2s;
+}
+
+.close-modal-btn:hover {
+    color: #333;
+}
+
+/* Form Group Layout styling alignment */
+.login-modal-overlay .form-group {
+    text-align: left;
+    margin-bottom: 20px;
+}
+
+.login-modal-overlay .form-group label {
+    display: block;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+}
+
+.login-modal-overlay .form-group input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+.login-modal-overlay .btn-login {
+    width: 100%;
+    background-color: #f7d070; /* Yellow accent color matched from screenshot */
+    border: none;
+    padding: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    margin-top: 10px;
+}
+
+.login-modal-overlay .signup-prompt {
+    margin-top: 20px;
+    font-size: 14px;
+}
+
+/* ==========================================================================
+   EXPANDING SEARCH BAR
+   ========================================================================== */
+.search-container {
+    display: flex;
+    align-items: center;
+    background: transparent;
+    border-radius: 20px;
+    border: 1px solid transparent;
+    transition: all 0.3s ease;
+}
+
+.search-container.active {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(8px);
+    padding-right: 12px;
+}
+
+.search-input {
+    width: 0;
+    opacity: 0;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    padding: 0;
+    transition: width 0.4s ease, opacity 0.3s ease, padding 0.3s ease;
+    outline: none;
+}
+
+.search-input::placeholder {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+/* When the .active class is added via JS, the input expands */
+.search-container.active .search-input {
+    width: 160px; /* Adjust this to make the bar wider or narrower */
+    opacity: 1;
+    padding-left: 5px;
+}   
