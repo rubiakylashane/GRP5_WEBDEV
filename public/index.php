@@ -9,6 +9,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Links to your unified homepage styles -->
     <link rel="stylesheet" href="./css/homepage.css">
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
 
@@ -24,7 +26,7 @@
                 <input type="text" id="searchInputField" class="search-input" placeholder="Search items...">
             </div>
             
-            <img src="./images/LOGO.png" alt="Ukay Ukay" class="brand-logo">
+            <img src="./images/logo.png" alt="Ukay Ukay" class="brand-logo">
         </div>
         <div class="nav-right">
             <div class="toggle-container">
@@ -241,7 +243,7 @@
        
         <form id="modalLoginForm">
             <div class="form-group">
-                <label for="modalEmail">EMAIL</label>
+                <label for="modalEmail" style="display: block; font-weight: bold; font-size: 14px; margin-bottom: 5px;">EMAIL</label>
                 <input type="email" id="modalEmail" placeholder="Enter your email" required>
             </div>
             

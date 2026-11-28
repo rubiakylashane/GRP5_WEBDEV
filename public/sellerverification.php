@@ -8,7 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/sellerverification.css" />
+    <link rel="stylesheet" href="./css/sellerverification.css" />
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
     <div class="app-shell">
@@ -71,7 +73,7 @@
                         <span class="checkbox-faux"></span>
                     </label>
                     <div class="seller-cell">
-                        <div class="seller-avatar"><img src="images/checkoutImages/placeholder.png" alt="Seller avatar" /></div>
+                        <div class="seller-avatar"><img src="./images/profile-placeholder.jpg" alt="Seller avatar" /></div>
                         <div class="seller-meta">
                             <strong>Jenmarc Ronquillo</strong>
                             <span>jenmarcronquillo@gmail.com</span>
@@ -88,7 +90,7 @@
                         <span class="checkbox-faux"></span>
                     </label>
                     <div class="seller-cell">
-                        <div class="seller-avatar"><img src="images/checkoutImages/placeholder.png" alt="Seller avatar" /></div>
+                        <div class="seller-avatar"><img src="./images/profile-placeholder.jpg" alt="Seller avatar" /></div>
                         <div class="seller-meta">
                             <strong>Joshua Abalo</strong>
                             <span>joshuaabalo@gmail.com</span>
@@ -105,7 +107,7 @@
                         <span class="checkbox-faux"></span>
                     </label>
                     <div class="seller-cell">
-                        <div class="seller-avatar"><img src="images/checkoutImages/placeholder.png" alt="Seller avatar" /></div>
+                        <div class="seller-avatar"><img src="./images/profile-placeholder.jpg" alt="Seller avatar" /></div>
                         <div class="seller-meta">
                             <strong>Sean Kurvie Buerano</strong>
                             <span>seanbuerano@gmail.com</span>
@@ -122,7 +124,7 @@
                         <span class="checkbox-faux"></span>
                     </label>
                     <div class="seller-cell">
-                        <div class="seller-avatar"><img src="images/checkoutImages/placeholder.png" alt="Seller avatar" /></div>
+                        <div class="seller-avatar"><img src="./images/profile-placeholder.jpg" alt="Seller avatar" /></div>
                         <div class="seller-meta">
                             <strong>Alleah Mae Sumile</strong>
                             <span>sumilealleah@gmail.com</span>
@@ -139,7 +141,7 @@
                         <span class="checkbox-faux"></span>
                     </label>
                     <div class="seller-cell">
-                        <div class="seller-avatar"><img src="images/checkoutImages/placeholder.png" alt="Seller avatar" /></div>
+                        <div class="seller-avatar"><img src="./images/profile-placeholder.jpg" alt="Seller avatar" /></div>
                         <div class="seller-meta">
                             <strong>Tomas Josh Flordeliza</strong>
                             <span>mang2mas@gmail.com</span>

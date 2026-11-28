@@ -50,12 +50,14 @@
         .modal .btn-primary { background: #2145a3; color: white; }
         .modal .btn-primary:hover, .modal .btn-secondary:hover { opacity: 0.9; }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
 
     <header style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; height: 90px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; z-index: 9999;">
         <div style="display: flex; align-items: center; gap: 30px;">
-            <img src="./images/LOGO.png" style="height: 36px; width: auto;" alt="Logo">
+            <img src="./images/logo.png" style="height: 36px; width: auto;" alt="Logo">
         </div>
         <div style="display: flex; align-items: center; gap: 24px;">
             <a href="index.php" style="color:white; font-size:20px; text-decoration:none;"><i class="fa-solid fa-house"></i></a>
@@ -157,7 +159,7 @@
             }
 
             try {
-                const response = await fetch(`./api/profile/${encodeURIComponent(currentUserId)}`, { headers: authHeaders() });
+                const response = await fetch(`/api/profile/${encodeURIComponent(currentUserId)}`, { headers: authHeaders() });
                 if (!response.ok) {
                     window.location.href = './login.php?next=./sellerregistration.php';
                     return false;
@@ -225,7 +227,7 @@
         async function loadInventory() {
             inventoryTableBody.innerHTML = '<tr><td colspan="5">Loading inventory...</td></tr>';
             try {
-                const productsResponse = await fetch(`./api/products/seller/${encodeURIComponent(currentUserId)}`, { headers: authHeaders() });
+                const productsResponse = await fetch(`/api/products/seller/${encodeURIComponent(currentUserId)}`, { headers: authHeaders() });
 
                 if (!productsResponse.ok) {
                     throw new Error('Unable to load products from server');
@@ -278,7 +280,7 @@
             };
 
             try {
-                const response = await fetch('./api/products/' + activeProductId, {
+                const response = await fetch('/api/products/' + activeProductId, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)

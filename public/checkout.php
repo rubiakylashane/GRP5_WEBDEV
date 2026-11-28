@@ -73,6 +73,8 @@
         .loader { text-align:center; padding:30px; color:#666; }
         .empty-cart { text-align:center; padding:40px; }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
 
@@ -80,7 +82,7 @@
     <header>
         <div style="display:flex;align-items:center;gap:20px;">
             <button class="nav-btn" onclick="window.location.href='./index.php'"><i class="fa-solid fa-magnifying-glass"></i></button>
-            <img src="./images/LOGO.png" style="height:36px;cursor:pointer;" alt="Logo" onclick="window.location.href='./index.php'">
+            <img src="./images/logo.png" style="height:36px;cursor:pointer;" alt="Logo" onclick="window.location.href='./index.php'">
         </div>
         <div style="display:flex;align-items:center;gap:20px;">
             <div class="toggle-wrap">
@@ -237,7 +239,7 @@
         });
 
         // Load addresses
-        fetch('./api/addresses/user/' + userId, { headers: authHeader() })
+        fetch('/api/addresses/user/' + userId, { headers: authHeader() })
             .then(r => r.ok ? r.json() : [])
             .then(data => {
                 addresses = data || [];
@@ -294,7 +296,7 @@
                 isDefault: addresses.length === 0
             };
             if (!body.streetAddress) { alert('Please enter a street address.'); return; }
-            fetch('./api/addresses/user/' + userId, {
+            fetch('/api/addresses/user/' + userId, {
                 method: 'POST',
                 headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
                 body: JSON.stringify(body)
@@ -310,7 +312,7 @@
         }
 
         // Load cart items
-        fetch('./api/cart/user/' + userId, { headers: authHeader() })
+        fetch('/api/cart/user/' + userId, { headers: authHeader() })
             .then(r => r.ok ? r.json() : [])
             .then(data => {
                 cartItems = data || [];
@@ -351,7 +353,7 @@
 
         function removeFromCart(cartId) {
             if (!confirm('Remove this item from your cart?')) return;
-            fetch('./api/cart/' + cartId, { method: 'DELETE', headers: authHeader() })
+            fetch('/api/cart/' + cartId, { method: 'DELETE', headers: authHeader() })
                 .then(r => {
                     if (!r.ok) throw new Error('Remove failed');
                     cartItems = cartItems.filter(i => i.cartId !== cartId);
@@ -395,7 +397,7 @@
                 paymentMethod: paymentMethod
             };
 
-            fetch('./api/orders/checkout/' + userId, {
+            fetch('/api/orders/checkout/' + userId, {
                 method: 'POST',
                 headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
                 body: JSON.stringify(payload)

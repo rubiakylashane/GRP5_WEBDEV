@@ -1,4 +1,3 @@
-const FRONTEND_ROOT = new URL('../', document.currentScript.src).pathname;
 let currentUserId = sessionStorage.getItem("currentUserId") || null;
 let currentUserRole = sessionStorage.getItem("currentUserRole") || null;
 const SELL_ENTRY_REDIRECT_MARKER = '__SELL_ENTRY__';
@@ -25,11 +24,11 @@ function setAuthHeader(xhr) {
 }
 
 function normalizeImagePath(path) {
-    if (!path || typeof path !== 'string') return '' + FRONTEND_ROOT + 'images/item1.jpg';
+    if (!path || typeof path !== 'string') return './images/item1.jpg';
     const trimmed = path.trim();
-    if (trimmed === '') return '' + FRONTEND_ROOT + 'images/item1.jpg';
+    if (trimmed === '') return './images/item1.jpg';
     if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    return trimmed.startsWith(FRONTEND_ROOT) ? trimmed : FRONTEND_ROOT + trimmed.replace(/^\/+/, '');
+    return './' + trimmed.replace(/^(?:\.\/|\/)+/, '');
 }
 
 function getProductContext(target) {
@@ -74,7 +73,7 @@ function getSellerEntryTargetFromState(role, approved, verificationStatus, hasPe
 async function fetchSellerRequests(userId) {
     if (!userId) return [];
     try {
-        const response = await authFetch(`${FRONTEND_ROOT}api/seller/requests?userId=${encodeURIComponent(userId)}`);
+        const response = await authFetch(`/api/seller/requests?userId=${encodeURIComponent(userId)}`);
         if (!response.ok) return [];
         const requests = await response.json();
         return Array.isArray(requests) ? requests : [];
@@ -130,7 +129,7 @@ async function resolveSellerEntryTarget() {
         let resolvedApproved = approved;
         let resolvedVerification = verificationStatus;
 
-        const profileResponse = await authFetch(`${FRONTEND_ROOT}api/profile/${encodeURIComponent(currentUserId)}`);
+        const profileResponse = await authFetch(`/api/profile/${encodeURIComponent(currentUserId)}`);
         if (profileResponse.ok) {
             const profile = await profileResponse.json();
             cacheSellerProfileFlags(profile);
@@ -263,7 +262,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
 
-                authFetch(`${FRONTEND_ROOT}api/cart/add?userId=${currentUserId}&productId=${productId}`, {
+                authFetch(`/api/cart/add?userId=${currentUserId}&productId=${productId}`, {
                     method: 'POST'
                 })
                     .then(response => {
@@ -403,7 +402,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         try {
-            const res = await authFetch(`${FRONTEND_ROOT}api/seller/requests?userId=${encodeURIComponent(currentUserId)}`);
+            const res = await authFetch(`/api/seller/requests?userId=${encodeURIComponent(currentUserId)}`);
             if (res.ok) {
                 const requests = await res.json();
                 if (Array.isArray(requests) && requests.length > 0) {
@@ -565,7 +564,7 @@ function setLoggedIn(user){
         }
 
         $.ajax({
-            url: '' + FRONTEND_ROOT + 'api/cart/user/' + currentUserId,
+            url: '/api/cart/user/' + currentUserId,
             method: 'GET',
             beforeSend: setAuthHeader
         })
@@ -613,7 +612,7 @@ function setLoggedIn(user){
 
                     const $itemWrapper = $('<div>').addClass('seller-group');
                     const $itemRow = $('<div>').addClass('cart-item');
-                    $itemRow.append($('<img>').attr('src', imageUrl).attr('alt', product.itemName || 'Cart item').attr('onerror', "this.src='" + FRONTEND_ROOT + "images/item1.jpg'").css({'width':'80px','height':'80px','object-fit':'cover','border-radius':'4px','margin-right':'12px'}));
+                    $itemRow.append($('<img>').attr('src', imageUrl).attr('alt', product.itemName || 'Cart item').attr('onerror', "this.src='./images/item1.jpg'").css({'width':'80px','height':'80px','object-fit':'cover','border-radius':'4px','margin-right':'12px'}));
 
                     const $info = $('<div>').css('flex', '1');
                     $info.append($('<b>').text(product.itemName || 'Untitled item'));
@@ -628,7 +627,7 @@ function setLoggedIn(user){
                         .click(function(event) {
                             event.preventDefault();
                             if (!confirm('Remove this item from your cart?')) return;
-                            $.ajax({ url: '' + FRONTEND_ROOT + 'api/cart/' + item.cartId, method: 'DELETE' })
+                            $.ajax({ url: '/api/cart/' + item.cartId, method: 'DELETE' })
                                 .done(function() { loadCart(); })
                                 .fail(function(xhr) { alert('Unable to remove item: ' + xhr.responseText); });
                         }));
@@ -691,7 +690,7 @@ function setLoggedIn(user){
 
         container.html('<div class="recommended-loading">Loading new arrivals…</div>');
 
-        $.get('' + FRONTEND_ROOT + 'api/products')
+        $.get('/api/products')
             .done(function(products) {
                 const sorted = (products || []).slice().sort(function(a, b) {
                     const dateA = a && a.dateAdded ? new Date(a.dateAdded).getTime() : 0;
@@ -752,7 +751,7 @@ function setLoggedIn(user){
                     }
                     return window.location.href = './login.php?next=' + encodeURIComponent(nextUrl);
                 }
-                authFetch(`${FRONTEND_ROOT}api/cart/add?userId=${encodeURIComponent(userId)}&productId=${encodeURIComponent(productId)}`, { method: 'POST' })
+                authFetch(`/api/cart/add?userId=${encodeURIComponent(userId)}&productId=${encodeURIComponent(productId)}`, { method: 'POST' })
                     .then(resp => {
                         if (!resp.ok) return resp.text().then(text => { throw new Error(text || 'Unable to add to cart'); });
                         alert(`Added ${name} to cart.`);
@@ -787,7 +786,7 @@ function setLoggedIn(user){
         container.html('<div class="recommended-loading">Loading recommendations…</div>');
         const query = currentUserId ? `?userId=${currentUserId}&limit=${limit}` : `?limit=${limit}`;
 
-        $.get(`${FRONTEND_ROOT}api/products/recommended${query}`)
+        $.get(`/api/products/recommended${query}`)
             .done(function(products) {
                 renderRecommendedProducts(products, containerSelector);
             })
@@ -803,14 +802,14 @@ function setLoggedIn(user){
     function loadOrders(){
         if(!currentUserId){ $('#orders').text('Not logged in.'); return; }
         $('#orders').text('Loading orders…');
-        $.get('' + FRONTEND_ROOT + 'api/orders/customer/' + currentUserId)
+        $.get('/api/orders/customer/' + currentUserId)
             .done(function(data){ renderOrders(data); })
             .fail(function(xhr){ $('#orders').text('Failed to load orders: ' + xhr.responseText); });
     }
 
 
     function loadOrderItems(orderId, $container){
-        $.get('' + FRONTEND_ROOT + 'api/orders/' + orderId + '/items')
+        $.get('/api/orders/' + orderId + '/items')
             .done(function(items){
                 $container.empty();
                 if(!items || items.length === 0){ $container.text('No order details found.'); return; }
@@ -833,7 +832,7 @@ function setLoggedIn(user){
 
 
     function loadShipments(orderId, $container){
-        $.get('' + FRONTEND_ROOT + 'api/shipments/order/' + orderId)
+        $.get('/api/shipments/order/' + orderId)
             .done(function(shipments){
                 $container.empty();
                 if(!shipments || shipments.length === 0){ $container.text('No shipment information available yet.'); return; }
@@ -866,7 +865,7 @@ function setLoggedIn(user){
         $form.append($('<label>').text('Comment: ').append($('<textarea>').attr({id:'reviewComment',rows:3,cols:40})));  
         const $submit = $('<button>').text('Submit Review').click(function(){
             const payload = { buyerId: currentUserId, productId: productId, rating: parseInt($('#reviewRating').val(), 10), comment: $('#reviewComment').val() };
-            $.ajax({ url: '' + FRONTEND_ROOT + 'api/reviews', method: 'POST', contentType: 'application/json', data: JSON.stringify(payload) })
+            $.ajax({ url: '/api/reviews', method: 'POST', contentType: 'application/json', data: JSON.stringify(payload) })
                 .done(function(){ alert('Review submitted.'); $form.remove(); })
                 .fail(function(xhr){ alert('Review submission failed: ' + xhr.responseText); });
         });
@@ -879,7 +878,7 @@ function setLoggedIn(user){
     function loadProfile(){
         if(!currentUserId){ $('#profileInfo').text('Not logged in.'); $('#profileForm').hide(); return; }
         $('#profileInfo').text('Loading profile…');
-        $.get('' + FRONTEND_ROOT + 'api/profile/' + currentUserId)
+        $.get('/api/profile/' + currentUserId)
             .done(function(user){
                 const details = [];
                 details.push('Name: ' + (user.fullName || 'N/A'));
@@ -910,7 +909,7 @@ function setLoggedIn(user){
         };
         const password = $('#profilePassword').val();
         if(password){ payload.password = password; }
-        $.ajax({ url: '' + FRONTEND_ROOT + 'api/profile/' + currentUserId, method: 'PUT', contentType: 'application/json', data: JSON.stringify(payload) })
+        $.ajax({ url: '/api/profile/' + currentUserId, method: 'PUT', contentType: 'application/json', data: JSON.stringify(payload) })
             .done(function(){ $('#profileStatus').text('Profile updated.'); loadProfile(); })
             .fail(function(xhr){ $('#profileStatus').text('Update failed: ' + xhr.responseText); });
     });
@@ -919,7 +918,7 @@ function setLoggedIn(user){
     function loadNotifications(){
         if(!currentUserId){ $('#notifications').text('Not logged in.'); return; }
         $('#notifications').text('Loading notifications…');
-        $.get('' + FRONTEND_ROOT + 'api/notifications/user/' + currentUserId)
+        $.get('/api/notifications/user/' + currentUserId)
             .done(function(items){
                 const $container = $('#notifications').empty();
                 if(!items || items.length === 0){ $container.text('No notifications yet.'); return; }
@@ -930,7 +929,7 @@ function setLoggedIn(user){
                     $note.append($('<div>').text(n.message || ''));
                     if(n.relatedOrderId){ $note.append($('<div>').text('Order: #' + n.relatedOrderId)); }
                     const $mark = $('<button>').text(n.isRead ? 'Mark read' : 'Mark as read').click(function(){
-                        $.ajax({ url: '' + FRONTEND_ROOT + 'api/notifications/' + n.notificationId + '/read', method: 'PUT' })
+                        $.ajax({ url: '/api/notifications/' + n.notificationId + '/read', method: 'PUT' })
                             .done(function(){ loadNotifications(); })
                             .fail(function(xhr){ alert('Unable to mark notification as read: ' + xhr.responseText); });
                     });
@@ -953,7 +952,7 @@ function setLoggedIn(user){
         };
         $('#registerStatus').text('Registering…');
         $.ajax({
-            url: '' + FRONTEND_ROOT + 'api/auth/register',
+            url: '/api/auth/register',
             method: 'POST',
             contentType: 'application/json',
             data: JSON.stringify(payload)
@@ -982,7 +981,7 @@ function setLoggedIn(user){
         e.preventDefault();
         if(!currentUserId){ alert('Please login to checkout'); return; }
         const payload = { shippingAddress: $('#shippingAddress').val(), paymentMethod: $('#paymentMethod').val() };
-        $.ajax({ url: '' + FRONTEND_ROOT + 'api/orders/checkout/' + currentUserId, method: 'POST', contentType: 'application/json', data: JSON.stringify(payload) })
+        $.ajax({ url: '/api/orders/checkout/' + currentUserId, method: 'POST', contentType: 'application/json', data: JSON.stringify(payload) })
             .done(function(){ alert('Order placed'); $('#checkoutForm')[0].reset(); loadOrders(); loadCart(); })
             .fail(function(xhr){ alert('Checkout failed: ' + xhr.responseText); });
     });
@@ -1014,7 +1013,7 @@ function setLoggedIn(user){
 
 
         $.ajax({
-            url: '' + FRONTEND_ROOT + 'api/products/seller/' + currentUserId,
+            url: '/api/products/seller/' + currentUserId,
             method: 'POST',
             contentType: 'application/json',
             data: JSON.stringify(payload)
@@ -1049,7 +1048,7 @@ function setLoggedIn(user){
     function loadSellerRequests(){
         if(!currentUserId){ $('#sellerRequests').text('Not logged in.'); return; }
         $('#sellerRequests').text('Loading requests…');
-        $.get('' + FRONTEND_ROOT + 'api/seller/requests?userId=' + currentUserId)
+        $.get('/api/seller/requests?userId=' + currentUserId)
             .done(renderSellerRequests)
             .fail(function(xhr){ $('#sellerRequests').text('Failed to load requests: ' + xhr.responseText); });
     }
@@ -1066,7 +1065,7 @@ function setLoggedIn(user){
             notes: $('#bizNotes').val()
         };
         $('#sellerRequestStatus').text('Submitting…');
-        $.ajax({ url: '' + FRONTEND_ROOT + 'api/seller/request', method: 'POST', contentType: 'application/json', data: JSON.stringify(payload) })
+        $.ajax({ url: '/api/seller/request', method: 'POST', contentType: 'application/json', data: JSON.stringify(payload) })
             .done(function(){ $('#sellerRequestStatus').text('Submitted.'); $('#sellerRequestForm')[0].reset(); loadSellerRequests(); })
             .fail(function(xhr){ $('#sellerRequestStatus').text('Submit failed: ' + xhr.responseText); });
     });
@@ -1114,7 +1113,7 @@ function setLoggedIn(user){
             const $btn = $('<button>').text('Apply').click(function(){
                 const newStatus = $select.val();
                 const adminId = currentUserId || 1;
-                $.ajax({ url: '' + FRONTEND_ROOT + 'api/admin/requests/' + (r.requestId || r.id) + '/decide?status=' + newStatus + '&adminId=' + adminId, method: 'PUT' })
+                $.ajax({ url: '/api/admin/requests/' + (r.requestId || r.id) + '/decide?status=' + newStatus + '&adminId=' + adminId, method: 'PUT' })
                     .done(function(){ loadAdminRequests(); $('#verifySellerStatus').text('Request updated.'); loadSellerRequests(); })
                     .fail(function(xhr){ $('#verifySellerStatus').text('Update failed: ' + xhr.responseText); });
             });
@@ -1126,7 +1125,7 @@ function setLoggedIn(user){
 
     function loadAdminRequests(){
         $('#adminRequests').text('Loading requests…');
-        $.get('' + FRONTEND_ROOT + 'api/admin/requests/')
+        $.get('/api/admin/requests/')
             .done(renderAdminRequests)
             .fail(function(xhr){ $('#adminRequests').text('Failed to load requests: ' + xhr.responseText); });
     }
@@ -1134,7 +1133,7 @@ function setLoggedIn(user){
 
     function loadAdminProducts(){
         $('#adminProducts').text('Loading admin products…');
-        $.get('' + FRONTEND_ROOT + 'api/products/admin')
+        $.get('/api/products/admin')
             .done(renderAdminProducts)
             .fail(function(xhr){ $('#adminProducts').text('Failed to load admin products: ' + xhr.responseText); });
     }
@@ -1142,7 +1141,7 @@ function setLoggedIn(user){
 
     function moderateAdminProduct(productId, status){
         $.ajax({
-            url: '' + FRONTEND_ROOT + 'api/admin/products/' + productId + '/moderate?status=' + status + '&adminId=' + (currentUserId || 1),
+            url: '/api/admin/products/' + productId + '/moderate?status=' + status + '&adminId=' + (currentUserId || 1),
             method: 'PUT'
         })
             .done(function(){ loadAdminProducts(); $('#moderateProductStatus').text('Product moderated successfully.'); loadProductDetails(); })
@@ -1154,7 +1153,7 @@ function setLoggedIn(user){
         const sellerId = $('#adminSellerId').val();
         if(!sellerId){ $('#sellerDetails').text('Seller ID is required.'); return; }
         $('#sellerDetails').text('Loading seller details…');
-        $.get('' + FRONTEND_ROOT + 'api/profile/' + sellerId)
+        $.get('/api/profile/' + sellerId)
             .done(function(user){
                 const details = [];
                 details.push('Name: ' + (user.fullName || 'N/A'));
@@ -1173,7 +1172,7 @@ function setLoggedIn(user){
 
     function loadSellerProducts(sellerId){
         $('#sellerProducts').text('Loading seller products…');
-        $.get('' + FRONTEND_ROOT + 'api/products/seller/' + sellerId)
+        $.get('/api/products/seller/' + sellerId)
             .done(function(products){
                 if(!products || products.length === 0){ $('#sellerProducts').text('No products found for seller.'); return; }
                 const $list = $('<div>');
@@ -1236,7 +1235,7 @@ if (modalLoginForm) {
 
 
         try {
-            const response = await fetch('' + FRONTEND_ROOT + 'api/auth/login', {
+            const response = await fetch('/api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: emailValue, password: passwordValue })
@@ -1257,7 +1256,7 @@ if (modalLoginForm) {
             sessionStorage.setItem('currentUserFullName', data.fullName);
 
             try {
-                const profileResponse = await authFetch(`${FRONTEND_ROOT}api/profile/${encodeURIComponent(data.userId)}`);
+                const profileResponse = await authFetch(`/api/profile/${encodeURIComponent(data.userId)}`);
                 if (profileResponse.ok) {
                     const profile = await profileResponse.json();
                     cacheSellerProfileFlags(profile);

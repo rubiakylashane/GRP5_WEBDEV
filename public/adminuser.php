@@ -14,6 +14,8 @@
             window.location.replace('./admin.php');
         }
     </script>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body></body>
 </html>

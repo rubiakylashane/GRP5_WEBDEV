@@ -77,6 +77,8 @@
         .stat .num { font-size: 24px; font-weight: 800; }
         .stat .lbl { color: var(--muted); font-size: 12px; }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
     <header class="topbar">
@@ -159,8 +161,8 @@
         async function loadStats() {
             try {
                 const [requestsRes, usersRes] = await Promise.all([
-                    fetch('./api/admin/requests', { headers: authHeader() }),
-                    fetch('./api/admin/users', { headers: authHeader() })
+                    fetch('/api/admin/requests', { headers: authHeader() }),
+                    fetch('/api/admin/users', { headers: authHeader() })
                 ]);
 
                 const requests = requestsRes.ok ? await requestsRes.json() : [];

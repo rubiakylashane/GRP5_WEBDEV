@@ -63,13 +63,15 @@
         .toggle-btn-nav { background: none; color: rgba(255,255,255,0.7); border: none; padding: 6px 20px; font-size: 11px; font-weight: 800; border-radius: 20px; cursor: pointer; }
         .toggle-btn-nav.active { background-color: #ffffff; color: #000000; }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
 
     <header class="navbar">
         <div style="display: flex; align-items: center; gap: 30px;">
             <button class="nav-icon-btn" onclick="window.location.href='./index.php'"><i class="fa-solid fa-magnifying-glass"></i></button>
-            <img src="./images/LOGO.png" style="height: 36px; width: auto; cursor:pointer;" alt="Logo" onclick="window.location.href='./index.php'">
+            <img src="./images/logo.png" style="height: 36px; width: auto; cursor:pointer;" alt="Logo" onclick="window.location.href='./index.php'">
         </div>
         <div style="display: flex; align-items: center; gap: 24px;">
             <div class="toggle-container">
@@ -147,7 +149,7 @@
         }
 
         // Load profile from API
-        fetch('./api/profile/' + userId, { headers: authHeader() })
+        fetch('/api/profile/' + userId, { headers: authHeader() })
             .then(r => r.json())
             .then(user => {
                 const name = user.fullName || user.email || 'User';
@@ -248,7 +250,7 @@
                 container.appendChild(card);
 
                 // Load order items
-                fetch('./api/orders/' + orderId + '/items', { headers: authHeader() })
+                fetch('/api/orders/' + orderId + '/items', { headers: authHeader() })
                     .then(r => r.json())
                     .then(items => {
                         const itemsDiv = document.getElementById('items-' + orderId);
@@ -281,7 +283,7 @@
                     });
 
                 // Load shipment info
-                fetch('./api/shipments/order/' + orderId, { headers: authHeader() })
+                fetch('/api/shipments/order/' + orderId, { headers: authHeader() })
                     .then(r => r.json())
                     .then(shipments => {
                         const trackEl = document.getElementById('track-' + orderId);
@@ -312,7 +314,7 @@
         }
 
         // Load orders from API
-        fetch('./api/orders/customer/' + userId, { headers: authHeader() })
+        fetch('/api/orders/customer/' + userId, { headers: authHeader() })
             .then(r => {
                 if (!r.ok) throw new Error('Failed to load orders');
                 return r.json();

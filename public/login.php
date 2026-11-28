@@ -4,51 +4,97 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Ukay Ukay | Log In</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="./css/ui-consistency.css">
     <link rel="stylesheet" href="./css/login.css">
+
+    <script defer src="./js/password-visibility.js"></script>
 </head>
+
 <body>
 
-
     <div class="login-wrapper">
+
         <div class="logo-container">
             <img src="./images/LOGO.png" alt="Ukay Ukay Logo">
         </div>
-       
+
         <h2><strong>Log in</strong> to continue shopping</h2>
-       
+
         <form id="loginForm">
+
             <div class="form-group">
-                <label for="email">EMAIL</label>
-                <input type="email" id="email" placeholder="Enter your email" required>
+                <label for="email" class="login-label"
+                  style="font-size: 14px !important;">
+                     EMAIL
+</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Enter your email"
+                    autocomplete="email"
+                    required
+                >
             </div>
+
             <div class="form-group">
-                <label for="password">PASSWORD</label>
-                <input type="password" id="password" placeholder="Enter your password" required>
+                <label for="password" class="login-label">PASSWORD</label>
+
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                >
             </div>
-            <button type="submit" class="btn-login">Log in</button>
+
+            <button type="submit" class="btn-login">
+                Log in
+            </button>
+
             <div id="message" class="message" aria-live="polite"></div>
+
             <div class="signup-prompt">
-                Don’t have an account? <a href="./REGISTRATION.php">Sign up</a>
+                Don’t have an account?
+                <a href="./REGISTRATION.php">Sign up</a>
             </div>
+
         </form>
     </div>
 
-
     <script>
         const SELL_ENTRY_REDIRECT_MARKER = '__SELL_ENTRY__';
+
         const urlParams = new URLSearchParams(window.location.search);
         const nextUrl = urlParams.get('next') || './index.php';
 
         async function fetchSellerRequests(userId, token) {
             if (!userId) return [];
+
             try {
-                const response = await fetch(`./api/seller/requests?userId=${encodeURIComponent(userId)}`, {
-                    headers: token ? { 'Authorization': 'Bearer ' + token } : {}
-                });
+                const response = await fetch(
+                    `./api/seller/requests?userId=${encodeURIComponent(userId)}`,
+                    {
+                        headers: token
+                            ? { 'Authorization': 'Bearer ' + token }
+                            : {}
+                    }
+                );
+
                 if (!response.ok) return [];
+
                 const requests = await response.json();
+
                 return Array.isArray(requests) ? requests : [];
+
             } catch (_) {
                 return [];
             }
@@ -56,8 +102,9 @@
 
         function summarizeSellerRequests(requests) {
             const statuses = (Array.isArray(requests) ? requests : [])
-                .map((req) => (req?.status || '').toUpperCase())
+                .map(req => (req?.status || '').toUpperCase())
                 .filter(Boolean);
+
             return {
                 hasPendingRequest: statuses.includes('PENDING'),
                 hasApprovedRequest: statuses.includes('APPROVED')
@@ -65,132 +112,230 @@
         }
 
         async function resolveSellerEntryTargetFromSession(userId, token) {
-            const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
-            const approved = sessionStorage.getItem('currentUserSellerApproved') === 'true';
-            const verification = (sessionStorage.getItem('currentUserVerificationStatus') || '').toUpperCase();
-            const requestSummary = summarizeSellerRequests(await fetchSellerRequests(userId, token));
+            const role = (
+                sessionStorage.getItem('currentUserRole') || ''
+            ).toLowerCase();
 
-            if (role === 'admin') return './admin.php';
-            if ((approved && verification === 'APPROVED') || requestSummary.hasApprovedRequest) return './sellerhomeprofile.php';
-            if (requestSummary.hasPendingRequest) return './sellerpendingapproval.php';
+            const approved =
+                sessionStorage.getItem('currentUserSellerApproved') === 'true';
+
+            const verification = (
+                sessionStorage.getItem('currentUserVerificationStatus') || ''
+            ).toUpperCase();
+
+            const requestSummary = summarizeSellerRequests(
+                await fetchSellerRequests(userId, token)
+            );
+
+            if (role === 'admin') {
+                return './admin.php';
+            }
+
+            if (
+                (approved && verification === 'APPROVED') ||
+                requestSummary.hasApprovedRequest
+            ) {
+                return './sellerhomeprofile.php';
+            }
+
+            if (requestSummary.hasPendingRequest) {
+                return './sellerpendingapproval.php';
+            }
+
             return './sellerregistration.php';
         }
-
 
         if (sessionStorage.getItem('authToken')) {
             const token = sessionStorage.getItem('authToken');
             const userId = sessionStorage.getItem('currentUserId');
+
             if (nextUrl === SELL_ENTRY_REDIRECT_MARKER) {
                 resolveSellerEntryTargetFromSession(userId, token)
-                    .then((target) => { window.location.href = target; })
-                    .catch(() => { window.location.href = './sellerregistration.php'; });
+                    .then(target => {
+                        window.location.href = target;
+                    })
+                    .catch(() => {
+                        window.location.href = './sellerregistration.php';
+                    });
             } else {
                 window.location.href = nextUrl;
             }
         }
 
-
         async function loginUser(email, password) {
             const response = await fetch('./api/auth/login', {
                 method: 'POST',
+
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ email, password })
-            });
 
+                body: JSON.stringify({
+                    email,
+                    password
+                })
+            });
 
             if (!response.ok) {
                 const errorText = await response.text();
+
                 throw new Error(errorText || 'Login failed');
             }
-
 
             return response.json();
         }
 
         async function hydrateSellerFlags(userId, token) {
             if (!userId) return;
+
             try {
-                const response = await fetch(`./api/profile/${encodeURIComponent(userId)}`, {
-                    headers: token ? { 'Authorization': 'Bearer ' + token } : {}
-                });
+                const response = await fetch(
+                    `./api/profile/${encodeURIComponent(userId)}`,
+                    {
+                        headers: token
+                            ? { 'Authorization': 'Bearer ' + token }
+                            : {}
+                    }
+                );
+
                 if (!response.ok) return;
+
                 const profile = await response.json();
+
                 const approved = profile?.sellerApproved === true;
-                const verification = (profile?.verificationStatus || '').toUpperCase();
-                sessionStorage.setItem('currentUserSellerApproved', approved ? 'true' : 'false');
+
+                const verification = (
+                    profile?.verificationStatus || ''
+                ).toUpperCase();
+
+                sessionStorage.setItem(
+                    'currentUserSellerApproved',
+                    approved ? 'true' : 'false'
+                );
+
                 if (verification) {
-                    sessionStorage.setItem('currentUserVerificationStatus', verification);
+                    sessionStorage.setItem(
+                        'currentUserVerificationStatus',
+                        verification
+                    );
                 } else {
-                    sessionStorage.removeItem('currentUserVerificationStatus');
+                    sessionStorage.removeItem(
+                        'currentUserVerificationStatus'
+                    );
                 }
+
             } catch (_) {
-                // Ignore profile hydration failures; role-based fallback remains.
+                // Role-based fallback remains available.
             }
         }
 
         function showMessage(text, type = 'error') {
             const messageElement = document.getElementById('message');
+
             messageElement.textContent = text;
             messageElement.className = `message ${type}`;
         }
 
         if (urlParams.get('loggedOut') === '1') {
-            showMessage('You have been logged out successfully.', 'info');
+            showMessage(
+                'You have been logged out successfully.',
+                'info'
+            );
         }
 
+        document.getElementById('loginForm')
+            .addEventListener('submit', async function(event) {
 
-        document.getElementById('loginForm').addEventListener('submit', async function(event) {
-            event.preventDefault();
-            const email = document.getElementById('email').value.trim();
-            const password = document.getElementById('password').value;
+                event.preventDefault();
 
+                const email = document
+                    .getElementById('email')
+                    .value.trim();
 
-            if (!email || !password) {
-                showMessage('Email and password are required.');
-                return;
-            }
+                const password = document
+                    .getElementById('password')
+                    .value;
 
-
-            showMessage('Logging in...', 'info');
-
-
-            try {
-                const data = await loginUser(email, password);
-                sessionStorage.setItem('authToken', data.token);
-                sessionStorage.setItem('currentUserId', data.userId);
-                sessionStorage.setItem('currentUserRole', data.role);
-                sessionStorage.setItem('currentUserEmail', data.email);
-                sessionStorage.setItem('currentUserFullName', data.fullName);
-                await hydrateSellerFlags(data.userId, data.token);
-                // Role-based redirect: only use nextUrl if it was actually set by a redirect
-                const isDefaultUrl = (nextUrl === './index.php' || nextUrl === '/' || nextUrl === './index.php');
-                const sellerApproved = sessionStorage.getItem('currentUserSellerApproved') === 'true'
-                    && (sessionStorage.getItem('currentUserVerificationStatus') || '').toUpperCase() === 'APPROVED';
-                const requestSummary = summarizeSellerRequests(await fetchSellerRequests(data.userId, data.token));
-                if (nextUrl === SELL_ENTRY_REDIRECT_MARKER) {
-                    window.location.href = await resolveSellerEntryTargetFromSession(data.userId, data.token);
-                } else if (!isDefaultUrl) {
-                    window.location.href = nextUrl;
-                } else if (data.role === 'ADMIN' || data.role === 'admin') {
-                    window.location.href = './admin.php';
-                } else if (sellerApproved || requestSummary.hasApprovedRequest) {
-                    window.location.href = './sellerhomeprofile.php';
-                } else if (requestSummary.hasPendingRequest) {
-                    window.location.href = './sellerpendingapproval.php';
-                } else {
-                    window.location.href = './index.php';
+                if (!email || !password) {
+                    showMessage('Email and password are required.');
+                    return;
                 }
-            } catch (error) {
-                showMessage('Login failed: ' + (error.message || 'Invalid credentials'));
-            }
-        });
-    </script>
 
+                showMessage('Logging in...', 'info');
+
+                try {
+                    const data = await loginUser(email, password);
+
+                    sessionStorage.setItem('authToken', data.token);
+                    sessionStorage.setItem('currentUserId', data.userId);
+                    sessionStorage.setItem('currentUserRole', data.role);
+                    sessionStorage.setItem('currentUserEmail', data.email);
+                    sessionStorage.setItem('currentUserFullName', data.fullName);
+
+                    await hydrateSellerFlags(data.userId, data.token);
+
+                    const isDefaultUrl =
+                        nextUrl === './index.php' ||
+                        nextUrl === '/' ||
+                        nextUrl === '/index.php';
+
+                    const sellerApproved =
+                        sessionStorage.getItem('currentUserSellerApproved') === 'true'
+                        &&
+                        (
+                            sessionStorage.getItem(
+                                'currentUserVerificationStatus'
+                            ) || ''
+                        ).toUpperCase() === 'APPROVED';
+
+                    const requestSummary = summarizeSellerRequests(
+                        await fetchSellerRequests(data.userId, data.token)
+                    );
+
+                    if (nextUrl === SELL_ENTRY_REDIRECT_MARKER) {
+
+                        window.location.href =
+                            await resolveSellerEntryTargetFromSession(
+                                data.userId,
+                                data.token
+                            );
+
+                    } else if (!isDefaultUrl) {
+
+                        window.location.href = nextUrl;
+
+                    } else if (
+                        data.role === 'ADMIN' ||
+                        data.role === 'admin'
+                    ) {
+
+                        window.location.href = './admin.php';
+
+                    } else if (
+                        sellerApproved ||
+                        requestSummary.hasApprovedRequest
+                    ) {
+
+                        window.location.href = './sellerhomeprofile.php';
+
+                    } else if (requestSummary.hasPendingRequest) {
+
+                        window.location.href = './sellerpendingapproval.php';
+
+                    } else {
+
+                        window.location.href = './index.php';
+
+                    }
+
+                } catch (error) {
+                    showMessage(
+                        'Login failed: ' +
+                        (error.message || 'Invalid credentials')
+                    );
+                }
+            });
+    </script>
 
 </body>
 </html>
-
-
-

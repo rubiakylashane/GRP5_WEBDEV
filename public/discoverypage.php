@@ -10,12 +10,14 @@
     <link rel="stylesheet" href="./css/discoverypage.css">
     <link rel="stylesheet" href="./css/discoveryglobal.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700&display=swap" rel="stylesheet" />
-  </head>
+      <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
+</head>
   <body>
     <!-- Navbar -->
     <header class="navbar" style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; z-index: 9999;">    
         <div class="nav-left">
-            <img src="./images/LOGO.png" alt="Ukay Ukay" class="brand-logo" style="height: 36px; width: auto;">
+            <img src="./images/logo.png" alt="Ukay Ukay" class="brand-logo" style="height: 36px; width: auto;">
         </div>
         <div class="nav-right">
             <div class="toggle-container">
@@ -121,7 +123,7 @@
         function normalizeImg(path) {
             if (!path || typeof path !== 'string' || path.trim() === '') return './images/item1.jpg';
             if (/^https?:\/\//i.test(path.trim())) return path.trim();
-            return './' + path.trim().replace(/^\/+/, '');
+            return './' + path.trim().replace(/^(?:\.\/|\/)+/, '');
         }
 
         function renderProducts(products) {
@@ -184,7 +186,7 @@
                         }
                         
                         // Integrated headers payload prevents the 401/403 connection blocks
-                        fetch('./api/cart/add?userId=' + encodeURIComponent(userId) + '&productId=' + encodeURIComponent(pid), {
+                        fetch('/api/cart/add?userId=' + encodeURIComponent(userId) + '&productId=' + encodeURIComponent(pid), {
                             method: 'POST', 
                             headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader())
                         })
@@ -236,8 +238,8 @@
 
         // Load targeted data views based on parameters
         const apiUrl = categoryParam
-            ? './api/products?category=' + encodeURIComponent(categoryParam)
-            : './api/products';
+            ? '/api/products?category=' + encodeURIComponent(categoryParam)
+            : '/api/products';
 
         fetch(apiUrl)
             .then(r => r.ok ? r.json() : [])

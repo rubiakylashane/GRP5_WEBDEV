@@ -78,6 +78,8 @@
         .btn-primary { background: #1f1f1f; color: #fff; }
         .btn-secondary { background: #eee; color: #222; }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
     <div class="card">
@@ -96,7 +98,7 @@
         async function fetchSellerRequests(userId, token) {
             if (!userId) return [];
             try {
-                const response = await fetch(`./api/seller/requests?userId=${encodeURIComponent(userId)}`, {
+                const response = await fetch(`/api/seller/requests?userId=${encodeURIComponent(userId)}`, {
                     headers: token ? { 'Authorization': 'Bearer ' + token } : {}
                 });
                 if (!response.ok) return [];
@@ -150,7 +152,7 @@
             }
 
             try {
-                const response = await fetch(`./api/profile/${encodeURIComponent(userId)}`, {
+                const response = await fetch(`/api/profile/${encodeURIComponent(userId)}`, {
                     headers: token ? { 'Authorization': 'Bearer ' + token } : {}
                 });
 

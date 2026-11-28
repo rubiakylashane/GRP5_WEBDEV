@@ -7,12 +7,14 @@
     <title>Item Description</title>
     <link rel="stylesheet" href="./css/ItemDescription.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" defer></script>
-  </head>
+      <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
+</head>
   <body>
     <header class="navbar">
       <div class="nav-left">
         <button class="icon-btn" type="button"><i class="fa-solid fa-magnifying-glass"></i></button>
-        <a href="index.php"><img src="./images/LOGO.png" class="brand-logo" alt="Ukay Ukay"></a>
+        <a href="index.php"><img src="./images/logo.png" class="brand-logo" alt="Ukay Ukay"></a>
       </div>
 
       <div class="nav-right">
@@ -169,7 +171,7 @@
               return window.location.href = './login.php';
             }
 
-            fetch(`./api/cart/add?userId=${encodeURIComponent(userId)}&productId=${encodeURIComponent(productId)}`, {
+            fetch(`/api/cart/add?userId=${encodeURIComponent(userId)}&productId=${encodeURIComponent(productId)}`, {
               method: 'POST'
             })
               .then(response => {
@@ -195,7 +197,7 @@
           return;
         }
 
-        fetch(`./api/products/${encodeURIComponent(productId)}`)
+        fetch(`/api/products/${encodeURIComponent(productId)}`)
           .then(response => {
             if (!response.ok) return response.text().then(text => { throw new Error(text || 'Unable to load product details'); });
             return response.json();

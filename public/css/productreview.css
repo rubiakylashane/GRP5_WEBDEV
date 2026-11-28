@@ -228,7 +228,6 @@
   align-items: flex-end;
   padding: var(--padding-11) var(--padding-14) var(--padding-8) 39px;
   gap: 12.9px;
-  background-image: url(./public/Group-2277@3x.png);
   background-size: cover;
   background-repeat: no-repeat;
   background-position: top;
@@ -506,7 +505,6 @@
   background-color: transparent;
   align-items: center;
   justify-content: center;
-  background-image: url(./public/Group-2275@3x.png);
   background-size: cover;
   background-repeat: no-repeat;
   background-position: top;
@@ -552,7 +550,6 @@
   align-items: flex-start;
   justify-content: center;
   box-sizing: border-box;
-  background-image: url(./public/Group-2276@3x.png);
   background-size: cover;
   background-repeat: no-repeat;
   background-position: top;

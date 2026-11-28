@@ -6,17 +6,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Shop Registration</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="css/globals.css" />
-  <link rel="stylesheet" href="css/sellerregistration.css" />
+  <link rel="stylesheet" href="./css/globals.css" />
+  <link rel="stylesheet" href="./css/sellerregistration.css" />
   <style>
     body { padding-top: 90px; } /* Ensures content starts below the fixed header */
   </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
 
   <header style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; height: 90px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; box-sizing: border-box; z-index: 9999;">
       <div style="display: flex; align-items: center; gap: 30px;">
-          <img src="./images/LOGO.png" style="height: 36px; width: auto;" alt="Logo">
+          <img src="./images/logo.png" style="height: 36px; width: auto;" alt="Logo">
       </div>
 
       <div style="display: flex; align-items: center; gap: 24px;">
@@ -48,7 +50,7 @@
     const registerBtn = document.getElementById('registration-title');
     if (registerBtn) {
       registerBtn.addEventListener('click', function() {
-        window.location.href = './css/SellerRegistration2.php';
+        window.location.href = './SellerRegistration2.php';
       });
     }
   </script>

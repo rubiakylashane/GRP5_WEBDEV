@@ -72,6 +72,8 @@
 
         .empty { padding: 28px; text-align: center; color: var(--muted); }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
     <header class="topbar">
@@ -224,7 +226,7 @@
 
         async function fetchUsers() {
             const roleFilter = document.getElementById('roleFilter').value;
-            const url = roleFilter ? './api/admin/users?role=' + encodeURIComponent(roleFilter) : './api/admin/users';
+            const url = roleFilter ? '/api/admin/users?role=' + encodeURIComponent(roleFilter) : '/api/admin/users';
             const res = await fetch(url, { headers: authHeader() });
             if (!res.ok) throw new Error('Failed to load users');
             allUsers = await res.json();
@@ -233,7 +235,7 @@
 
         async function toggleStatus(userId, isActive) {
             if (!confirm('Confirm account status change?')) return;
-            const url = './api/admin/users/' + userId + '/status?isActive=' + isActive;
+            const url = '/api/admin/users/' + userId + '/status?isActive=' + isActive;
             const res = await fetch(url, { method: 'PUT', headers: authHeader() });
             if (!res.ok) {
                 alert('Failed to update account status.');
@@ -244,7 +246,7 @@
 
         async function toggleShadow(userId, shadowBanned) {
             if (!confirm('Confirm shadow ban action?')) return;
-            const url = './api/admin/users/' + userId + '/shadow-ban?shadowBanned=' + shadowBanned;
+            const url = '/api/admin/users/' + userId + '/shadow-ban?shadowBanned=' + shadowBanned;
             const res = await fetch(url, { method: 'PUT', headers: authHeader() });
             if (!res.ok) {
                 alert('Failed to update shadow ban state.');
@@ -255,7 +257,7 @@
 
         async function decideDiscount(userId, status) {
             if (!confirm('Confirm ' + status.toLowerCase() + ' of this PWD/Senior ID application?')) return;
-            const url = './api/admin/users/' + userId + '/discount-status?status=' + status;
+            const url = '/api/admin/users/' + userId + '/discount-status?status=' + status;
             const res = await fetch(url, { method: 'PUT', headers: authHeader() });
             if (!res.ok) {
                 alert('Failed to update discount application status.');

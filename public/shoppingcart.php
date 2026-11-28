@@ -28,6 +28,8 @@
         
         .loader { text-align: center; padding: 40px; color: #666; }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
 
@@ -35,7 +37,7 @@
     <header class="navbar" style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; height: 90px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; box-sizing: border-box; z-index: 9999;">
         <div class="nav-left" style="display: flex; align-items: center; gap: 30px;">
             <button onclick="window.location.href='./discoverypage.php'" style="background:none; border:none; color:white; font-size:20px; cursor:pointer;"><i class="fa-solid fa-magnifying-glass"></i></button>
-            <img src="./images/LOGO.png" style="height: 36px; width: auto; cursor:pointer;" onclick="window.location.href='./index.php'" alt="Logo">
+            <img src="./images/logo.png" style="height: 36px; width: auto; cursor:pointer;" onclick="window.location.href='./index.php'" alt="Logo">
         </div>
         <div class="nav-right" style="display: flex; align-items: center; gap: 24px;">
             <div class="toggle-container" style="display: flex; background-color: rgba(255,255,255,0.2); padding: 3px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.3); margin-right: 12px;">
@@ -113,7 +115,7 @@
                 return;
             }
 
-            fetch('./api/cart/user/' + encodeURIComponent(userId), {
+            fetch('/api/cart/user/' + encodeURIComponent(userId), {
                 method: 'GET',
                 headers: authHeader()
             })
@@ -179,7 +181,7 @@
         function removeCartItem(cartId) {
             if (!confirm('Remove this unique item from your shopping cart?')) return;
 
-            fetch('./api/cart/' + encodeURIComponent(cartId), {
+            fetch('/api/cart/' + encodeURIComponent(cartId), {
                 method: 'DELETE',
                 headers: authHeader()
             })

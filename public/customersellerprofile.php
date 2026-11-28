@@ -74,12 +74,14 @@
         .btn-add-cart-action { background: #fff; color: #000; border: 1px solid #1a1a1a; font-size: 10px; font-weight: 700; cursor: pointer; }
         .btn-add-cart-action:hover { background: #fbce60; }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
 
    <header style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; height: 90px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; box-sizing: border-box; z-index: 9999;">
     <div style="display: flex; align-items: center; gap: 30px;">
-        <img src="./images/LOGO.png" style="height: 36px; width: auto;" alt="Ukay Ukay">
+        <img src="./images/logo.png" style="height: 36px; width: auto;" alt="Ukay Ukay">
     </div>
 
     <div style="display: flex; align-items: center; gap: 24px; position: relative; z-index: 10000;">
@@ -317,6 +319,8 @@
             .masonry-grid { flex-direction: column; }
         }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
 
@@ -463,9 +467,9 @@
             }
 
             const [seller, shop, products] = await Promise.all([
-                fetchJson(`./api/profile/${sellerId}`),
-                fetchJson(`./api/shops/seller/${sellerId}`).catch(() => null),
-                fetchJson(`./api/products/seller/${sellerId}`)
+                fetchJson(`/api/profile/${sellerId}`),
+                fetchJson(`/api/shops/seller/${sellerId}`).catch(() => null),
+                fetchJson(`/api/products/seller/${sellerId}`)
             ]);
 
             const safeSeller = seller || {};

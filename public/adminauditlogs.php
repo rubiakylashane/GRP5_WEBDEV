@@ -53,6 +53,8 @@
         }
         .empty { padding: 28px; text-align: center; color: var(--muted); }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
     <header class="topbar">
@@ -157,7 +159,7 @@
 
         async function loadLogs() {
             try {
-                const res = await fetch('./api/admin/audit-logs', { headers: authHeader() });
+                const res = await fetch('/api/admin/audit-logs', { headers: authHeader() });
                 if (!res.ok) throw new Error('Failed to load logs');
                 allLogs = await res.json();
                 renderRows(allLogs);

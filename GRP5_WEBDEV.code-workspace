@@ -1,0 +1,17 @@
+{
+	"folders": [
+		{
+			"name": "GRP5_WEBDEV",
+			"path": "."
+		},
+		{
+			"name": "public",
+			"path": "../../ukayphp/ukay-php/public"
+		},
+		{
+			"name": "includes",
+			"path": "../../ukayphp/ukay-php/includes"
+		}
+	],
+	"settings": {}
+}

@@ -42,13 +42,15 @@
         #reviewMessage.success { background: #e8f5e9; color: #2e7d32; }
         #reviewMessage.error { background: #ffebee; color: #c62828; }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
 
 <header>
     <div style="display:flex; align-items:center; gap:20px;">
         <button class="nav-btn home-trigger"><i class="fa-solid fa-house"></i></button>
-        <img src="./images/LOGO.png" style="height:32px; width:auto;" alt="Ukay Ukay">
+        <img src="./images/logo.png" style="height:32px; width:auto;" alt="Ukay Ukay">
     </div>
     <div style="display:flex; align-items:center; gap:20px;">
         <button class="nav-btn profile-trigger"><i class="fa-regular fa-user"></i></button>
@@ -101,14 +103,14 @@
 
     // Load product info
     if (productId) {
-        fetch('./api/products/' + productId)
+        fetch('/api/products/' + productId)
             .then(r => r.ok ? r.json() : null)
             .then(function(product) {
                 if (!product) return;
                 document.getElementById('productName').textContent = product.itemName || 'Product';
                 document.getElementById('productMeta').textContent = [product.category, product.size, product.itemCondition].filter(Boolean).join(' · ') || '—';
                 if (product.imagePath) {
-                    const src = './' + product.imagePath.replace(/^\/+/, '');
+                    const src = (/^https?:\/\//i.test(product.imagePath) ? product.imagePath : './' + product.imagePath.replace(/^(?:\.\/|\/)+/, ''));
                     document.getElementById('productImg').src = src;
                 }
             })
@@ -163,7 +165,7 @@
         };
         if (orderId) payload.orderId = parseInt(orderId);
 
-        fetch('./api/reviews', {
+        fetch('/api/reviews', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}) },
             body: JSON.stringify(payload)

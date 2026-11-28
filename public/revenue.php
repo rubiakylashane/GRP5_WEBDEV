@@ -49,12 +49,14 @@
         td { padding: 15px; border-top: 1px solid #eee; font-size: 14px; color: #333; }
         .row-total { background-color: #faf9ee; font-weight: 700; border-top: 2px solid #ddd; }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
 
     <header>
         <div style="display: flex; align-items: center; gap: 30px;">
-            <img src="./images/LOGO.png" style="height: 36px; width: auto;" alt="Logo">
+            <img src="./images/logo.png" style="height: 36px; width: auto;" alt="Logo">
         </div>
         <div style="display: flex; align-items: center; gap: 24px;">
             <div style="display: flex; background-color: rgba(255,255,255,0.2); padding: 3px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.3); backdrop-filter: blur(8px);">
@@ -154,7 +156,7 @@
             }
 
             try {
-                const response = await fetch(`./api/profile/${encodeURIComponent(currentUserId)}`, { headers: authHeaders() });
+                const response = await fetch(`/api/profile/${encodeURIComponent(currentUserId)}`, { headers: authHeaders() });
                 if (!response.ok) {
                     window.location.href = './login.php?next=./sellerregistration.php';
                     return false;
@@ -252,7 +254,7 @@
         }
 
         async function loadAnalytics() {
-            const productsResponse = await fetch(`./api/products/seller/${encodeURIComponent(currentUserId)}`, { headers: authHeaders() });
+            const productsResponse = await fetch(`/api/products/seller/${encodeURIComponent(currentUserId)}`, { headers: authHeaders() });
             const products = productsResponse.ok ? await productsResponse.json() : [];
 
             const sold = Array.isArray(products)

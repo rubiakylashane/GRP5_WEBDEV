@@ -47,6 +47,8 @@
         .btn-reject { background: #eee; color: #333; }
         .btn-reject:hover { background: #e0e0e0; }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
     <header>
@@ -147,7 +149,7 @@
 
         async function fetchRequests() {
             try {
-                const response = await fetch('./api/admin/requests', { headers: authHeader() });
+                const response = await fetch('/api/admin/requests', { headers: authHeader() });
                 if (!response.ok) {
                     throw new Error('Failed to fetch requests.');
                 }
@@ -215,7 +217,7 @@
             const docsContainer = document.getElementById('detailDocs');
             docsContainer.textContent = 'Loading documents...';
             try {
-                const docResponse = await fetch('./api/seller/documents?requestId=' + requestId, { headers: authHeader() });
+                const docResponse = await fetch('/api/seller/documents?requestId=' + requestId, { headers: authHeader() });
                 if (!docResponse.ok) {
                     throw new Error('Unable to load documents.');
                 }
@@ -238,7 +240,7 @@
             if (!activeRequest) return;
             if (!confirm('Set this seller request to ' + status + '?')) return;
             try {
-                const url = './api/admin/requests/' + activeRequest.requestId + '/decide?status=' + status;
+                const url = '/api/admin/requests/' + activeRequest.requestId + '/decide?status=' + status;
                 const response = await fetch(url, { method: 'PUT', headers: authHeader() });
                 if (!response.ok) {
                     throw new Error('Failed to update request status.');

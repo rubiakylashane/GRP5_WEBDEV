@@ -1,0 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+html, body, body *:not(i):not(svg):not(svg *):not([class*="fa-"]) { font-family: Inter, Arial, sans-serif !important; }
+.uk-password-wrap { position: relative; display: block; width: 100%; min-width: 0; }
+.uk-password-wrap > input { width: 100%; box-sizing: border-box; padding-right: 44px !important; }
+.uk-password-wrap > input.uk-password-input { background-color: #fff; border: 1px solid #ddd; }
+.uk-password-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: #555; cursor: pointer; z-index: 3; margin: 0; }
+.uk-password-eye svg { display: block; width: 20px; height: 20px; pointer-events: none; }
+.uk-password-eye[aria-pressed="false"] .uk-eye-off, .uk-password-eye[aria-pressed="true"] .uk-eye-on { display: none; }
+.uk-password-eye:focus-visible { outline: 2px solid #555; }
+.input-with-icon.has-eye > .uk-password-wrap { grid-column: 1; grid-row: 1; }

@@ -417,12 +417,14 @@
             .pill-toggle { display: none; }
         }
     </style>
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
     <header class="topbar">
         <div class="topbar-left">
             <div class="brand">
-                <img src="./images/LOGO.png" alt="Ukay Ukay">
+                <img src="./images/logo.png" alt="Ukay Ukay">
                 <span>Seller Portal</span>
             </div>
         </div>
@@ -571,7 +573,7 @@
 
         async function fetchSellerRequests() {
             try {
-                const response = await fetch(`./api/seller/requests?userId=${encodeURIComponent(userId)}`, { headers: authHeader() });
+                const response = await fetch(`/api/seller/requests?userId=${encodeURIComponent(userId)}`, { headers: authHeader() });
                 if (!response.ok) return [];
                 const requests = await response.json();
                 return Array.isArray(requests) ? requests : [];
@@ -655,7 +657,7 @@
 
         async function loadSellerData() {
             try {
-                const profileResponse = await fetch(`./api/profile/${encodeURIComponent(userId)}`, { headers: authHeader() });
+                const profileResponse = await fetch(`/api/profile/${encodeURIComponent(userId)}`, { headers: authHeader() });
                 if (!profileResponse.ok) {
                     document.getElementById('sellerStatusBanner').style.display = 'block';
                     document.getElementById('sellerStatusTitle').textContent = 'Seller profile unavailable';
@@ -701,7 +703,7 @@
 
                 setAddProductEnabled(approved);
 
-                const productResponse = await fetch(`./api/products/seller/${encodeURIComponent(userId)}`, { headers: authHeader() });
+                const productResponse = await fetch(`/api/products/seller/${encodeURIComponent(userId)}`, { headers: authHeader() });
                 const products = productResponse.ok ? await productResponse.json() : [];
 
                 renderProducts(products || []);
