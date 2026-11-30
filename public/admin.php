@@ -88,6 +88,8 @@
             <a href="admin.php">Dashboard</a>
             <a href="adminseller.php">Seller Approvals</a>
             <a href="admincustomers.php">Customer Records</a>
+            <a href="adminproducts.php">Products</a>
+            <a href="adminorders.php">Orders</a>
             <a href="adminauditlogs.php">Audit Logs</a>
             <a href="#" onclick="logout();return false;">Logout</a>
         </div>
@@ -125,6 +127,20 @@
                 <h3>Customer Account Controls</h3>
                 <p>Manage customer records with suspend/reactivate actions and shadow ban toggles when policy enforcement is needed.</p>
                 <a class="go" href="admincustomers.php">Open Customer Records</a>
+            </article>
+
+            <article class="card">
+                <i class="fa-solid fa-shirt" style="font-size: 20px;"></i>
+                <h3>Product Moderation</h3>
+                <p>Review all listings, remove or restore items that break policy, and delete invalid products.</p>
+                <a class="go" href="adminproducts.php">Open Products</a>
+            </article>
+
+            <article class="card">
+                <i class="fa-solid fa-truck-fast" style="font-size: 20px;"></i>
+                <h3>Order Management</h3>
+                <p>Monitor every order and move it through packing, shipping and delivery.</p>
+                <a class="go" href="adminorders.php">Open Orders</a>
             </article>
 
             <article class="card">

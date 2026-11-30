@@ -1,9 +1,14 @@
-# Para sa Apache (XAMPP/WAMP). Kailangan naka-enable ang mod_rewrite.
+# Para sa Apache (XAMPP / InfinityFree). Kailangan naka-enable ang mod_rewrite.
 DirectoryIndex index.php
+Options -Indexes
 RewriteEngine On
 
-# API at uploaded images -> Java backend (via proxy.php)
-RewriteRule ^(api|api-docs|swagger-ui|images/uploaded|uploads)(/|\.|$) proxy.php [L]
+# Ipasa ang Authorization header sa PHP (kailangan sa ilang shared hosting na naka-CGI/FastCGI)
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# API -> PHP backend
+RewriteRule ^api(/.*)?$ api/index.php [L,QSA]
 
 # Lumang .html links -> .php
 RewriteCond %{DOCUMENT_ROOT}/$1.php -f

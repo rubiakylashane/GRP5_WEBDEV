@@ -57,6 +57,8 @@
             <a href="admin.php" class="header-btn">Dashboard</a>
             <a href="adminseller.php" class="header-btn active">Seller Verifications</a>
             <a href="admincustomers.php" class="header-btn">Customer Records</a>
+            <a href="adminproducts.php" class="header-btn">Products</a>
+            <a href="adminorders.php" class="header-btn">Orders</a>
             <a href="adminauditlogs.php" class="header-btn">Audit Logs</a>
             <a href="#" class="header-btn" onclick="sessionStorage.removeItem('pendingRedirect');sessionStorage.clear();window.location.replace('./login.php?loggedOut=1');return false;">Logout</a>
             <div style="display: flex; align-items: center; gap: 10px; color: white; margin-left: 15px;">

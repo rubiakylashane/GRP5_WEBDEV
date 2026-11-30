@@ -1,0 +1,7 @@
+includes/config.local.php
+public/uploads/*
+!public/uploads/.htaccess
+public/images/uploaded/*
+!public/images/uploaded/.htaccess
+*.sqlite
+.DS_Store

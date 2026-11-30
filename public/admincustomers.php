@@ -83,6 +83,8 @@
             <a href="admin.php">Dashboard</a>
             <a href="adminseller.php">Seller Approvals</a>
             <a href="admincustomers.php">Customer Records</a>
+            <a href="adminproducts.php">Products</a>
+            <a href="adminorders.php">Orders</a>
             <a href="adminauditlogs.php">Audit Logs</a>
             <a href="#" onclick="logout();return false;">Logout</a>
         </div>
