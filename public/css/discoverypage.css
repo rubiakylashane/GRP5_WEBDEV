@@ -1,10 +1,5 @@
 /* Removed newsletter / stay-connected styles — section deprecated */
 /* Styles intentionally removed to delete the newsletter subscription UI */
-  text-align: left;
-  font-size: var(--fs-14);
-  color: var(--color-white);
-  font-family: var(--font-inter);
-}
 .header-left,
 .header-right {
   display: flex;
@@ -297,6 +292,16 @@
   font-size: var(--fs-40);
   color: var(--color-black);
   font-family: var(--font-inter);
+}
+/* Back button: top-left of the Discover header, level with the title */
+.hero-search-section {
+  position: relative;
+}
+.hero-search-section #globalBackBtn {
+  position: absolute;
+  top: 76px;
+  left: 41px;
+  margin: 0;
 }
 .discover {
   margin: 0;
@@ -1097,7 +1102,7 @@
   z-index: 10;
   color: var(--color-white);
 }
-./* Newsletter subscription UI removed — styles deprecated */
+/* Newsletter subscription UI removed — styles deprecated */
 .footer-nav-links-parent {
   align-self: stretch;
   background-color: var(--color-gray-400);

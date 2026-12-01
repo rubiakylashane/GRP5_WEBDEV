@@ -52,7 +52,6 @@
         .status { display: inline-block; border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
         .status.active { background: #e7f8ef; color: var(--ok); }
         .status.suspended { background: #fdeaea; color: #9f2222; }
-        .status.shadow { background: #ede8ff; color: #5542a5; }
         .status.pending { background: #fff4d6; color: #8a6d1a; }
         .status.approved { background: #e7f8ef; color: var(--ok); }
         .status.rejected { background: #fdeaea; color: #9f2222; }
@@ -68,7 +67,6 @@
         }
         .btn.warn { border-color: var(--danger); color: var(--danger); }
         .btn.ok { border-color: var(--ok); color: var(--ok); }
-        .btn.shadow { border-color: #5542a5; color: #5542a5; }
 
         .empty { padding: 28px; text-align: center; color: var(--muted); }
     </style>
@@ -81,8 +79,12 @@
         <div class="top-links">
             <span id="adminName" class="pill">Admin</span>
             <a href="admin.php">Dashboard</a>
-            <a href="adminseller.php">Seller Approvals</a>
             <a href="admincustomers.php">Customer Records</a>
+            <a href="adminproducts.php">Products</a>
+            <a href="inventorymanagement.php">Inventory</a>
+            <a href="revenue.php">Analytics</a>
+            <a href="adminorders.php">Orders</a>
+            <a href="adminmessages.php">Messages</a>
             <a href="adminauditlogs.php">Audit Logs</a>
             <a href="#" onclick="logout();return false;">Logout</a>
         </div>
@@ -90,18 +92,13 @@
 
     <main class="wrap">
         <h1 style="margin: 4px 0 6px;">Customer Records Management</h1>
-        <p style="margin: 0 0 14px; color: var(--muted);">Suspend/reactivate accounts, apply shadow ban actions, and review PWD/Senior ID applications.</p>
+        <p style="margin: 0 0 14px; color: var(--muted);">Suspend or reactivate customer accounts and review PWD/Senior ID applications.</p>
 
         <section class="panel">
             <div class="panel-head">
                 <strong><i class="fa-solid fa-users"></i> Managed Accounts</strong>
                 <div class="filters">
                     <input id="searchInput" type="text" placeholder="Search name or email">
-                    <select id="roleFilter">
-                        <option value="">All roles</option>
-                        <option value="buyer">Customers only</option>
-                        <option value="seller">Sellers only</option>
-                    </select>
                 </div>
             </div>
 
@@ -112,15 +109,13 @@
                             <th>ID</th>
                             <th>Name</th>
                             <th>Email</th>
-                            <th>Role</th>
                             <th>Account</th>
-                            <th>Shadow Ban</th>
                             <th>PWD/Senior</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="userRows">
-                        <tr><td colspan="8" class="empty">Loading accounts...</td></tr>
+                        <tr><td colspan="6" class="empty">Loading accounts...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -155,11 +150,6 @@
             return '<span class="status ' + (active ? 'active' : 'suspended') + '">' + (active ? 'Active' : 'Suspended') + '</span>';
         }
 
-        function shadowLabel(user) {
-            const shadow = user.isShadowBanned === true;
-            return '<span class="status ' + (shadow ? 'shadow' : 'active') + '">' + (shadow ? 'Shadow Banned' : 'Normal') + '</span>';
-        }
-
         function discountCell(user) {
             const discountType = user.discountType;
             if (!discountType || discountType === 'NONE') {
@@ -179,31 +169,24 @@
         function renderRows(users) {
             const tbody = document.getElementById('userRows');
             if (!users || users.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="empty">No matching accounts found.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="empty">No matching accounts found.</td></tr>';
                 return;
             }
 
             tbody.innerHTML = users.map(user => {
                 const active = user.isActive !== false;
-                const shadow = user.isShadowBanned === true;
-                const roleText = (user.role || '').toString().toUpperCase();
                 const discountPending = user.discountStatus === 'PENDING';
                 return '<tr>' +
                     '<td>' + user.userId + '</td>' +
                     '<td>' + (user.fullName || '-') + '</td>' +
                     '<td>' + (user.email || '-') + '</td>' +
-                    '<td>' + roleText + '</td>' +
                     '<td>' + rowStatusLabel(user) + '</td>' +
-                    '<td>' + shadowLabel(user) + '</td>' +
                     '<td>' + discountCell(user) + '</td>' +
                     '<td>' +
                         '<div class="actions">' +
                             (active
                                 ? '<button class="btn warn" onclick="toggleStatus(' + user.userId + ', false)">Suspend</button>'
                                 : '<button class="btn ok" onclick="toggleStatus(' + user.userId + ', true)">Reactivate</button>') +
-                            (shadow
-                                ? '<button class="btn" onclick="toggleShadow(' + user.userId + ', false)">Remove Shadow Ban</button>'
-                                : '<button class="btn shadow" onclick="toggleShadow(' + user.userId + ', true)">Shadow Ban</button>') +
                             (discountPending
                                 ? '<button class="btn approve" onclick="decideDiscount(' + user.userId + ', \'APPROVED\')">Approve ID</button>' +
                                   '<button class="btn reject" onclick="decideDiscount(' + user.userId + ', \'REJECTED\')">Reject ID</button>'
@@ -225,8 +208,7 @@
         }
 
         async function fetchUsers() {
-            const roleFilter = document.getElementById('roleFilter').value;
-            const url = roleFilter ? '/api/admin/users?role=' + encodeURIComponent(roleFilter) : '/api/admin/users';
+            const url = '/api/admin/users?role=buyer';   // customers only
             const res = await fetch(url, { headers: authHeader() });
             if (!res.ok) throw new Error('Failed to load users');
             allUsers = await res.json();
@@ -244,17 +226,6 @@
             await fetchUsers();
         }
 
-        async function toggleShadow(userId, shadowBanned) {
-            if (!confirm('Confirm shadow ban action?')) return;
-            const url = '/api/admin/users/' + userId + '/shadow-ban?shadowBanned=' + shadowBanned;
-            const res = await fetch(url, { method: 'PUT', headers: authHeader() });
-            if (!res.ok) {
-                alert('Failed to update shadow ban state.');
-                return;
-            }
-            await fetchUsers();
-        }
-
         async function decideDiscount(userId, status) {
             if (!confirm('Confirm ' + status.toLowerCase() + ' of this PWD/Senior ID application?')) return;
             const url = '/api/admin/users/' + userId + '/discount-status?status=' + status;
@@ -267,11 +238,12 @@
         }
 
         document.getElementById('searchInput').addEventListener('input', applyClientFilter);
-        document.getElementById('roleFilter').addEventListener('change', fetchUsers);
 
         fetchUsers().catch(() => {
-            document.getElementById('userRows').innerHTML = '<tr><td colspan="8" class="empty">Could not load users.</td></tr>';
+            document.getElementById('userRows').innerHTML = '<tr><td colspan="6" class="empty">Could not load users.</td></tr>';
         });
     </script>
+<script src="./js/back-button.js" data-target=".wrap" data-fallback="./admin.php"></script>
+<script src="./js/notifications.js"></script>
 </body>
 </html>

@@ -174,6 +174,23 @@ body {
   display: flex;
   flex-direction: column;
   gap: 32px;
+  position: relative;
+}
+
+/* Back button: sits in the left margin, beside the top of the image */
+.sidebar #globalBackBtn {
+  position: absolute;
+  top: 0;
+  left: -42px;
+  margin: 0;
+}
+
+@media (max-width: 1024px) {
+  /* not enough side margin on small screens: go back above the image */
+  .sidebar #globalBackBtn {
+    position: static;
+    margin: 0 0 -12px 0;
+  }
 }
 
 .main-content {
@@ -361,14 +378,21 @@ body {
 
 .meta-row, .shipping-info {
   display: flex;
-  gap: 16px;
-  align-items: flex-start;
+  gap: 14px;
+  align-items: center;   /* icon sits centred against its text block */
+  align-self: start;     /* both columns start at the same top edge */
 }
 
-.meta-section i {
+/* Font Awesome swaps <i> for <svg>, so style both. Fixed width keeps the
+   text left edge identical for the scissors and the truck. */
+.meta-section i,
+.meta-section svg {
+  flex: 0 0 24px;
+  width: 24px;
   font-size: 18px;
+  text-align: center;
   color: #333;
-  margin-top: 2px;
+  margin: 0;
 }
 
 .shipping-label {
@@ -444,6 +468,31 @@ body {
 
 .btn-add-cart:hover, .btn-checkout:hover {
   opacity: 0.9;
+}
+
+/* Item details: Checkout is the main action, so it gets solid black
+   (matches the black/yellow theme); turns yellow on hover and click. */
+.action-buttons .btn-checkout {
+  background-color: #000000;
+  border: 1px solid #000000;
+  color: #ffffff;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.action-buttons .btn-checkout:hover,
+.action-buttons .btn-checkout:active {
+  background-color: #fbce60;
+  border-color: #000000;
+  color: #000000;
+  opacity: 1;
+}
+
+/* Item details: Add to Cart uses the same type size as Checkout.
+   (.btn-add-cart-action further down sets 10px and was winning.) */
+.action-buttons .btn-add-cart-action,
+.action-buttons .btn-checkout {
+  font-size: 13px;
+  letter-spacing: 0.05em;
 }
 
 .secure-checkout {
@@ -663,6 +712,7 @@ body {
     .meta-section { gap: 16px; }
     .action-buttons { gap: 10px; }
     .btn-add-cart, .btn-checkout { height: 44px; font-size: 12px; }
+    .action-buttons .btn-add-cart-action, .action-buttons .btn-checkout { font-size: 12px; }
 }
 
 .masonry-column {
@@ -834,5 +884,6 @@ body {
     .meta-section { gap: 16px; }
     .action-buttons { gap: 10px; }
     .btn-add-cart, .btn-checkout { height: 44px; font-size: 12px; }
+    .action-buttons .btn-add-cart-action, .action-buttons .btn-checkout { font-size: 12px; }
     .masonry-grid { flex-direction: column; }
 }

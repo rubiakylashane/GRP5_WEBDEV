@@ -62,8 +62,12 @@
         <div class="top-links">
             <span id="adminName" class="pill">Admin</span>
             <a href="admin.php">Dashboard</a>
-            <a href="adminseller.php">Seller Approvals</a>
             <a href="admincustomers.php">Customer Records</a>
+            <a href="adminproducts.php">Products</a>
+            <a href="inventorymanagement.php">Inventory</a>
+            <a href="revenue.php">Analytics</a>
+            <a href="adminorders.php">Orders</a>
+            <a href="adminmessages.php">Messages</a>
             <a href="adminauditlogs.php">Audit Logs</a>
             <a href="#" onclick="logout();return false;">Logout</a>
         </div>
@@ -71,7 +75,7 @@
 
     <main class="wrap">
         <h1 style="margin: 4px 0 6px;">Audit Logs</h1>
-        <p style="margin: 0 0 14px; color: #6a6a6a;">Admin login, seller verification, account suspension, and shadow ban actions are recorded here.</p>
+        <p style="margin: 0 0 14px; color: #6a6a6a;">Product changes, order updates, discount ID reviews and account suspensions are recorded here.</p>
 
         <section class="panel">
             <div class="panel-head">
@@ -171,5 +175,7 @@
         document.getElementById('searchInput').addEventListener('input', applyFilter);
         loadLogs();
     </script>
+<script src="./js/back-button.js" data-target=".wrap" data-fallback="./admin.php"></script>
+<script src="./js/notifications.js"></script>
 </body>
 </html>

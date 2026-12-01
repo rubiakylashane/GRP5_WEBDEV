@@ -63,7 +63,7 @@
         }
         .stats {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 10px;
             margin-bottom: 18px;
         }
@@ -76,6 +76,7 @@
         }
         .stat .num { font-size: 24px; font-weight: 800; }
         .stat .lbl { color: var(--muted); font-size: 12px; }
+        @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     </style>
     <link rel="stylesheet" href="./css/ui-consistency.css">
     <script defer src="./js/password-visibility.js"></script>
@@ -86,8 +87,12 @@
         <div class="topbar-right">
             <span id="adminName" class="badge">Admin</span>
             <a href="admin.php">Dashboard</a>
-            <a href="adminseller.php">Seller Approvals</a>
             <a href="admincustomers.php">Customer Records</a>
+            <a href="adminproducts.php">Products</a>
+            <a href="inventorymanagement.php">Inventory</a>
+            <a href="revenue.php">Analytics</a>
+            <a href="adminorders.php">Orders</a>
+            <a href="adminmessages.php">Messages</a>
             <a href="adminauditlogs.php">Audit Logs</a>
             <a href="#" onclick="logout();return false;">Logout</a>
         </div>
@@ -95,42 +100,68 @@
 
     <main class="wrap">
         <h1 class="title">Administration Dashboard</h1>
-        <p class="subtitle">Only core admin tasks are enabled here: approve seller registration, suspend or reactivate accounts, and apply shadow ban controls.</p>
+        <p class="subtitle">Run the store: manage the catalog and inventory, fulfil customer orders, and look after customer accounts.</p>
 
         <section class="stats">
             <div class="stat">
-                <div id="pendingSellerCount" class="num">0</div>
-                <div class="lbl">Pending Seller Requests</div>
+                <div id="pendingOrderCount" class="num">0</div>
+                <div class="lbl">Pending Orders</div>
+            </div>
+            <div class="stat">
+                <div id="customerCount" class="num">0</div>
+                <div class="lbl">Customers</div>
             </div>
             <div class="stat">
                 <div id="suspendedCount" class="num">0</div>
                 <div class="lbl">Suspended Accounts</div>
             </div>
             <div class="stat">
-                <div id="shadowCount" class="num">0</div>
-                <div class="lbl">Shadow-Banned Accounts</div>
+                <div id="newMessageCount" class="num">0</div>
+                <div class="lbl">New Messages</div>
             </div>
         </section>
 
         <section class="grid">
             <article class="card">
-                <i class="fa-solid fa-store" style="font-size: 20px;"></i>
-                <h3>Seller Registration Approval</h3>
-                <p>Review submitted business requests and uploaded legal documents, then approve or reject seller onboarding.</p>
-                <a class="go primary" href="adminseller.php">Open Seller Review</a>
+                <i class="fa-solid fa-user-shield" style="font-size: 20px;"></i>
+                <h3>Customer Account Controls</h3>
+                <p>Manage customer records, suspend or reactivate accounts, and review PWD/Senior discount IDs.</p>
+                <a class="go" href="admincustomers.php">Open Customer Records</a>
             </article>
 
             <article class="card">
-                <i class="fa-solid fa-user-shield" style="font-size: 20px;"></i>
-                <h3>Customer Account Controls</h3>
-                <p>Manage customer records with suspend/reactivate actions and shadow ban toggles when policy enforcement is needed.</p>
-                <a class="go" href="admincustomers.php">Open Customer Records</a>
+                <i class="fa-solid fa-shirt" style="font-size: 20px;"></i>
+                <h3>Products</h3>
+                <p>Add new items, edit details and photos, hide or restore listings, and delete invalid products.</p>
+                <a class="go primary" href="adminproducts.php">Open Products</a>
+            </article>
+
+            <article class="card">
+                <i class="fa-solid fa-box" style="font-size: 20px;"></i>
+                <h3>Inventory &amp; Analytics</h3>
+                <p>Check stock status across the catalog and see category and sales breakdowns.</p>
+                <a class="go" href="inventorymanagement.php">Open Inventory</a>
+                <a class="go" href="revenue.php">Open Analytics</a>
+            </article>
+
+            <article class="card">
+                <i class="fa-solid fa-truck-fast" style="font-size: 20px;"></i>
+                <h3>Order Management</h3>
+                <p>Monitor every order and move it through packing, shipping and delivery.</p>
+                <a class="go" href="adminorders.php">Open Orders</a>
+            </article>
+
+            <article class="card">
+                <i class="fa-solid fa-envelope-open-text" style="font-size: 20px;"></i>
+                <h3>Customer Messages</h3>
+                <p>Read and reply to messages sent from the Contact page by guests and customers.</p>
+                <a class="go primary" href="adminmessages.php">Open Messages</a>
             </article>
 
             <article class="card">
                 <i class="fa-solid fa-clipboard-list" style="font-size: 20px;"></i>
                 <h3>Admin Audit Trail</h3>
-                <p>See all tracked admin actions such as seller verification, account suspension, and shadow ban activity.</p>
+                <p>See all tracked admin actions such as product changes, order updates, and account suspensions.</p>
                 <a class="go" href="adminauditlogs.php">Open Audit Logs</a>
             </article>
         </section>
@@ -160,29 +191,22 @@
 
         async function loadStats() {
             try {
-                const [requestsRes, usersRes] = await Promise.all([
-                    fetch('/api/admin/requests', { headers: authHeader() }),
-                    fetch('/api/admin/users', { headers: authHeader() })
-                ]);
-
-                const requests = requestsRes.ok ? await requestsRes.json() : [];
-                const users = usersRes.ok ? await usersRes.json() : [];
-
-                const pendingCount = (requests || []).filter(r => (r.status || '').toUpperCase() === 'PENDING').length;
-                const suspended = (users || []).filter(u => u && u.isActive === false).length;
-                const shadow = (users || []).filter(u => u && u.isShadowBanned === true).length;
-
-                document.getElementById('pendingSellerCount').textContent = String(pendingCount);
-                document.getElementById('suspendedCount').textContent = String(suspended);
-                document.getElementById('shadowCount').textContent = String(shadow);
+                const res = await fetch('/api/admin/stats', { headers: authHeader() });
+                if (!res.ok) throw new Error('stats');
+                const st = await res.json();
+                document.getElementById('pendingOrderCount').textContent = String(st.pendingOrders ?? 0);
+                document.getElementById('customerCount').textContent = String(st.customers ?? 0);
+                document.getElementById('suspendedCount').textContent = String(st.suspended ?? 0);
+                document.getElementById('newMessageCount').textContent = String(st.newMessages ?? 0);
             } catch (_) {
-                document.getElementById('pendingSellerCount').textContent = '-';
-                document.getElementById('suspendedCount').textContent = '-';
-                document.getElementById('shadowCount').textContent = '-';
+                ['pendingOrderCount', 'customerCount', 'suspendedCount', 'newMessageCount'].forEach(id => {
+                    document.getElementById(id).textContent = '-';
+                });
             }
         }
 
         loadStats();
     </script>
+<script src="./js/notifications.js"></script>
 </body>
 </html>

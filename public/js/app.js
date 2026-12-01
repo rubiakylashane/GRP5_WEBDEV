@@ -1,6 +1,5 @@
 let currentUserId = sessionStorage.getItem("currentUserId") || null;
 let currentUserRole = sessionStorage.getItem("currentUserRole") || null;
-const SELL_ENTRY_REDIRECT_MARKER = '__SELL_ENTRY__';
 
 function getAuthToken() {
     return sessionStorage.getItem("authToken") || null;
@@ -31,6 +30,17 @@ function normalizeImagePath(path) {
     return './' + trimmed.replace(/^(?:\.\/|\/)+/, '');
 }
 
+// In-page notifications (js/notify.js); fall back to the browser dialogs if it isn't loaded
+function notify(message, opts) {
+    if (window.ukayToast) return window.ukayToast(message, opts);
+    alert(message);
+}
+function askConfirm(message, opts) {
+    if (window.ukayConfirm) return window.ukayConfirm(message, opts);
+    return Promise.resolve(confirm(message));
+}
+const CART_TOAST_ACTION = { label: 'VIEW CART', href: './shoppingcart.php' };
+
 function getProductContext(target) {
     const card = target?.closest('.masonry-item');
     const button = target?.closest('.btn-add-cart-action');
@@ -56,130 +66,6 @@ function getProductContext(target) {
     return { productId, productName, price, imageUrl };
 }
 
-function getSellerEntryTarget() {
-    const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
-    const approved = sessionStorage.getItem('currentUserSellerApproved') === 'true';
-    const verificationStatus = (sessionStorage.getItem('currentUserVerificationStatus') || '').toUpperCase();
-    return getSellerEntryTargetFromState(role, approved, verificationStatus, false, false);
-}
-
-function getSellerEntryTargetFromState(role, approved, verificationStatus, hasPendingRequest, hasApprovedRequest) {
-    if (role === 'admin') return './admin.php';
-    if ((approved && verificationStatus === 'APPROVED') || hasApprovedRequest) return './sellerhomeprofile.php';
-    if (hasPendingRequest) return './sellerpendingapproval.php';
-    return './sellerregistration.php';
-}
-
-async function fetchSellerRequests(userId) {
-    if (!userId) return [];
-    try {
-        const response = await authFetch(`/api/seller/requests?userId=${encodeURIComponent(userId)}`);
-        if (!response.ok) return [];
-        const requests = await response.json();
-        return Array.isArray(requests) ? requests : [];
-    } catch (_) {
-        return [];
-    }
-}
-
-function summarizeSellerRequests(requests) {
-    const statuses = (Array.isArray(requests) ? requests : [])
-        .map((req) => (req?.status || '').toUpperCase())
-        .filter(Boolean);
-    return {
-        hasPendingRequest: statuses.includes('PENDING'),
-        hasApprovedRequest: statuses.includes('APPROVED')
-    };
-}
-
-function cacheSellerProfileFlags(profile) {
-    if (!profile || typeof profile !== 'object') return;
-    const approved = profile.sellerApproved === true;
-    const verificationStatus = (profile.verificationStatus || '').toUpperCase();
-    sessionStorage.setItem('currentUserSellerApproved', approved ? 'true' : 'false');
-    if (verificationStatus) {
-        sessionStorage.setItem('currentUserVerificationStatus', verificationStatus);
-    } else {
-        sessionStorage.removeItem('currentUserVerificationStatus');
-    }
-}
-
-async function resolveSellerEntryTarget() {
-    const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
-    if (role === 'admin') return './admin.php';
-
-    const currentUserId = sessionStorage.getItem('currentUserId');
-    if (!currentUserId) return './sellerregistration.php';
-
-    const approved = sessionStorage.getItem('currentUserSellerApproved') === 'true';
-    const verificationStatus = (sessionStorage.getItem('currentUserVerificationStatus') || '').toUpperCase();
-    const cachedRequestSummary = summarizeSellerRequests([]);
-    const cachedTarget = getSellerEntryTargetFromState(
-        role,
-        approved,
-        verificationStatus,
-        cachedRequestSummary.hasPendingRequest,
-        cachedRequestSummary.hasApprovedRequest
-    );
-    if (cachedTarget === './sellerhomeprofile.php') {
-        return cachedTarget;
-    }
-
-    try {
-        let resolvedApproved = approved;
-        let resolvedVerification = verificationStatus;
-
-        const profileResponse = await authFetch(`/api/profile/${encodeURIComponent(currentUserId)}`);
-        if (profileResponse.ok) {
-            const profile = await profileResponse.json();
-            cacheSellerProfileFlags(profile);
-            resolvedApproved = profile?.sellerApproved === true;
-            resolvedVerification = (profile?.verificationStatus || '').toUpperCase();
-        }
-
-        const requestSummary = summarizeSellerRequests(await fetchSellerRequests(currentUserId));
-        return getSellerEntryTargetFromState(
-            role,
-            resolvedApproved,
-            resolvedVerification,
-            requestSummary.hasPendingRequest,
-            requestSummary.hasApprovedRequest
-        );
-    } catch (error) {
-        console.error('Unable to resolve seller entry target:', error);
-        return cachedTarget;
-    }
-}
-
-function handleSellEntryAction(event) {
-    const isAuthenticated = Boolean(sessionStorage.getItem('currentUserId'));
-    const loginModal = document.getElementById('loginModalOverlay');
-
-    if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-    }
-
-    if (!isAuthenticated) {
-        sessionStorage.setItem('pendingRedirect', SELL_ENTRY_REDIRECT_MARKER);
-        if (loginModal) {
-            loginModal.classList.add('active');
-            document.body.classList.add('modal-open');
-        } else {
-            window.location.href = './login.php?next=' + encodeURIComponent(SELL_ENTRY_REDIRECT_MARKER);
-        }
-        return true;
-    }
-
-    resolveSellerEntryTarget().then((targetUrl) => {
-        window.location.href = targetUrl;
-    });
-    return true;
-}
-
-window.handleSellEntryAction = handleSellEntryAction;
-
-
 document.addEventListener("DOMContentLoaded", () => {
    
 // ==========================================================================
@@ -192,8 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const cartClick = event.target.closest('.cart-trigger');
         const profileClick = event.target.closest('.profile-trigger');
         const homeClick = event.target.closest('.home-trigger');
-        const sellClick = event.target.closest('[data-view="sell"], .sell-trigger, .sell-toggle');
-        const protectedTarget = event.target.closest('.profile-trigger, .cart-trigger, .home-trigger, .shop-trigger, .category-card, .view-all, .btn-primary, .btn-outline, .btn-add-cart-action, .btn-checkout');
+        const protectedTarget = event.target.closest('.profile-trigger, .cart-trigger, .shop-trigger, .category-card, .view-all, .btn-primary, .btn-outline, .btn-add-cart-action, .btn-checkout');
         const anchor = event.target.closest('a');
        
         // Check session storage directly to be safe
@@ -257,7 +142,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
                 if (!productId) {
-                    alert('Unable to determine product to add to cart.');
+                    notify('Unable to determine product to add to cart.', { type: 'error' });
                     return;
                 }
 
@@ -270,10 +155,10 @@ document.addEventListener("DOMContentLoaded", () => {
                         return response.json();
                     })
                     .then(() => {
-                        alert(`Added ${productName || 'item'} to cart.`);
+                        notify(`Added ${productName || 'item'} to cart.`, { type: 'success', action: CART_TOAST_ACTION });
                     })
                     .catch(error => {
-                        alert(error.message || 'Unable to add item to cart.');
+                        notify(error.message || 'Unable to add item to cart.', { type: 'error' });
                     });
                 return;
             }
@@ -310,9 +195,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        if (sellClick) {
-            handleSellEntryAction(event);
-        }
     }, true);
     function refreshLoginStatusIndicator() {
         const statusLabel = document.getElementById('loginStatus');
@@ -328,14 +210,14 @@ document.addEventListener("DOMContentLoaded", () => {
         sessionStorage.clear();
         currentUserId = null;
         currentUserRole = null;
-        window.location.replace('./login.php?loggedOut=1');
+        window.location.replace('./index.php?modal=login');
     }
 
     // Logout handler (works on any page with id="logoutBtn")
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
         logoutBtn.addEventListener('click', function() {
-            redirectToLoginAfterLogout();
+            if (window.ukayLogout) window.ukayLogout(); else redirectToLoginAfterLogout();
         });
     }
 
@@ -343,12 +225,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (logoutSidebarBtn) {
         logoutSidebarBtn.addEventListener('click', function(event) {
             event.preventDefault();
-            redirectToLoginAfterLogout();
+            if (window.ukayLogout) window.ukayLogout(); else redirectToLoginAfterLogout();
         });
     }
 
-    // Profile trigger: follows the page's current BUY/SELL toggle, not just account role,
-    // since a seller browsing in BUY mode should land on their buyer profile.
+    // Profile trigger: admins go to the admin portal, customers to their orders page.
     document.body.addEventListener('click', function(e) {
         const profileTrigger = e.target.closest('.profile-trigger');
         if (profileTrigger) {
@@ -361,12 +242,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 window.location.href = './admin.php';
                 return;
             }
-            const sellToggleActive = document.querySelector('.toggle-btn[data-view="sell"].active');
-            if (sellToggleActive) {
-                goToSellerArea();
-            } else {
-                window.location.href = './ordermanagement.php';
-            }
+            window.location.href = './ordermanagement.php';
         }
     }, true);
 
@@ -389,54 +265,6 @@ document.addEventListener("DOMContentLoaded", () => {
         window.addEventListener("scroll", updateNavbarOverlay);
         updateNavbarOverlay();
     }
-
-
-    // ==========================================================================
-    // 1. NAVBAR TOGGLE STATES
-    // ==========================================================================
-    async function goToSellerArea() {
-        const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
-        if (role === 'seller') {
-            window.location.href = './sellerhomeprofile.php';
-            return;
-        }
-
-        try {
-            const res = await authFetch(`/api/seller/requests?userId=${encodeURIComponent(currentUserId)}`);
-            if (res.ok) {
-                const requests = await res.json();
-                if (Array.isArray(requests) && requests.length > 0) {
-                    const latest = requests.reduce((a, b) => (b.requestId > a.requestId ? b : a));
-                    if (latest.status === 'PENDING') {
-                        window.location.href = './sellerpendingapproval.php';
-                        return;
-                    }
-                }
-            }
-        } catch (e) {
-            // Fall through to registration on any error
-        }
-
-        window.location.href = './sellerregistration.php';
-    }
-
-    const toggleButtons = document.querySelectorAll(".toggle-btn");
-    toggleButtons.forEach(button => {
-        button.addEventListener("click", (event) => {
-            const isSellView = button.dataset.view === 'sell';
-
-            if (isSellView && handleSellEntryAction(event)) {
-                return;
-            }
-
-            toggleButtons.forEach(btn => btn.classList.remove("active"));
-            button.classList.add("active");
-
-            if (isSellView) {
-                window.location.href = getSellerEntryTarget();
-            }
-        });
-    });
 
 
     const loginTrigger = document.querySelector('.login-trigger');
@@ -610,7 +438,7 @@ function setLoggedIn(user){
                     const unitPrice = Number(product.price) || 0;
                     const subtotal = unitPrice * quantity;
 
-                    const $itemWrapper = $('<div>').addClass('seller-group');
+                    const $itemWrapper = $('<div>').addClass('cart-group');
                     const $itemRow = $('<div>').addClass('cart-item');
                     $itemRow.append($('<img>').attr('src', imageUrl).attr('alt', product.itemName || 'Cart item').attr('onerror', "this.src='./images/item1.jpg'").css({'width':'80px','height':'80px','object-fit':'cover','border-radius':'4px','margin-right':'12px'}));
 
@@ -623,13 +451,15 @@ function setLoggedIn(user){
                     const $actions = $('<div>').css({'text-align':'right'});
                     $actions.append($('<div>').css({'margin-bottom':'10px'}).text(`Qty: ${quantity}`));
                     $actions.append($('<div>').css({'margin-bottom':'10px', 'font-weight':'700'}).text(formatCurrency(subtotal)));
-                    $actions.append($('<button>').text('Remove').css({'border':'none','background':'none','color':'#f47a55','text-decoration':'underline','cursor':'pointer'})
+                    $actions.append($('<button>').text('Remove').css({'border':'none','background':'none','color':'#f47a55','text-decoration':'none','cursor':'pointer'})
                         .click(function(event) {
                             event.preventDefault();
-                            if (!confirm('Remove this item from your cart?')) return;
-                            $.ajax({ url: '/api/cart/' + item.cartId, method: 'DELETE' })
-                                .done(function() { loadCart(); })
-                                .fail(function(xhr) { alert('Unable to remove item: ' + xhr.responseText); });
+                            askConfirm('Remove this item from your cart?', { title: 'Remove item?', confirmText: 'REMOVE' }).then(function(yes) {
+                                if (!yes) return;
+                                $.ajax({ url: '/api/cart/' + item.cartId, method: 'DELETE' })
+                                    .done(function() { loadCart(); })
+                                    .fail(function(xhr) { notify('Unable to remove item: ' + xhr.responseText, { type: 'error' }); });
+                            });
                         }));
                     $itemRow.append($actions);
                     $itemWrapper.append($itemRow);
@@ -739,6 +569,7 @@ function setLoggedIn(user){
             $actions.append($('<button>').addClass('recommended-price-pill').text(price).prop('disabled', true));
             $actions.append($('<button>').addClass('btn-add-cart-action').attr('type', 'button').attr('data-product-id', productId).attr('data-product-name', name).text('ADD TO CART').click(function(event) {
                 event.preventDefault();
+                event.stopPropagation();   // the page-wide handler would add the item a second time
                 const userId = sessionStorage.getItem('currentUserId');
                 if (!userId) {
                     const nextUrl = `./ItemDescription.php?productId=${encodeURIComponent(productId)}`;
@@ -754,15 +585,15 @@ function setLoggedIn(user){
                 authFetch(`/api/cart/add?userId=${encodeURIComponent(userId)}&productId=${encodeURIComponent(productId)}`, { method: 'POST' })
                     .then(resp => {
                         if (!resp.ok) return resp.text().then(text => { throw new Error(text || 'Unable to add to cart'); });
-                        alert(`Added ${name} to cart.`);
+                        notify(`Added ${name} to cart.`, { type: 'success', action: CART_TOAST_ACTION });
                     })
-                    .catch(err => alert(err.message || 'Unable to add item to cart.'));
+                    .catch(err => notify(err.message || 'Unable to add item to cart.', { type: 'error' }));
             }));
-            $actions.append($('<button>').addClass('btn-view-item').attr('type', 'button').text('VIEW').click(function(event) {
-                event.preventDefault();
+            // One place that opens the item (asks for login first if needed)
+            const openDetails = function() {
+                const nextUrl = `./ItemDescription.php?productId=${encodeURIComponent(productId)}`;
                 const userId = sessionStorage.getItem('currentUserId');
                 if (!userId) {
-                    const nextUrl = `./ItemDescription.php?productId=${encodeURIComponent(productId)}`;
                     sessionStorage.setItem('pendingRedirect', nextUrl);
                     const modal = document.getElementById('loginModalOverlay');
                     if (modal) {
@@ -770,10 +601,20 @@ function setLoggedIn(user){
                         document.body.classList.add('modal-open');
                         return;
                     }
-                    return window.location.href = './login.php?next=' + encodeURIComponent(nextUrl);
+                    window.location.href = './login.php?next=' + encodeURIComponent(nextUrl);
+                    return;
                 }
-                window.location.href = `./ItemDescription.php?productId=${productId}`;
+                window.location.href = nextUrl;
+            };
+            $actions.append($('<button>').addClass('btn-view-item').attr('type', 'button').text('VIEW').click(function(event) {
+                event.preventDefault();
+                openDetails();
             }));
+            // Clicking anywhere else on the card (image, overlay) opens the item too
+            $card.css('cursor', 'pointer').on('click', function(event) {
+                if ($(event.target).closest('.btn-add-cart-action, .btn-view-item, .recommended-price-pill').length) return;
+                openDetails();
+            });
             $card.append($actions);
             container.append($card);
         });
@@ -885,15 +726,12 @@ function setLoggedIn(user){
                 details.push('Email: ' + (user.email || 'N/A'));
                 details.push('Contact: ' + (user.contactNo || 'N/A'));
                 details.push('Role: ' + (user.role || 'N/A'));
-                if(user.businessName) details.push('Business: ' + user.businessName);
-                if(user.businessDescription) details.push('About: ' + user.businessDescription);
                 $('#profileInfo').html(details.join('<br>'));
                 $('#profileFullName').val(user.fullName || '');
                 $('#profileContactNo').val(user.contactNo || '');
                 $('#profileEmail').val(user.email || '');
                 $('#profilePassword').val('');
                 $('#profileForm').show();
-                setSellerSection(user);
             })
             .fail(function(xhr){ $('#profileInfo').text('Failed to load profile: ' + xhr.responseText); $('#profileForm').hide(); });
     }
@@ -947,8 +785,7 @@ function setLoggedIn(user){
         const payload = {
             fullName: $('#registerName').val(),
             email: $('#registerEmail').val(),
-            password: $('#registerPassword').val(),
-            role: $('#registerRole').val()
+            password: $('#registerPassword').val()
         };
         $('#registerStatus').text('Registering…');
         $.ajax({
@@ -987,99 +824,13 @@ function setLoggedIn(user){
     });
 
 
-    // --- Seller Product Form Actions ---
-    function setSellerSection(user){
-        if(user && user.role === 'seller'){
-            $('#seller-section').show();
-            const approved = user.sellerApproved === true;
-            $('#sellerStatus').text(approved ? 'Seller is approved and can add products.' : 'Seller is not approved yet.');
-            if(approved){ $('#sellerProductForm').show(); }
-            else { $('#sellerProductForm').hide(); }
-        } else {
-            $('#seller-section').hide();
-        }
-
-
-        const payload = {
-            itemName: $('#productName').val(),
-            category: $('#productCategory').val(),
-            price: parseFloat($('#productPrice').val()),
-            stockQuantity: parseInt($('#productStock').val(), 10),
-            size: $('#productSize').val(),
-            itemCondition: $('#productCondition').val(),
-            imagePath: $('#productImagePath').val(),
-            description: $('#productDescription').val()
-        };
-
-
-        $.ajax({
-            url: '/api/products/seller/' + currentUserId,
-            method: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify(payload)
-        })
-            .done(function(){
-                $('#sellerProductStatus').text('Product added successfully.');
-                $('#sellerProductForm')[0].reset();
-                loadProducts();
-            })
-            .fail(function(xhr){
-                $('#sellerProductStatus').text('Add product failed: ' + xhr.responseText);
-            });
-    }
-
-
-    // --- Seller Requests Pipelines ---
-    function renderSellerRequests(list){
-        const $c = $('#sellerRequests').empty();
-        if(!list || list.length === 0){ $c.text('No requests found.'); return; }
-        list.forEach(r => {
-            const $card = $('<div>').addClass('request');
-            $card.append($('<div>').text('Request #' + (r.requestId || r.id || 'N/A') + ' — Status: ' + (r.status || 'PENDING')));
-            $card.append($('<div>').text('Business: ' + (r.businessName || '')));
-            $card.append($('<div>').text('Description: ' + (r.businessDescription || '')));
-            $card.append($('<div>').text('Permit: ' + (r.businessPermit || '')));
-            $card.append($('<div>').text('Notes: ' + (r.notes || '')));
-            $c.append($card);
-        });
-    }
-
-
-    function loadSellerRequests(){
-        if(!currentUserId){ $('#sellerRequests').text('Not logged in.'); return; }
-        $('#sellerRequests').text('Loading requests…');
-        $.get('/api/seller/requests?userId=' + currentUserId)
-            .done(renderSellerRequests)
-            .fail(function(xhr){ $('#sellerRequests').text('Failed to load requests: ' + xhr.responseText); });
-    }
-
-
-    $('#sellerRequestForm').on('submit', function(e){
-        e.preventDefault();
-        if(!currentUserId){ alert('Please login as a seller'); return; }
-        const payload = {
-            userId: currentUserId,
-            businessName: $('#bizName').val(),
-            businessDescription: $('#bizDescription').val(),
-            businessPermit: $('#bizPermit').val(),
-            notes: $('#bizNotes').val()
-        };
-        $('#sellerRequestStatus').text('Submitting…');
-        $.ajax({ url: '/api/seller/request', method: 'POST', contentType: 'application/json', data: JSON.stringify(payload) })
-            .done(function(){ $('#sellerRequestStatus').text('Submitted.'); $('#sellerRequestForm')[0].reset(); loadSellerRequests(); })
-            .fail(function(xhr){ $('#sellerRequestStatus').text('Submit failed: ' + xhr.responseText); });
-    });
-
-
     function renderAdminProducts(list){
         const $c = $('#adminProducts').empty();
         if(!list || list.length === 0){ $c.text('No products available.'); return; }
         list.forEach(p => {
             const $card = $('<div>').addClass('product admin-product');
-            const sellerName = p.seller?.fullName || p.seller?.email || 'Unknown seller';
             $card.append($('<div>').html('<strong>' + p.itemName + '</strong> — ₱' + (p.price || '0')));
             $card.append($('<div>').text('Status: ' + (p.status || 'N/A')));
-            $card.append($('<div>').text('Seller: ' + sellerName));
             $card.append($('<div>').text('Category: ' + (p.category || 'N/A')));
             $card.append($('<div>').text('Stock: ' + (p.stockQuantity || 0)));
 
@@ -1099,38 +850,6 @@ function setLoggedIn(user){
     }
 
 
-    function renderAdminRequests(list){
-        const $c = $('#adminRequests').empty();
-        if(!list || list.length === 0){ $c.text('No requests found.'); return; }
-        list.forEach(r => {
-            const $card = $('<div>').addClass('admin-request');
-            $card.append($('<div>').html('<strong>Request #' + (r.requestId || r.id || 'N/A') + '</strong> — Status: ' + (r.status || 'PENDING')));
-            $card.append($('<div>').text('Business: ' + (r.businessName || '')));
-            $card.append($('<div>').text('Seller: ' + ((r.user && (r.user.fullName || r.user.email)) || 'Unknown')));
-            $card.append($('<div>').text('Description: ' + (r.businessDescription || '')));
-            const $select = $('<select>').append($('<option>').val('PENDING').text('PENDING')).append($('<option>').val('APPROVED').text('APPROVE')).append($('<option>').val('REJECTED').text('REJECT'));
-            $select.val(r.status || 'PENDING');
-            const $btn = $('<button>').text('Apply').click(function(){
-                const newStatus = $select.val();
-                const adminId = currentUserId || 1;
-                $.ajax({ url: '/api/admin/requests/' + (r.requestId || r.id) + '/decide?status=' + newStatus + '&adminId=' + adminId, method: 'PUT' })
-                    .done(function(){ loadAdminRequests(); $('#verifySellerStatus').text('Request updated.'); loadSellerRequests(); })
-                    .fail(function(xhr){ $('#verifySellerStatus').text('Update failed: ' + xhr.responseText); });
-            });
-            $card.append($('<div>').append('Decision: ', $select, ' ', $btn));
-            $c.append($card);
-        });
-    }
-
-
-    function loadAdminRequests(){
-        $('#adminRequests').text('Loading requests…');
-        $.get('/api/admin/requests/')
-            .done(renderAdminRequests)
-            .fail(function(xhr){ $('#adminRequests').text('Failed to load requests: ' + xhr.responseText); });
-    }
-
-
     function loadAdminProducts(){
         $('#adminProducts').text('Loading admin products…');
         $.get('/api/products/admin')
@@ -1147,45 +866,6 @@ function setLoggedIn(user){
             .done(function(){ loadAdminProducts(); $('#moderateProductStatus').text('Product moderated successfully.'); loadProductDetails(); })
             .fail(function(xhr){ $('#moderateProductStatus').text('Moderation failed: ' + xhr.responseText); });
     }
-
-
-    function loadSellerDetails(){
-        const sellerId = $('#adminSellerId').val();
-        if(!sellerId){ $('#sellerDetails').text('Seller ID is required.'); return; }
-        $('#sellerDetails').text('Loading seller details…');
-        $.get('/api/profile/' + sellerId)
-            .done(function(user){
-                const details = [];
-                details.push('Name: ' + (user.fullName || 'N/A'));
-                details.push('Email: ' + (user.email || 'N/A'));
-                details.push('Role: ' + (user.role || 'N/A'));
-                details.push('Verified: ' + (user.verificationStatus || 'N/A'));
-                details.push('Approved Seller: ' + (user.sellerApproved ? 'Yes' : 'No'));
-                details.push('Active: ' + (user.isActive ? 'Yes' : 'No'));
-                details.push('Shadow Banned: ' + (user.isShadowBanned ? 'Yes' : 'No'));
-                $('#sellerDetails').html(details.join('<br>'));
-                loadSellerProducts(sellerId);
-            })
-            .fail(function(xhr){ $('#sellerDetails').text('Failed to load seller details: ' + xhr.responseText); });
-    }
-
-
-    function loadSellerProducts(sellerId){
-        $('#sellerProducts').text('Loading seller products…');
-        $.get('/api/products/seller/' + sellerId)
-            .done(function(products){
-                if(!products || products.length === 0){ $('#sellerProducts').text('No products found for seller.'); return; }
-                const $list = $('<div>');
-                products.forEach(p => {
-                    $list.append($('<div>').html('<strong>' + p.itemName + '</strong> — ' + (p.price || '0') + ' (' + (p.status || 'N/A') + ')'));
-                });
-            });
-    }
-
-
-    $('#loadSellerDetailsBtn').on('click', loadSellerDetails);
-
-
 
 
     // ==========================================================================
@@ -1255,36 +935,15 @@ if (modalLoginForm) {
             sessionStorage.setItem('currentUserEmail', data.email);
             sessionStorage.setItem('currentUserFullName', data.fullName);
 
-            try {
-                const profileResponse = await authFetch(`/api/profile/${encodeURIComponent(data.userId)}`);
-                if (profileResponse.ok) {
-                    const profile = await profileResponse.json();
-                    cacheSellerProfileFlags(profile);
-                }
-            } catch (_) {
-                // Ignore profile hydration failures; role-based fallback remains.
-            }
-
-
             const redirectUrl = sessionStorage.getItem('pendingRedirect');
             sessionStorage.removeItem('pendingRedirect');
             closeLoginModal();
             if (redirectUrl) {
-                const finalRedirectUrl = redirectUrl === SELL_ENTRY_REDIRECT_MARKER
-                    ? await resolveSellerEntryTarget()
-                    : redirectUrl;
-                window.location.href = finalRedirectUrl;
+                window.location.href = redirectUrl;
             } else {
                 const role = data.role;
-                const sellerApproved = sessionStorage.getItem('currentUserSellerApproved') === 'true'
-                    && (sessionStorage.getItem('currentUserVerificationStatus') || '').toUpperCase() === 'APPROVED';
-                const requestSummary = summarizeSellerRequests(await fetchSellerRequests(data.userId));
                 if (role === 'ADMIN' || role === 'admin') {
                     window.location.href = './admin.php';
-                } else if (sellerApproved || requestSummary.hasApprovedRequest) {
-                    window.location.href = './sellerhomeprofile.php';
-                } else if (requestSummary.hasPendingRequest) {
-                    window.location.href = './sellerpendingapproval.php';
                 } else {
                     window.location.href = './index.php';
                 }
@@ -1312,6 +971,3 @@ if (loginModal) {
     });
 }
 });
-
-
-

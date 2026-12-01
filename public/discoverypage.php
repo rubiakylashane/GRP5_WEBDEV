@@ -12,6 +12,23 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700&display=swap" rel="stylesheet" />
       <link rel="stylesheet" href="./css/ui-consistency.css">
     <script defer src="./js/password-visibility.js"></script>
+    <style>
+      /* Filter buttons: same flat, square, uppercase style as the shop's other buttons (btn-primary / btn-dark) */
+      .filter-bar { width: 100%; max-width: 1000px; margin: 22px auto 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+      .filter-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+      .filter-chip { padding: 12px 24px; border: 1px solid #000; background: #fff; color: #000; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; cursor: pointer; border-radius: 0; transition: all 0.2s ease; }
+      .filter-chip:hover { background: #000; color: #fff; transform: translateY(-1px); }
+      .filter-chip.active { background: #fbce60; border-color: #fbce60; color: #000; }
+      .filter-chip.active:hover { background: #f5c44c; border-color: #f5c44c; color: #000; }
+      .filter-chip.chip-new { background: #000; color: #fff; }
+      .filter-chip.chip-new:hover { background: #fbce60; border-color: #fbce60; color: #000; }
+      .filter-chip.chip-new.active { background: #fbce60; border-color: #fbce60; color: #000; }
+      .new-badge { position: absolute; top: 10px; left: 10px; z-index: 2; background: #fbce60; color: #000; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; padding: 5px 9px; pointer-events: none; }
+      @media (max-width: 640px) {
+        .filter-row { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+        .filter-chip { flex: 0 0 auto; padding: 11px 18px; }
+      }
+    </style>
 </head>
   <body>
     <!-- Navbar -->
@@ -20,14 +37,10 @@
             <img src="./images/logo.png" alt="Ukay Ukay" class="brand-logo" style="height: 36px; width: auto;">
         </div>
         <div class="nav-right">
-            <div class="toggle-container">
-                <button class="toggle-btn active" data-view="buy">BUY</button>
-                <button class="toggle-btn" id="sellToggle" data-view="sell" onclick="return window.handleSellEntryAction && window.handleSellEntryAction(event)">SELL</button>
-            </div>
             <button class="icon-btn home-trigger" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
             <button class="icon-btn profile-trigger" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
             <button class="icon-btn cart-trigger" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
-            <span class="login-status" id="loginStatus" style="color: #ffffff;">Not logged in</span>
+            <a href="./contact.php" class="icon-btn contact-trigger" aria-label="Contact us"><i class="fa-regular fa-envelope"></i></a>
         </div>
     </header>      
       
@@ -43,7 +56,9 @@
             <p id="searchResultsMeta" style="margin-top:10px;text-align:center;color:#444;font-size:13px;font-family:'Inter', sans-serif;"></p>
             <p id="searchResultsHint" style="margin-top:6px;text-align:center;color:#777;font-size:12px;font-family:'Inter', sans-serif;"></p>
       <!-- Category filter chips -->
-      <div id="categoryChips" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;"></div>
+      <div class="filter-bar">
+        <div class="filter-row" id="categoryChips"></div>
+      </div>
     </section>
 
     <!-- Dynamic Masonry Grid -->
@@ -60,6 +75,7 @@
       <div style="display: flex; justify-content: center; gap: 40px; margin-bottom: 20px;">
         <b style="font-size: 14px; letter-spacing: 0.05em;">PRIVACY POLICY</b>
         <b style="font-size: 14px; letter-spacing: 0.05em;">ABOUT UKAY</b>
+        <a href="./contact.php" style="color:#fff; text-decoration:none;"><b style="font-size: 14px; letter-spacing: 0.05em;">CONTACT US</b></a>
       </div>
       <div style="display: flex; justify-content: center; gap: 20px; font-size: 20px; margin-bottom: 20px;">
         <i class="fa-solid fa-globe"></i>
@@ -69,6 +85,7 @@
     </footer>
     
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="./js/notify.js"></script>
     <script src="./js/app.js"></script>
     <script>
         const userId = sessionStorage.getItem('currentUserId');
@@ -94,29 +111,60 @@
             document.getElementById('discoverySearch').placeholder = 'Search in ' + categoryParam + '...';
         }
 
+        if (isNewViewEarly()) {
+            const t = document.getElementById('discoveryTitle');
+            t.textContent = 'NEW ARRIVALS';
+            t.style.maxWidth = 'none';
+            t.style.paddingLeft = '56px';          // keep clear of the back button
+            t.style.boxSizing = 'border-box';
+            document.getElementById('discoverySearch').placeholder = 'Search new arrivals...';
+        }
+        function isNewViewEarly() { return (urlParams.get('filter') || '').toLowerCase() === 'new'; }
+
         if (searchParam) {
             document.getElementById('discoverySearch').value = searchParam;
         }
 
-        // Category chips
-        const categories = ['TOPS','BOTTOMS','OUTERWEAR','BAGS','ACCESSORIES','SHIRTS'];
+        // Filter chips: ALL, NEW ARRIVALS | categories
+        const filterParam = (urlParams.get('filter') || '').toLowerCase();
+        const isNewView = filterParam === 'new';
         const chipsContainer = document.getElementById('categoryChips');
-        categories.forEach(function(cat) {
+        const chipDefs = [
+            { label: 'ALL', href: './discoverypage.php', active: !categoryParam && !isNewView },
+            { label: 'NEW ARRIVALS', href: './discoverypage.php?filter=new', active: isNewView, cls: 'chip-new' },
+            { label: 'TOPS',        cat: 'TOPS' },
+            { label: 'BOTTOMS',     cat: 'BOTTOMS' },
+            { label: 'OUTERWEAR',   cat: 'OUTERWEAR' },
+            { label: 'BAGS',        cat: 'BAGS' },
+            { label: 'ACCESSORIES', cat: 'ACCESSORIES' },
+            { label: 'SHIRTS',      cat: 'SHIRTS' }
+        ];
+        chipDefs.forEach(function(d) {
+            const href = d.href || ('./discoverypage.php?category=' + encodeURIComponent(d.cat));
+            const active = d.active !== undefined ? d.active : (!isNewView && categoryParam.toUpperCase() === d.cat);
             const chip = document.createElement('button');
-            chip.textContent = cat;
-            chip.style.cssText = 'padding:8px 18px;border-radius:20px;border:1px solid #ddd;background:' + (categoryParam.toUpperCase() === cat ? '#fbce60' : 'white') + ';font-weight:700;font-size:12px;cursor:pointer;letter-spacing:0.05em;';
-            chip.addEventListener('click', function() {
-                window.location.href = './discoverypage.php?category=' + encodeURIComponent(cat);
-            });
+            chip.type = 'button';
+            chip.className = 'filter-chip' + (d.cls ? ' ' + d.cls : '') + (active ? ' active' : '');
+            chip.textContent = d.label;
+            chip.addEventListener('click', function() { window.location.href = href; });
             chipsContainer.appendChild(chip);
         });
-        
-        // "All" chip
-        const allChip = document.createElement('button');
-        allChip.textContent = 'ALL';
-        allChip.style.cssText = 'padding:8px 18px;border-radius:20px;border:1px solid #ddd;background:' + (!categoryParam ? '#fbce60' : 'white') + ';font-weight:700;font-size:12px;cursor:pointer;letter-spacing:0.05em;';
-        allChip.addEventListener('click', function() { window.location.href = './discoverypage.php'; });
-        chipsContainer.prepend(allChip);
+
+        // New arrivals = added in the last 30 days. If nothing is that recent, show the 12 newest pieces.
+        const NEW_DAYS = 30, NEW_FALLBACK = 12;
+        function addedTime(p) { const t = p && p.dateAdded ? new Date(p.dateAdded).getTime() : 0; return isNaN(t) ? 0 : t; }
+        function newestFirst(list) {
+            return list.slice().sort(function(a, b) {
+                return (addedTime(b) - addedTime(a)) || (Number(b.productId || b.id || 0) - Number(a.productId || a.id || 0));
+            });
+        }
+        let recentIds = new Set();
+        function computeNew(list) {
+            const cutoff = Date.now() - NEW_DAYS * 86400000;
+            const recent = newestFirst(list).filter(function(p) { return addedTime(p) >= cutoff; });
+            recentIds = new Set(recent.map(function(p) { return p.productId || p.id; }));
+            return recent;
+        }
 
         let allProducts = [];
 
@@ -151,6 +199,7 @@
                     const itemDiv = document.createElement('div');
                     itemDiv.style.cssText = 'position:relative;overflow:hidden;cursor:pointer;margin-bottom:16px;';
                     itemDiv.innerHTML = `
+                        ${recentIds.has(pid) ? '<span class="new-badge">NEW</span>' : ''}
                         <img src="${img}" alt="${name}" style="width:100%;height:auto;display:block;" onerror="this.src='./images/item1.jpg'">
                         <div class="item-hover-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.15);opacity:0;transition:opacity 0.3s;display:flex;flex-direction:column;justify-content:space-between;padding:12px;box-sizing:border-box;">
                             <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -180,8 +229,10 @@
                     cartBtn.addEventListener('click', function(e) {
                         e.stopPropagation();
                         if (!userId || !token) {
-                            alert("Authentication required before modifying shopping carts.");
-                            window.location.href = './login.php?next=' + encodeURIComponent(window.location.href);
+                            ukayToast('Please log in to add items to your cart.', { type: 'info' });
+                            setTimeout(function () {
+                                window.location.href = './login.php?next=' + encodeURIComponent(window.location.href);
+                            }, 1200);
                             return;
                         }
                         
@@ -192,9 +243,9 @@
                         })
                         .then(response => { 
                             if (!response.ok) return response.text().then(t => { throw new Error(t); });
-                            alert('Successfully added ' + name + ' to your cart!'); 
+                            ukayToast('Added ' + name + ' to your cart.', { type: 'success', action: { label: 'VIEW CART', href: './shoppingcart.php' } });
                         })
-                        .catch(err => alert('Cart addition failed: ' + (err.message || 'Please try again.')));
+                        .catch(err => ukayToast('Cart addition failed: ' + (err.message || 'Please try again.'), { type: 'error' }));
                     });
                     
                     colDiv.appendChild(itemDiv);
@@ -203,31 +254,65 @@
             });
         }
 
+        // Suggested keywords = the categories and the most common words in the item names we actually have.
+        const STOP_WORDS = new Set(['the','and','for','with','a','an','of','in','on','to','set','pcs','size']);
+        function buildKeywords(list) {
+            const counts = {};
+            list.forEach(function(p) {
+                const cat = (p.category || '').trim().toLowerCase();
+                if (cat) counts[cat] = (counts[cat] || 0) + 100;            // categories first
+                (p.itemName || '').toLowerCase().split(/[^a-z0-9]+/).forEach(function(w) {
+                    if (w.length >= 3 && !STOP_WORDS.has(w) && !/^\d+$/.test(w)) counts[w] = (counts[w] || 0) + 1;
+                });
+            });
+            return Object.keys(counts).filter(function(w) { return !counts[w + 's']; })   // 'bag' is covered by 'bags'
+                .sort(function(a, b) { return counts[b] - counts[a] || a.localeCompare(b); }).slice(0, 8);
+        }
+
+        function renderKeywordHint(prefix) {
+            const hint = document.getElementById('searchResultsHint');
+            if (!hint) return;
+            const words = buildKeywords(allProducts);
+            hint.textContent = '';
+            if (!words.length) return;
+            hint.appendChild(document.createTextNode(prefix));
+            words.forEach(function(w, i) {
+                const a = document.createElement('a');
+                a.href = '#';
+                a.textContent = w;
+                a.style.cssText = 'color:#000;font-weight:700;text-decoration:underline;';
+                a.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    document.getElementById('discoverySearch').value = w;
+                    runSearch();
+                });
+                hint.appendChild(a);
+                if (i < words.length - 1) hint.appendChild(document.createTextNode(', '));
+            });
+        }
+
         function runSearch() {
             const meta = document.getElementById('searchResultsMeta');
             const hint = document.getElementById('searchResultsHint');
             const query = document.getElementById('discoverySearch').value.trim().toLowerCase();
             if (!query) {
-                if (meta) meta.textContent = 'Showing all ' + allProducts.length + ' items';
-                if (hint) hint.textContent = '';
+                if (meta) meta.textContent = (isNewView ? 'Showing ' + allProducts.length + ' new arrivals' : 'Showing all ' + allProducts.length + ' items');
+                renderKeywordHint('Popular keywords: ');
                 renderProducts(allProducts);
                 return;
             }
+            // Keywords come from item names and categories
             const filtered = allProducts.filter(function(p) {
                 return (p.itemName || '').toLowerCase().includes(query) ||
-                        (p.category || '').toLowerCase().includes(query) ||
-                        (p.description || '').toLowerCase().includes(query);
+                        (p.category || '').toLowerCase().includes(query);
             });
             if (meta) {
                 const noun = filtered.length === 1 ? 'item' : 'items';
                 meta.textContent = 'Showing ' + filtered.length + ' ' + noun + ' for "' + query + '"';
             }
             if (hint) {
-                if (filtered.length === 0) {
-                    hint.textContent = 'No exact matches. Try keywords like tops, jeans, shirt, bag, or vintage.';
-                } else {
-                    hint.textContent = '';
-                }
+                if (filtered.length === 0) renderKeywordHint('No matches. Try: ');
+                else hint.textContent = '';
             }
             renderProducts(filtered);
         }
@@ -244,14 +329,23 @@
         fetch(apiUrl)
             .then(r => r.ok ? r.json() : [])
             .then(products => {
-                allProducts = products || [];
+                allProducts = newestFirst(products || []);
+                const recent = computeNew(allProducts);
+                if (isNewView) {
+                    if (recent.length) {
+                        allProducts = recent;
+                    } else {
+                        allProducts = allProducts.slice(0, NEW_FALLBACK);   // nothing recent: show our latest pieces
+                        recentIds = new Set(allProducts.map(function(p) { return p.productId || p.id; }));
+                    }
+                }
                 if (searchParam) {
                     runSearch();
                 } else {
                     const meta = document.getElementById('searchResultsMeta');
                     const hint = document.getElementById('searchResultsHint');
-                    if (meta) meta.textContent = 'Showing all ' + allProducts.length + ' items';
-                    if (hint) hint.textContent = '';
+                    if (meta) meta.textContent = (isNewView ? 'Showing ' + allProducts.length + ' new arrivals' : 'Showing all ' + allProducts.length + ' items');
+                    renderKeywordHint('Popular keywords: ');
                     renderProducts(allProducts);
                 }
             })
@@ -260,5 +354,7 @@
                     '<div style="text-align:center;padding:60px;color:#666;"><p>Could not load products. Please try again.</p></div>';
             });
     </script>
-  </body>
+  <script src="./js/back-button.js" data-target=".hero-search-section" data-fallback="./index.php"></script>
+<script src="./js/notifications.js"></script>
+</body>
 </html>

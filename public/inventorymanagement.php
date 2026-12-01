@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inventory Management - Seller Dashboard</title>
+    <title>Inventory Management - Admin</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -59,17 +59,18 @@
         <div style="display: flex; align-items: center; gap: 30px;">
             <img src="./images/logo.png" style="height: 36px; width: auto;" alt="Logo">
         </div>
-        <div style="display: flex; align-items: center; gap: 24px;">
+        <div data-notif-mount style="display: flex; align-items: center; gap: 24px;">
             <a href="index.php" style="color:white; font-size:20px; text-decoration:none;"><i class="fa-solid fa-house"></i></a>
-            <a href="shoppingcart.php" style="color:white; font-size:20px; text-decoration:none;"><i class="fa-solid fa-bag-shopping"></i></a>
         </div>
     </header>
 
     <div class="dashboard-container">
         <aside class="sidebar">
-            <a href="sellerhomeprofile.php" class="nav-item"><i class="fa-solid fa-house"></i> Home</a>
+            <a href="admin.php" class="nav-item"><i class="fa-solid fa-house"></i> Dashboard</a>
+            <a href="adminproducts.php" class="nav-item"><i class="fa-solid fa-shirt"></i> Products</a>
             <a href="#" class="nav-item active"><i class="fa-solid fa-box"></i> Inventory</a>
             <a href="revenue.php" class="nav-item"><i class="fa-solid fa-chart-simple"></i> Analytics</a>
+            <a href="adminmessages.php" class="nav-item"><i class="fa-regular fa-envelope"></i> Messages</a>
         </aside>
 
         <main class="main-content">
@@ -152,35 +153,14 @@
             return authToken ? { 'Authorization': 'Bearer ' + authToken } : {};
         }
 
-        async function ensureSellerAccess() {
-            if (!currentUserId) {
-                window.location.href = './login.php?next=./sellerhomeprofile.php';
+        function ensureAdminAccess() {
+            const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
+            if (!sessionStorage.getItem('authToken') || role !== 'admin') {
+                alert('Admin access required.');
+                window.location.href = './login.php';
                 return false;
             }
-
-            try {
-                const response = await fetch(`/api/profile/${encodeURIComponent(currentUserId)}`, { headers: authHeaders() });
-                if (!response.ok) {
-                    window.location.href = './login.php?next=./sellerregistration.php';
-                    return false;
-                }
-
-                const profile = await response.json();
-                const approved = profile?.sellerApproved === true;
-                const verification = (profile?.verificationStatus || '').toUpperCase();
-                sessionStorage.setItem('currentUserSellerApproved', approved ? 'true' : 'false');
-                sessionStorage.setItem('currentUserVerificationStatus', verification);
-
-                if (!approved || verification !== 'APPROVED') {
-                    window.location.href = './sellerregistration.php';
-                    return false;
-                }
-                return true;
-            } catch (error) {
-                console.error(error);
-                window.location.href = './sellerregistration.php';
-                return false;
-            }
+            return true;
         }
 
         function mapDisplayStatus(status) {
@@ -227,7 +207,7 @@
         async function loadInventory() {
             inventoryTableBody.innerHTML = '<tr><td colspan="5">Loading inventory...</td></tr>';
             try {
-                const productsResponse = await fetch(`/api/products/seller/${encodeURIComponent(currentUserId)}`, { headers: authHeaders() });
+                const productsResponse = await fetch('/api/products/admin', { headers: authHeaders() });
 
                 if (!productsResponse.ok) {
                     throw new Error('Unable to load products from server');
@@ -282,7 +262,7 @@
             try {
                 const response = await fetch('/api/products/' + activeProductId, {
                     method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', ...authHeaders() },
                     body: JSON.stringify(payload)
                 });
                 if (!response.ok) {
@@ -315,11 +295,13 @@
         });
 
         attachInventoryEvents();
-        ensureSellerAccess().then((allowed) => {
+        Promise.resolve(ensureAdminAccess()).then((allowed) => {
             if (allowed) {
                 loadInventory();
             }
         });
     </script>
+<script src="./js/back-button.js" data-target=".main-content" data-fallback="./admin.php"></script>
+<script src="./js/notifications.js"></script>
 </body>
 </html>

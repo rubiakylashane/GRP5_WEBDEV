@@ -72,14 +72,9 @@
             <img src="./images/logo.png" style="height: 36px; width: auto;" alt="Ukay Ukay">
         </div>
         <div class="nav-right" style="display: flex; align-items: center; gap: 24px;">
-            <div class="toggle-container" style="display: flex; background-color: rgba(255,255,255,0.2); padding: 3px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.3); margin-right: 12px;">
-                <button class="toggle-btn" style="background-color: #ffffff; color: #000000; border: none; padding: 6px 20px; font-size: 11px; font-weight: 800; border-radius: 20px; cursor: pointer;">BUY</button>
-                <button class="toggle-btn" onclick="if (!(window.handleSellEntryAction && window.handleSellEntryAction(event))) { const r=(sessionStorage.getItem('currentUserRole')||'').toLowerCase(); if (r==='admin') { window.location.href='./admin.php'; } else if (r==='seller') { window.location.href='./sellerhomeprofile.php'; } else { window.location.href='./sellerregistration.php'; } }" style="background: none; color: rgba(255,255,255,0.7); border: none; padding: 6px 20px; font-size: 11px; font-weight: 800; border-radius: 20px; cursor: pointer;">SELL</button>
-            </div>
+            <a href="admin.php" style="color:#000; background:#fff; text-decoration:none; padding:6px 18px; font-size:11px; font-weight:800; border-radius:20px;">ADMIN PORTAL</a>
             <a href="index.php" style="color:white; text-decoration:none; font-size:20px; cursor:pointer;"><i class="fa-solid fa-house"></i></a>
-            <a href="ordermanagement.php" style="color:white; text-decoration:none; font-size:20px; cursor:pointer;"><i class="fa-regular fa-user"></i></a>
-            <a href="shoppingcart.php" style="color:white; text-decoration:none; font-size:20px; cursor:pointer;"><i class="fa-solid fa-bag-shopping"></i></a>
-            <span style="color: #000000; font-size: 14px;">Logged in</span>
+            <span style="color: #ffffff; font-size: 14px;">Add Product</span>
         </div>
     </header>
 
@@ -302,9 +297,9 @@
         }
 
         async function submitProduct() {
-            const currentUserId = sessionStorage.getItem('currentUserId');
-            if (!currentUserId) {
-                alert('Please login before adding a product.');
+            const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
+            if (!sessionStorage.getItem('authToken') || role !== 'admin') {
+                alert('Admin access required.');
                 window.location.href = 'login.php';
                 return;
             }
@@ -347,7 +342,7 @@
                 style: brand
             };
 
-            const requestUrl = `/api/products/seller/${encodeURIComponent(currentUserId)}`;
+            const requestUrl = '/api/admin/products';
             const formData = new FormData();
             formData.append('product', JSON.stringify(productBody));
 
@@ -380,7 +375,7 @@
                 }
 
                 alert('Product saved successfully.');
-                window.location.href = 'inventorymanagement.php';
+                window.location.href = 'adminproducts.php';
             } catch (error) {
                 console.error('Add product failed', error);
                 alert(`Unable to save product: ${error.message}`);
@@ -393,5 +388,7 @@
         addProductButton.addEventListener('click', submitProduct);
     </script>
 
+<script src="./js/back-button.js" data-target=".form-section" data-fallback="./adminproducts.php"></script>
+<script src="./js/notifications.js"></script>
 </body>
 </html>

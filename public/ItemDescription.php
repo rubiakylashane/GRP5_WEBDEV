@@ -18,14 +18,10 @@
       </div>
 
       <div class="nav-right">
-        <div class="toggle-container">
-          <button class="toggle-btn active" data-view="buy" type="button">BUY</button>
-          <button class="toggle-btn" data-view="sell" type="button" onclick="return window.handleSellEntryAction && window.handleSellEntryAction(event)">SELL</button>
-        </div>
         <a href="index.php" class="icon-btn home-trigger" aria-label="Home"><i class="fa-solid fa-house"></i></a>
         <a href="ordermanagement.php" class="icon-btn profile-trigger" aria-label="Profile"><i class="fa-regular fa-user"></i></a>
         <a href="shoppingcart.php" class="icon-btn cart-trigger" aria-label="Cart"><i class="fa-solid fa-bag-shopping"></i></a>
-        <span id="loginStatus" class="login-status">Not logged in</span>
+        <a href="contact.php" class="icon-btn contact-trigger" aria-label="Contact us"><i class="fa-regular fa-envelope"></i></a>
       </div>
     </header>
 
@@ -37,17 +33,6 @@
           </div>
         </section>
 
-        <section class="seller-section">
-          <a id="sellerLink" class="seller-card-link" href="./customersellerprofile.php">
-            <div class="seller-card">
-              <div class="seller-icon"><i class="fa-solid fa-user"></i></div>
-              <div class="seller-info">
-                <div id="sellerName" class="seller-name">Sold by <strong>@TIREDTHRIFT</strong></div>
-                <div id="sellerDetails" class="seller-details">Trusted seller on Ukay.</div>
-              </div>
-            </div>
-          </a>
-        </section>
 
       </aside>
 
@@ -113,6 +98,7 @@
     </div>
 
     <script src="./js/jquery-3.6.0.min.js"></script>
+    <script src="./js/notify.js"></script>
     <script src="./js/app.js"></script>
     <script>
       function formatPrice(value) {
@@ -138,13 +124,6 @@
         document.getElementById('productDetailCondition').textContent = `Condition: ${product.itemCondition || 'N/A'}`;
         document.getElementById('productDetailMaterial').textContent = `Material: ${product.style || 'Mixed fabric'}`;
 
-        if (product.seller) {
-          const sellerLabel = product.seller.businessName || product.seller.fullName || 'Seller';
-          document.getElementById('sellerName').innerHTML = `Sold by <strong>@${sellerLabel}</strong>`;
-          document.getElementById('sellerDetails').textContent = product.seller.businessDescription || 'Trusted seller on Ukay.';
-          document.getElementById('sellerLink').href = `./customersellerprofile.php?sellerId=${encodeURIComponent(product.seller.userId || '')}`;
-        }
-
         const addToCartButton = document.getElementById('addToCartButton');
         if (addToCartButton) {
           addToCartButton.dataset.productId = product.productId;
@@ -162,7 +141,7 @@
         const checkoutButton = document.getElementById('checkoutButton');
 
         if (addToCartButton) {
-          addToCartButton.addEventListener('click', function () {
+          addToCartButton.addEventListener('click', function (event) {
             const productId = this.dataset.productId;
             const productName = this.dataset.productName || 'item';
             const userId = sessionStorage.getItem('currentUserId');
@@ -170,15 +149,16 @@
             if (!productId || !userId) {
               return window.location.href = './login.php';
             }
+            event.stopPropagation();   // the page-wide handler would add the item a second time
 
             fetch(`/api/cart/add?userId=${encodeURIComponent(userId)}&productId=${encodeURIComponent(productId)}`, {
               method: 'POST'
             })
               .then(response => {
                 if (!response.ok) return response.text().then(text => { throw new Error(text || 'Unable to add to cart'); });
-                alert(`Added ${productName} to cart.`);
+                ukayToast(`Added ${productName} to cart.`, { type: 'success', action: { label: 'VIEW CART', href: './shoppingcart.php' } });
               })
-              .catch(error => alert(error.message || 'Unable to add product to cart.'));
+              .catch(error => ukayToast(error.message || 'Unable to add product to cart.', { type: 'error' }));
           });
         }
 
@@ -212,5 +192,7 @@
           });
       });
     </script>
-  </body>
+  <script src="./js/back-button.js" data-target=".sidebar" data-fallback="./index.php"></script>
+<script src="./js/notifications.js"></script>
+</body>
   </html>

@@ -29,15 +29,10 @@
             <img src="./images/logo.png" alt="Ukay Ukay" class="brand-logo">
         </div>
         <div class="nav-right">
-            <div class="toggle-container">
-                <button class="toggle-btn active" data-view="buy">BUY</button>
-                <button class="toggle-btn" id="sellToggle" data-view="sell" onclick="return window.handleSellEntryAction && window.handleSellEntryAction(event)">SELL</button>
-            </div>
-            <button class="icon-btn home-trigger"><i class="fa-solid fa-house"></i></button>
+            <button class="icon-btn home-trigger" aria-label="Home" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
             <a href="./ordermanagement.php" class="icon-btn profile-trigger" aria-label="Order Management"><i class="fa-regular fa-user"></i></a>
             <button class="icon-btn cart-trigger"><i class="fa-solid fa-bag-shopping"></i></button>
-            <button class="logout-btn" id="logoutBtn" type="button">LOG OUT</button>
-            <span class="login-status" id="loginStatus">Not logged in</span>
+            <a href="./contact.php" class="icon-btn contact-trigger" aria-label="Contact us"><i class="fa-regular fa-envelope"></i></a>
         </div>
     </header>
 
@@ -118,7 +113,7 @@
             <h2>OUR STORY</h2>
             <p>Ukay is more than a store; it’s a passion for timeless style, individuality, and sustainability. Every piece is handpicked for its quality, character, and uniqueness.</p>
             <p><strong>No mass production. No restocks. Just real clothes with real stories.</strong></p>
-            <a href="#" class="btn-dark">LEARN MORE</a>
+            <a href="./faqs.php" class="btn-dark">LEARN MORE</a>
         </div>
         <div class="story-gallery">
             <img src="./images/story1.jpg" alt="Story 1">
@@ -150,7 +145,8 @@
     <footer class="main-footer">
         <div class="footer-links">
             <a href="#">PRIVACY POLICY</a>
-            <a href="#">ABOUT UKAY</a>
+            <a href="./faqs.php">FAQS</a>
+            <a href="./contact.php">CONTACT US</a>
         </div>
         <div class="footer-socials">
             <a href="#"><i class="fa-solid fa-globe"></i></a>
@@ -194,29 +190,6 @@
         </section>
 
         <section id="admin-section">
-            <h3>Verify Seller</h3>
-            <form id="verifySellerForm">
-                <label>Seller ID<br><input type="number" id="adminSellerId" required></label>
-                <button type="button" id="loadSellerDetailsBtn">Load Seller Details</button><br>
-                <label>Status<br>
-                    <select id="adminSellerStatus">
-                        <option value="APPROVED">APPROVED</option>
-                        <option value="REJECTED">REJECTED</option>
-                    </select>
-                </label><br>
-                <button type="submit">Submit Verification</button>
-                <div id="verifySellerStatus"></div>
-            </form>
-            <div id="sellerInfo">
-                <h4>Seller Details</h4>
-                <div id="sellerDetails">Enter a Seller ID and click Load Seller Details.</div>
-                <h4>Seller Products</h4>
-                <div id="sellerProducts">Seller products will appear here.</div>
-            </div>
-
-            <h3>Business Requests</h3>
-            <div id="adminRequests">Loading requests…</div>
-
             <h3>Change User Account Status</h3>
             <form id="changeAccountStatusForm">
                 <label>User ID<br><input type="number" id="adminUserId" required></label><br>
@@ -263,7 +236,8 @@
     </div>
 </div>
 <script src="./js/jquery-3.6.0.min.js"></script>
-<script src="./js/app.js"></script>
+<script src="./js/notify.js"></script>
+    <script src="./js/app.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const loginModal = document.getElementById('loginModalOverlay');
@@ -282,11 +256,10 @@
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('modal') === 'login') {
             openLoginModal('./index.php');
+            // keep the address clean so a refresh doesn't pop the login box again
+            if (window.history && history.replaceState) history.replaceState(null, '', './index.php');
         }
 
-        // NOTE: the SELL button's click handling (login check, pending-approval
-        // redirect, etc.) is handled centrally by the .toggle-btn logic in app.js
-        // to avoid duplicate/conflicting navigation.
 
         // ==========================================
         // NEW: EXPANDING SEARCH BAR LOGIC
@@ -340,5 +313,6 @@
     });
 </script>
 </script>
+<script src="./js/notifications.js"></script>
 </body>
 </html>

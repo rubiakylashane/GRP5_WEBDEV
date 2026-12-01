@@ -49,10 +49,10 @@
 
 <header>
     <div style="display:flex; align-items:center; gap:20px;">
-        <button class="nav-btn home-trigger"><i class="fa-solid fa-house"></i></button>
+        <button class="nav-btn home-trigger" aria-label="Home" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
         <img src="./images/logo.png" style="height:32px; width:auto;" alt="Ukay Ukay">
     </div>
-    <div style="display:flex; align-items:center; gap:20px;">
+    <div data-notif-mount style="display:flex; align-items:center; gap:20px;">
         <button class="nav-btn profile-trigger"><i class="fa-regular fa-user"></i></button>
         <button class="nav-btn cart-trigger"><i class="fa-solid fa-bag-shopping"></i></button>
     </div>
@@ -187,5 +187,7 @@
     }
 </script>
 
+<script src="./js/back-button.js" data-target=".review-card" data-fallback="./ordermanagement.php"></script>
+<script src="./js/notifications.js"></script>
 </body>
 </html>

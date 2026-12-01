@@ -49,7 +49,7 @@
         .item-name { font-weight:700; font-size:14px; }
         .item-detail { font-size:12px; color:#666; margin-top:4px; }
         .item-price { color:#f47a55; font-weight:700; margin-top:8px; }
-        .item-remove { background:none; border:none; color:#f47a55; font-size:12px; text-decoration:underline; cursor:pointer; }
+        .item-remove { background:none; border:none; color:#f47a55; font-size:12px; text-decoration:none; cursor:pointer; }
 
         /* Shipping */
         .shipping-option { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid #e5e5e5; border-radius:4px; cursor:pointer; }
@@ -84,16 +84,11 @@
             <button class="nav-btn" onclick="window.location.href='./index.php'"><i class="fa-solid fa-magnifying-glass"></i></button>
             <img src="./images/logo.png" style="height:36px;cursor:pointer;" alt="Logo" onclick="window.location.href='./index.php'">
         </div>
-        <div style="display:flex;align-items:center;gap:20px;">
-            <div class="toggle-wrap">
-                <button class="toggle-btn active" onclick="window.location.href='./index.php'">BUY</button>
-                <button class="toggle-btn" onclick="if (!(window.handleSellEntryAction && window.handleSellEntryAction(event))) { window.location.href='./sellerregistration.php'; }">SELL</button>
-            </div>
+        <div data-notif-mount style="display:flex;align-items:center;gap:20px;">
             <button class="nav-btn" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
             <button class="nav-btn" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
             <button class="nav-btn" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
-            <button onclick="sessionStorage.removeItem('pendingRedirect');sessionStorage.clear();window.location.replace('./login.php?loggedOut=1');" style="color:white;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);padding:6px 14px;font-size:12px;font-weight:700;border-radius:4px;cursor:pointer;">LOG OUT</button>
-            <span id="loginStatus" style="color:#000;font-size:12px;font-weight:600;background:rgba(255,255,255,0.7);padding:4px 8px;border-radius:4px;">Not logged in</span>
+            <button class="nav-btn" aria-label="Contact us" onclick="window.location.href='./contact.php'"><i class="fa-regular fa-envelope"></i></button>
         </div>
     </header>
 
@@ -200,6 +195,7 @@
     </div>
 
     <script src="./js/jquery-3.6.0.min.js"></script>
+    <script src="./js/notify.js"></script>
     <script src="./js/app.js"></script>
     <script>
         if (!sessionStorage.getItem('currentUserId')) {
@@ -209,7 +205,6 @@
         const userId = sessionStorage.getItem('currentUserId');
         const token = sessionStorage.getItem('authToken');
         const fullName = sessionStorage.getItem('currentUserFullName');
-        if (fullName) document.getElementById('loginStatus').textContent = fullName;
 
         function authHeader() { return token ? { 'Authorization': 'Bearer ' + token } : {}; }
 
@@ -316,6 +311,14 @@
             .then(r => r.ok ? r.json() : [])
             .then(data => {
                 cartItems = data || [];
+                // Only the items ticked in the cart (if the user came from there)
+                try {
+                    const picked = JSON.parse(sessionStorage.getItem('checkoutCartIds') || 'null');
+                    if (Array.isArray(picked)) {
+                        const keep = new Set(picked.map(Number));
+                        cartItems = cartItems.filter(i => keep.has(Number(i.cartId)));
+                    }
+                } catch (e) {}
                 renderCheckoutItems();
                 updateSummary();
             })
@@ -336,7 +339,7 @@
                 const imageUrl = product.imagePath || './images/item1.jpg';
                 const price = parseFloat(product.price || 0);
                 html += `
-                    <div class="item-row">
+                    <div class="item-row" data-product-id="${product.productId || ''}" style="cursor:pointer;" title="View item details">
                         <img src="${imageUrl}" alt="${product.itemName || 'Item'}" onerror="this.src='./images/item1.jpg'">
                         <div class="item-meta">
                             <div class="item-name">${product.itemName || 'Item'}</div>
@@ -351,16 +354,27 @@
             container.innerHTML = html;
         }
 
+        // Click an item to open its details
+        document.addEventListener('click', function(e) {
+            const row = e.target.closest('.item-row');
+            if (!row || e.target.closest('.item-remove')) return;
+            const pid = row.dataset.productId;
+            if (pid) window.location.href = './ItemDescription.php?productId=' + encodeURIComponent(pid);
+        });
+
         function removeFromCart(cartId) {
-            if (!confirm('Remove this item from your cart?')) return;
-            fetch('/api/cart/' + cartId, { method: 'DELETE', headers: authHeader() })
-                .then(r => {
-                    if (!r.ok) throw new Error('Remove failed');
-                    cartItems = cartItems.filter(i => i.cartId !== cartId);
-                    renderCheckoutItems();
-                    updateSummary();
-                })
-                .catch(() => alert('Could not remove item. Please try again.'));
+            ukayConfirm('Remove this item from your cart?', { title: 'Remove item?', confirmText: 'REMOVE' }).then(function (yes) {
+                if (!yes) return;
+                fetch('/api/cart/' + cartId, { method: 'DELETE', headers: authHeader() })
+                    .then(r => {
+                        if (!r.ok) throw new Error('Remove failed');
+                        cartItems = cartItems.filter(i => i.cartId !== cartId);
+                        renderCheckoutItems();
+                        updateSummary();
+                        ukayToast('Item removed from your cart.', { type: 'info' });
+                    })
+                    .catch(() => ukayToast('Could not remove item. Please try again.', { type: 'error' }));
+            });
         }
 
         // Place order
@@ -394,7 +408,8 @@
 
             const payload = {
                 shippingAddress: shippingAddress,
-                paymentMethod: paymentMethod
+                paymentMethod: paymentMethod,
+                cartIds: cartItems.map(i => Number(i.cartId))   // order exactly what is shown here
             };
 
             fetch('/api/orders/checkout/' + userId, {
@@ -407,6 +422,7 @@
                 return r.json();
             })
             .then(order => {
+                sessionStorage.removeItem('checkoutCartIds');
                 alert('Order placed successfully! Order #' + (order.orderId || order.id || ''));
                 window.location.href = './ordermanagement.php';
             })
@@ -417,5 +433,7 @@
             });
         }
     </script>
+<script src="./js/back-button.js" data-target=".checkout-left" data-fallback="./shoppingcart.php"></script>
+<script src="./js/notifications.js"></script>
 </body>
 </html>

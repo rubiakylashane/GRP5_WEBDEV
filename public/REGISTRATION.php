@@ -15,6 +15,15 @@
     <link rel="stylesheet" href="./css/REGISTRATION.css">
 
     <script defer src="./js/password-visibility.js"></script>
+    <style>
+        /* each page keeps the same 20px row spacing the form-body had originally */
+        #registrationForm .reg-page { display: flex; flex-direction: column; gap: 20px; }
+        #registrationForm .reg-page[hidden] { display: none !important; }
+        #registrationForm .next-container[hidden] { display: none !important; }
+        #registrationForm .next-container.two-btn { justify-content: space-between; }
+        #registrationForm .btn-back-step { min-width: 130px; height: 45px; padding: 0 20px; border: 1px solid #222; background: #fff; color: #222; cursor: pointer; font-family: 'Inter', sans-serif !important; font-size: 16px !important; font-weight: 600; transition: 0.2s ease; }
+        #registrationForm .btn-back-step:hover { background: #222; color: #fff; }
+    </style>
 </head>
 
 <body>
@@ -34,6 +43,9 @@
             <p class="form-subtitle">
                 Please fill in the details below to register.
             </p>
+
+            <!-- ===== PAGE 1: ACCOUNT ===== -->
+            <div class="reg-page" id="regPage1">
 
             <!-- FIRST NAME -->
 
@@ -174,6 +186,12 @@
                 </div>
             </div>
 
+            </div>
+            <!-- ===== END PAGE 1 ===== -->
+
+            <!-- ===== PAGE 2: CONTACT & ADDRESS ===== -->
+            <div class="reg-page" id="regPage2" hidden>
+
             <!-- CONTACT NUMBER -->
 
             <div class="form-row">
@@ -194,23 +212,91 @@
                 </div>
             </div>
 
-            <!-- ADDRESS -->
+            <!-- SHIPPING ADDRESS -->
 
-            <div class="form-row address-row">
-                <label for="address">Address</label>
+            <div class="form-row">
+                <label for="street">House No. / Street</label>
 
                 <div class="input-with-icon">
                     <input
                         type="text"
-                        id="address"
-                        name="address"
-                        placeholder="Enter your complete address"
-                        autocomplete="street-address"
+                        id="street"
+                        name="street"
+                        placeholder="House no., street, subdivision"
+                        autocomplete="address-line1"
                         required
                     >
-                    <button type="button" class="validation-icon" id="addressError" hidden></button>
+                    <button type="button" class="validation-icon" id="streetError" hidden></button>
                 </div>
             </div>
+
+            <div class="form-row">
+                <label for="barangay">Barangay</label>
+
+                <div class="input-with-icon">
+                    <input
+                        type="text"
+                        id="barangay"
+                        name="barangay"
+                        placeholder="Enter your barangay"
+                        required
+                    >
+                    <button type="button" class="validation-icon" id="barangayError" hidden></button>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <label for="city">City / Municipality</label>
+
+                <div class="input-with-icon">
+                    <input
+                        type="text"
+                        id="city"
+                        name="city"
+                        placeholder="Enter your city or municipality"
+                        autocomplete="address-level2"
+                        required
+                    >
+                    <button type="button" class="validation-icon" id="cityError" hidden></button>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <label for="province">Province</label>
+
+                <div class="input-with-icon">
+                    <input
+                        type="text"
+                        id="province"
+                        name="province"
+                        placeholder="Enter your province"
+                        autocomplete="address-level1"
+                        required
+                    >
+                    <button type="button" class="validation-icon" id="provinceError" hidden></button>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <label for="zipCode">ZIP Code</label>
+
+                <div class="input-with-icon">
+                    <input
+                        type="text"
+                        id="zipCode"
+                        name="zipCode"
+                        placeholder="e.g. 1000"
+                        inputmode="numeric"
+                        maxlength="4"
+                        autocomplete="postal-code"
+                        required
+                    >
+                    <button type="button" class="validation-icon" id="zipCodeError" hidden></button>
+                </div>
+            </div>
+
+            </div>
+            <!-- ===== END PAGE 2 ===== -->
 
             <!-- REGISTRATION STATUS -->
 
@@ -223,16 +309,19 @@
                 <a href="./index.php?modal=login">Log in</a>
             </div>
 
-            <!-- REGISTER BUTTON -->
+            <div class="signup-prompt" style="margin-top: 8px;">
+                Need help? <a href="./contact.php">Contact us</a>
+            </div>
 
-            <div class="next-container">
-                <button
-                    type="submit"
-                    class="frame-2367variant12"
-                    id="nextBtn"
-                >
-                    REGISTER
-                </button>
+            <!-- BUTTONS -->
+
+            <div class="next-container" id="page1Actions">
+                <button type="button" class="frame-2367variant12" id="stepNextBtn">NEXT</button>
+            </div>
+
+            <div class="next-container two-btn" id="page2Actions" hidden>
+                <button type="button" class="btn-back-step" id="stepBackBtn">BACK</button>
+                <button type="submit" class="frame-2367variant12" id="nextBtn">REGISTER</button>
             </div>
 
         </div>
@@ -249,7 +338,7 @@
 
         <h3>Registration Successful</h3>
 
-        <p>Your account was created. Redirecting to login...</p>
+        <p>Your account was created and your address was saved. Redirecting to login...</p>
 
     </div>
 
@@ -364,7 +453,11 @@ const validationFields = [
     'password',
     'confirmPassword',
     'contactNumber',
-    'address'
+    'street',
+    'barangay',
+    'city',
+    'province',
+    'zipCode'
 ];
 
 function showValidationError(fieldId, message) {
@@ -465,10 +558,42 @@ function validateField(fieldId) {
 
             break;
 
-        case 'address':
+        case 'street':
 
             if (!value) {
-                message = 'Address is required';
+                message = 'House no. / street is required';
+            }
+
+            break;
+
+        case 'barangay':
+
+            if (!value) {
+                message = 'Barangay is required';
+            }
+
+            break;
+
+        case 'city':
+
+            if (!value) {
+                message = 'City or municipality is required';
+            }
+
+            break;
+
+        case 'province':
+
+            if (!value) {
+                message = 'Province is required';
+            }
+
+            break;
+
+        case 'zipCode':
+
+            if (!/^\d{4}$/.test(value)) {
+                message = 'ZIP code must be 4 digits';
             }
 
             break;
@@ -524,6 +649,12 @@ contactNumberInput.addEventListener('input', () => {
 
 });
 
+/* ZIP CODE */
+
+document.getElementById('zipCode').addEventListener('input', function () {
+    this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4);
+});
+
 /* FULL NAME */
 
 function combineFullName() {
@@ -543,13 +674,68 @@ function combineFullName() {
 
 registrationForm.noValidate = true;
 
+/* TWO-PAGE FLOW */
+
+const page1Fields = ['firstName', 'lastName', 'email', 'password', 'confirmPassword'];
+const page2Fields = ['contactNumber', 'street', 'barangay', 'city', 'province', 'zipCode'];
+let currentPage = 1;
+
+function showPage(n) {
+
+    currentPage = n;
+
+    document.getElementById('regPage1').hidden = n !== 1;
+    document.getElementById('regPage2').hidden = n !== 2;
+    document.getElementById('page1Actions').hidden = n !== 1;
+    document.getElementById('page2Actions').hidden = n !== 2;
+
+
+    registerStatus.textContent = '';
+
+    const first = document.getElementById(n === 1 ? 'firstName' : 'contactNumber');
+    if (first) first.focus();
+}
+
+function goToPage2() {
+
+    formSubmitted = true;
+
+    let ok = true;
+    page1Fields.forEach(id => { if (!validateField(id)) ok = false; });
+
+    if (!ok) {
+        registerStatus.textContent = 'Please complete all required fields correctly.';
+        const bad = registrationForm.querySelector('#regPage1 .invalid-input');
+        if (bad) bad.focus();
+        return;
+    }
+
+    // Page 2 starts clean: errors only show after the person tries to register
+    formSubmitted = false;
+    page2Fields.forEach(id => showValidationError(id, ''));
+    showPage(2);
+}
+
+document.getElementById('stepNextBtn').addEventListener('click', goToPage2);
+document.getElementById('stepBackBtn').addEventListener('click', () => showPage(1));
+
 registrationForm.addEventListener('submit', async (event) => {
 
     event.preventDefault();
 
+    // Enter key on page 1 = NEXT
+    if (currentPage === 1) {
+        goToPage2();
+        return;
+    }
+
     formSubmitted = true;
 
     if (!validateForm()) {
+
+        if (page1Fields.some(id => !validateField(id))) {
+            showPage(1);
+        }
 
         registerStatus.textContent =
             'Please complete all required fields correctly.';
@@ -581,7 +767,14 @@ registrationForm.addEventListener('submit', async (event) => {
 
         contactNo: contactNumberInput.value.trim(),
 
-        address: document.getElementById('address').value.trim(),
+        address: [
+            document.getElementById('street').value.trim(),
+            'Brgy. ' + document.getElementById('barangay').value.trim().replace(/^brgy\.?\s*/i, ''),
+            document.getElementById('city').value.trim(),
+            document.getElementById('province').value.trim()
+        ].join(', '),
+
+        zipCode: document.getElementById('zipCode').value.trim(),
 
         fullName: combineFullName()
 
@@ -619,6 +812,8 @@ registrationForm.addEventListener('submit', async (event) => {
         registrationForm.reset();
 
         formSubmitted = false;
+
+        showPage(1);
 
         validationFields.forEach(fieldId => {
             showValidationError(fieldId, '');
@@ -662,5 +857,6 @@ function showSuccessPopup() {
 
 </script>
 
+<script src="./js/back-button.js" data-target=".frame10" data-offset="22px 0 -6px 28px" data-fallback="./login.php"></script>
 </body>
 </html>

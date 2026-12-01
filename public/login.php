@@ -67,194 +67,54 @@
                 <a href="./REGISTRATION.php">Sign up</a>
             </div>
 
+            <div class="signup-prompt" style="margin-top: 10px;">
+                Need help? <a href="./contact.php">Contact us</a>
+            </div>
+
         </form>
     </div>
 
     <script>
-        const SELL_ENTRY_REDIRECT_MARKER = '__SELL_ENTRY__';
-
         const urlParams = new URLSearchParams(window.location.search);
         const nextUrl = urlParams.get('next') || './index.php';
 
-        async function fetchSellerRequests(userId, token) {
-            if (!userId) return [];
-
-            try {
-                const response = await fetch(
-                    `./api/seller/requests?userId=${encodeURIComponent(userId)}`,
-                    {
-                        headers: token
-                            ? { 'Authorization': 'Bearer ' + token }
-                            : {}
-                    }
-                );
-
-                if (!response.ok) return [];
-
-                const requests = await response.json();
-
-                return Array.isArray(requests) ? requests : [];
-
-            } catch (_) {
-                return [];
-            }
-        }
-
-        function summarizeSellerRequests(requests) {
-            const statuses = (Array.isArray(requests) ? requests : [])
-                .map(req => (req?.status || '').toUpperCase())
-                .filter(Boolean);
-
-            return {
-                hasPendingRequest: statuses.includes('PENDING'),
-                hasApprovedRequest: statuses.includes('APPROVED')
-            };
-        }
-
-        async function resolveSellerEntryTargetFromSession(userId, token) {
-            const role = (
-                sessionStorage.getItem('currentUserRole') || ''
-            ).toLowerCase();
-
-            const approved =
-                sessionStorage.getItem('currentUserSellerApproved') === 'true';
-
-            const verification = (
-                sessionStorage.getItem('currentUserVerificationStatus') || ''
-            ).toUpperCase();
-
-            const requestSummary = summarizeSellerRequests(
-                await fetchSellerRequests(userId, token)
-            );
-
-            if (role === 'admin') {
-                return './admin.php';
-            }
-
-            if (
-                (approved && verification === 'APPROVED') ||
-                requestSummary.hasApprovedRequest
-            ) {
-                return './sellerhomeprofile.php';
-            }
-
-            if (requestSummary.hasPendingRequest) {
-                return './sellerpendingapproval.php';
-            }
-
-            return './sellerregistration.php';
-        }
-
+        // Already logged in -> go straight to the right place.
         if (sessionStorage.getItem('authToken')) {
-            const token = sessionStorage.getItem('authToken');
-            const userId = sessionStorage.getItem('currentUserId');
-
-            if (nextUrl === SELL_ENTRY_REDIRECT_MARKER) {
-                resolveSellerEntryTargetFromSession(userId, token)
-                    .then(target => {
-                        window.location.href = target;
-                    })
-                    .catch(() => {
-                        window.location.href = './sellerregistration.php';
-                    });
-            } else {
-                window.location.href = nextUrl;
-            }
+            const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
+            window.location.href = (role === 'admin' && nextUrl === './index.php') ? './admin.php' : nextUrl;
         }
 
         async function loginUser(email, password) {
             const response = await fetch('./api/auth/login', {
                 method: 'POST',
-
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-
-                body: JSON.stringify({
-                    email,
-                    password
-                })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
             });
 
             if (!response.ok) {
                 const errorText = await response.text();
-
                 throw new Error(errorText || 'Login failed');
             }
 
             return response.json();
         }
 
-        async function hydrateSellerFlags(userId, token) {
-            if (!userId) return;
-
-            try {
-                const response = await fetch(
-                    `./api/profile/${encodeURIComponent(userId)}`,
-                    {
-                        headers: token
-                            ? { 'Authorization': 'Bearer ' + token }
-                            : {}
-                    }
-                );
-
-                if (!response.ok) return;
-
-                const profile = await response.json();
-
-                const approved = profile?.sellerApproved === true;
-
-                const verification = (
-                    profile?.verificationStatus || ''
-                ).toUpperCase();
-
-                sessionStorage.setItem(
-                    'currentUserSellerApproved',
-                    approved ? 'true' : 'false'
-                );
-
-                if (verification) {
-                    sessionStorage.setItem(
-                        'currentUserVerificationStatus',
-                        verification
-                    );
-                } else {
-                    sessionStorage.removeItem(
-                        'currentUserVerificationStatus'
-                    );
-                }
-
-            } catch (_) {
-                // Role-based fallback remains available.
-            }
-        }
-
         function showMessage(text, type = 'error') {
             const messageElement = document.getElementById('message');
-
             messageElement.textContent = text;
             messageElement.className = `message ${type}`;
         }
 
         if (urlParams.get('loggedOut') === '1') {
-            showMessage(
-                'You have been logged out successfully.',
-                'info'
-            );
+            showMessage('You have been logged out successfully.', 'info');
         }
 
         document.getElementById('loginForm')
             .addEventListener('submit', async function(event) {
-
                 event.preventDefault();
 
-                const email = document
-                    .getElementById('email')
-                    .value.trim();
-
-                const password = document
-                    .getElementById('password')
-                    .value;
+                const email = document.getElementById('email').value.trim();
+                const password = document.getElementById('password').value;
 
                 if (!email || !password) {
                     showMessage('Email and password are required.');
@@ -272,70 +132,22 @@
                     sessionStorage.setItem('currentUserEmail', data.email);
                     sessionStorage.setItem('currentUserFullName', data.fullName);
 
-                    await hydrateSellerFlags(data.userId, data.token);
-
                     const isDefaultUrl =
                         nextUrl === './index.php' ||
                         nextUrl === '/' ||
                         nextUrl === '/index.php';
 
-                    const sellerApproved =
-                        sessionStorage.getItem('currentUserSellerApproved') === 'true'
-                        &&
-                        (
-                            sessionStorage.getItem(
-                                'currentUserVerificationStatus'
-                            ) || ''
-                        ).toUpperCase() === 'APPROVED';
-
-                    const requestSummary = summarizeSellerRequests(
-                        await fetchSellerRequests(data.userId, data.token)
-                    );
-
-                    if (nextUrl === SELL_ENTRY_REDIRECT_MARKER) {
-
-                        window.location.href =
-                            await resolveSellerEntryTargetFromSession(
-                                data.userId,
-                                data.token
-                            );
-
-                    } else if (!isDefaultUrl) {
-
-                        window.location.href = nextUrl;
-
-                    } else if (
-                        data.role === 'ADMIN' ||
-                        data.role === 'admin'
-                    ) {
-
-                        window.location.href = './admin.php';
-
-                    } else if (
-                        sellerApproved ||
-                        requestSummary.hasApprovedRequest
-                    ) {
-
-                        window.location.href = './sellerhomeprofile.php';
-
-                    } else if (requestSummary.hasPendingRequest) {
-
-                        window.location.href = './sellerpendingapproval.php';
-
+                    if (data.role === 'admin' && isDefaultUrl) {
+                        window.location.href = './admin.php';   // admins land on the admin portal
                     } else {
-
-                        window.location.href = './index.php';
-
+                        window.location.href = nextUrl;          // customers: back to where they were / home
                     }
-
                 } catch (error) {
-                    showMessage(
-                        'Login failed: ' +
-                        (error.message || 'Invalid credentials')
-                    );
+                    showMessage('Login failed: ' + (error.message || 'Invalid credentials'));
                 }
             });
     </script>
 
+<script src="./js/back-button.js" data-target=".login-wrapper" data-fallback="./index.php"></script>
 </body>
 </html>
