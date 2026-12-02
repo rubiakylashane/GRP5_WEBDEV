@@ -1,105 +1,67 @@
-<?php require_once __DIR__.'/../includes/config.php'; ?>
+<?php require_once __DIR__.'/../includes/config.php'; require_once __DIR__.'/../includes/admin_layout.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Messages</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        :root { --bg: #f6f1e6; --card: #fff; --line: #eadfc7; --ink: #202020; --muted: #6a6a6a; }
-        * { box-sizing: border-box; }
-        body { margin: 0; font-family: Segoe UI, sans-serif; color: var(--ink); background: linear-gradient(180deg, #fbf7ee 0%, var(--bg) 60%); }
-        .topbar { position: sticky; top: 0; z-index: 20; background: rgba(30,30,30,0.92); color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; flex-wrap: wrap; gap: 8px; }
-        .topbar a { color: #fff; text-decoration: none; font-size: 13px; font-weight: 700; border: 1px solid rgba(255,255,255,0.22); padding: 7px 11px; border-radius: 18px; }
-        .topbar a.current { background: #f2c24d; color: #000; border-color: #f2c24d; }
-        .top-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-        .pill { background: #fff; color: #222; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
-
-        .wrap { max-width: 1180px; margin: 18px auto 34px; padding: 0 16px; }
-        .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 20px rgba(70,55,24,0.08); overflow: hidden; }
-        .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px; border-bottom: 1px solid var(--line); background: #fffaf0; flex-wrap: wrap; }
-        .tools { display: flex; gap: 8px; flex-wrap: wrap; }
-        input[type=text], select, textarea { border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-size: 13px; background: #fff; font-family: inherit; }
-        input[type=text] { width: 260px; }
-
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 12px 10px; border-top: 1px solid #f1ead8; font-size: 13px; text-align: left; vertical-align: middle; }
-        th { border-top: none; background: #fffdf7; color: #6f685b; text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; }
-        tr.unread td { font-weight: 700; background: #fffdf3; }
-        .tag { display: inline-block; border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: 700; background: #efefef; }
-        .tag.NEW { background: #fff0e0; color: #b25c00; } .tag.READ { background: #e9eefc; color: #2c4a9a; }
-        .tag.REPLIED { background: #e7f6e7; color: #2e7d32; } .tag.GUEST { background: #f3e8ff; color: #6b21a8; }
-        .empty { padding: 28px; text-align: center; color: var(--muted); }
-        small { color: var(--muted); font-weight: 400; }
-        .btn { border: 1px solid #d9cfb6; background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; margin: 2px 2px 2px 0; text-decoration: none; color: #222; display: inline-block; }
-        .btn.ok { background: #e7f6e7; border-color: #9fd29f; } .btn.warn { background: #fff0e0; border-color: #e8b26a; } .btn.bad { background: #fde8e8; border-color: #e39b9b; }
-        .btn.main { background: #f2c24d; border-color: #dbac3c; }
-
-        /* detail dialog */
-        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-        .overlay.open { display: flex; }
-        .dialog { background: #fff; width: 100%; max-width: 640px; max-height: 92vh; overflow: auto; border-radius: 14px; padding: 22px; }
-        .dialog h3 { margin: 0 0 4px; }
-        .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; line-height: 1.5; }
-        .body { background: #faf9ee; border: 1px solid var(--line); border-radius: 8px; padding: 12px; white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
-        .reply-box { background: #fff9e6; border-left: 4px solid #f2c24d; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px; white-space: pre-wrap; font-size: 14px; line-height: 1.6; word-break: break-word; }
-        textarea { width: 100%; min-height: 120px; resize: vertical; }
-        .dlg-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
+        .ad-dialog h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+        .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; line-height: 1.6; }
+        .msg-body { background: var(--cream); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
+        .reply-box { background: var(--gold-soft); border-left: 4px solid var(--gold); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; white-space: pre-wrap; font-size: 14px; line-height: 1.6; word-break: break-word; }
+        .ad-dialog label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6b6551; }
+        .ad-dialog textarea { width: 100%; min-height: 120px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit; background: #fff; color: var(--ink); }
+        .dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
         .dlg-actions .spacer { flex: 1; }
+        .dlg-actions .btn { height: 38px; padding: 0 16px; font-size: 13px; }
     </style>
-    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <?php admin_head(); ?>
 </head>
-<body>
-    <header class="topbar">
-        <div style="font-weight: 800; letter-spacing: 0.06em;">ADMIN PORTAL</div>
-        <div class="top-links">
-            <span id="adminName" class="pill">Admin</span>
-            <a href="admin.php">Dashboard</a>
-            <a href="admincustomers.php">Customer Records</a>
-            <a href="adminproducts.php">Products</a>
-            <a href="inventorymanagement.php">Inventory</a>
-            <a href="revenue.php">Analytics</a>
-            <a href="adminorders.php">Orders</a>
-            <a href="adminmessages.php" class="current">Messages</a>
-            <a href="adminauditlogs.php">Audit Logs</a>
-            <a href="#" onclick="logout();return false;">Logout</a>
+<body class="admin-shell">
+    <?php admin_open('messages'); ?>
+        <h1>Messages</h1>
+        <p>Messages sent from the Contact page by guests and logged-in customers. Replies to customers also appear in their notifications.</p>
+        <div class="summary" aria-label="Message summary">
+            <div class="stat-card"><div class="stat-icon "><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div><div><div class="stat-label">Total messages</div><div class="stat-value" id="sumTotal">-</div></div></div>
+            <div class="stat-card"><div class="stat-icon available"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></svg></div><div><div class="stat-label">New</div><div class="stat-value" id="sumNew">-</div></div></div>
+            <div class="stat-card"><div class="stat-icon draft"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></div><div><div class="stat-label">Read</div><div class="stat-value" id="sumRead">-</div></div></div>
+            <div class="stat-card"><div class="stat-icon sold"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg></div><div><div class="stat-label">Replied</div><div class="stat-value" id="sumReplied">-</div></div></div>
+            <div class="stat-card"><div class="stat-icon "><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></div><div><div class="stat-label">Archived</div><div class="stat-value" id="sumArchived">-</div></div></div>
         </div>
-    </header>
-
-    <main class="wrap">
-        <h1 style="margin: 4px 0 6px;">Customer Messages</h1>
-        <p style="margin: 0 0 14px; color: #6a6a6a;">Messages sent from the Contact page by guests and logged-in customers. Replies to customers also appear in their notifications.</p>
         <section class="panel">
             <div class="panel-head">
                 <strong id="count">Loading...</strong>
                 <div class="tools">
-                    <input id="search" type="text" placeholder="Search name, email or subject">
-                    <select id="statusFilter">
+                    <div class="search-wrap" role="search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input id="search" type="text" placeholder="Search name, email or subject" aria-label="Search messages" autocomplete="off">
+                    </div>
+                    <select id="statusFilter" aria-label="Filter by status">
                         <option value="">All statuses</option>
                         <option>NEW</option><option>READ</option><option>REPLIED</option><option>ARCHIVED</option>
                     </select>
                 </div>
             </div>
-            <div style="overflow:auto;">
+            <div class="table-scroll">
                 <table>
                     <thead><tr><th>From</th><th>Subject</th><th>Topic</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
                     <tbody id="rows"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody>
                 </table>
             </div>
         </section>
-    </main>
+    <?php admin_close(); ?>
 
-    <div class="overlay" id="overlay">
-        <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="ad-overlay" id="overlay">
+        <div class="ad-dialog wide" role="dialog" aria-modal="true" aria-labelledby="dTitle">
             <h3 id="dTitle"></h3>
             <div class="meta" id="dMeta"></div>
-            <div class="body" id="dBody"></div>
+            <div class="msg-body" id="dBody"></div>
             <div id="dReplyShown"></div>
-            <label for="dReply" style="font-weight:700;font-size:13px;display:block;margin-bottom:6px;" id="dReplyLabel">Your reply</label>
+            <label for="dReply" id="dReplyLabel">Your reply</label>
             <textarea id="dReply" maxlength="2000" placeholder="Write your reply..."></textarea>
             <div class="dlg-actions">
-                <button class="btn main" id="dSend">Send reply</button>
+                <button class="btn ok" id="dSend">Send reply</button>
                 <a class="btn" id="dMailto" href="#">Also email</a>
                 <button class="btn warn" id="dArchive">Archive</button>
                 <button class="btn" id="dUnread">Mark unread</button>
@@ -110,7 +72,6 @@
         </div>
     </div>
 
-    <script src="./js/notify.js"></script>
     <script>
         const token = sessionStorage.getItem('authToken');
         const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
@@ -119,10 +80,10 @@
         }
         document.getElementById('adminName').textContent = sessionStorage.getItem('currentUserFullName') || 'Administrator';
         function authHeader() { return { 'Authorization': 'Bearer ' + token }; }
-        function logout() { sessionStorage.clear(); window.location.replace('./login.php?loggedOut=1'); }
+        function logout() { if (window.ukayLogout) { window.ukayLogout(); return; } sessionStorage.clear(); window.location.replace('./index.php?modal=login'); }
         function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-        function toast(m, type) { if (window.ukayToast) ukayToast(m, { type: type || 'success' }); else alert(m); }
-        function ask(m, title, ok) { return window.ukayConfirm ? ukayConfirm(m, { title: title, confirmText: ok }) : Promise.resolve(confirm(m)); }
+        function toast(m, type) { ukayToast(m, { type: type || 'success' }); }
+        function ask(m, title, ok) { return ukayConfirm(m, { title: title, confirmText: ok }); }
 
         async function api(url, method, body) {
             const opts = { method: method || 'GET', headers: authHeader() };
@@ -138,7 +99,16 @@
 
         function fmt(d) { return d ? new Date(d).toLocaleString() : '-'; }
 
+        function renderSummary() {
+            const n = st => all.filter(m => m.status === st).length;
+            document.getElementById('sumTotal').textContent = all.length;
+            document.getElementById('sumNew').textContent = n('NEW');
+            document.getElementById('sumRead').textContent = n('READ');
+            document.getElementById('sumReplied').textContent = n('REPLIED');
+            document.getElementById('sumArchived').textContent = n('ARCHIVED');
+        }
         function render() {
+            renderSummary();
             const q = document.getElementById('search').value.trim().toLowerCase();
             const st = document.getElementById('statusFilter').value;
             const list = all.filter(m =>
@@ -153,12 +123,12 @@
                 '<td>' + esc(m.name) + (m.isGuest ? ' <span class="tag GUEST">GUEST</span>' : '') + '<br><small>' + esc(m.email) + '</small></td>' +
                 '<td>' + esc(m.subject) + '</td><td>' + esc(m.topic) + '</td><td>' + esc(fmt(m.createdAt)) + '</td>' +
                 '<td><span class="tag ' + esc(m.status) + '">' + esc(m.status) + '</span></td>' +
-                '<td><button class="btn main" onclick="openMsg(' + m.messageId + ')">View / Reply</button></td></tr>').join('');
+                '<td><button class="btn ok" onclick="openMsg(' + m.messageId + ')">View / Reply</button></td></tr>').join('');
         }
 
         async function load() {
             try { all = await api('/api/admin/messages'); render(); }
-            catch (e) { document.getElementById('rows').innerHTML = '<tr><td colspan="6" class="empty">Could not load messages. Make sure database/contact_messages.sql has been imported.</td></tr>'; }
+            catch (e) { document.getElementById('rows').innerHTML = '<tr><td colspan="6" class="empty">Could not load messages. Make sure database/schema.sql has been imported.</td></tr>'; }
         }
 
         function fillDialog(m) {
@@ -223,7 +193,6 @@
         document.getElementById('statusFilter').addEventListener('change', render);
         load();
     </script>
-<script src="./js/back-button.js" data-target=".wrap" data-fallback="./admin.php"></script>
-<script src="./js/notifications.js"></script>
+<?php admin_scripts(); ?>
 </body>
 </html>

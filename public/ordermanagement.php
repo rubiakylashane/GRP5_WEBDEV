@@ -9,7 +9,10 @@
     <style>
         body { font-family: sans-serif; margin: 0; background-color: white; padding-top: 90px; }
         .layout { display: flex; min-height: calc(100vh - 90px); }
-        .sidebar { width: 250px; background-color: #faf9ee; padding: 40px 20px; border-right: 1px solid #e5e5e5; box-sizing: border-box; }
+        .sidebar { width: 250px; background-color: #faf9ee; padding: 40px 20px 24px; border-right: 1px solid #e5e5e5; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; position: sticky; top: 90px; align-self: flex-start; height: calc(100vh - 90px); overflow-y: auto; }
+        .sidebar-foot { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e5e5e5; }
+        .sidebar-foot .sidebar-menu li { margin-bottom: 0; }
+        .sidebar-foot .sidebar-menu a:hover { color: #9f2222; }
         .profile-section { text-align: center; margin-bottom: 40px; }
         .profile-img { width: 80px; height: 80px; border-radius: 50%; border: 2px solid #333; display: flex; justify-content: center; align-items: center; font-size: 40px; margin: 0 auto 15px; background: white; }
         .profile-name { font-weight: 700; font-size: 16px; margin: 0 0 5px; }
@@ -33,6 +36,38 @@
         .ep-btn { padding: 10px 20px; font-size: 13px; font-weight: 700; border-radius: 4px; cursor: pointer; border: 1px solid #ccc; background: #fff; }
         .ep-btn.primary { background: #fbce60; border-color: #fbce60; }
         .ep-btn:disabled { opacity: .6; cursor: not-allowed; }
+        .order-card:hover { border-color: #fbce60; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+        .order-card:focus-visible { outline: 2px solid #fbce60; outline-offset: 2px; }
+
+        /* Order details */
+        .od-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 10000; padding: 20px; }
+        .od-overlay.show { display: flex; }
+        .od-modal { position: relative; background: #fff; width: 100%; max-width: 720px; max-height: 92vh; overflow-y: auto; border-radius: 8px; padding: 28px 28px 24px; box-sizing: border-box; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
+        .od-close { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: 0; background: none; font-size: 28px; line-height: 32px; color: #444; cursor: pointer; border-radius: 50%; padding: 0; }
+        .od-close:hover { background: #f2f2f2; color: #000; }
+        .od-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-right: 36px; margin-bottom: 18px; }
+        .od-head h2 { margin: 0 0 4px; font-size: 20px; }
+        .od-head .od-date { font-size: 12px; color: #777; }
+        .od-status { font-size: 12px; font-weight: 800; color: #f47a55; letter-spacing: .04em; white-space: nowrap; }
+        .od-status.status-delivered { color: #2e7d32; }
+        .od-status.status-cancelled { color: #999; }
+        .od-section { border-top: 1px solid #eee; padding: 16px 0; }
+        .od-section h3 { margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #333; }
+        .od-item { display: flex; gap: 14px; padding: 8px 0; align-items: flex-start; }
+        .od-item img { width: 72px; height: 72px; object-fit: cover; background: #f5f5f5; border-radius: 4px; flex: none; }
+        .od-item-info { flex: 1; min-width: 0; }
+        .od-item-info a { color: #111; font-weight: 700; font-size: 14px; text-decoration: none; }
+        .od-item-info a:hover { color: #f47a55; }
+        .od-item-info p { margin: 3px 0 0; font-size: 12px; color: #666; }
+        .od-item-price { font-weight: 700; font-size: 14px; white-space: nowrap; }
+        .od-grid { display: grid; grid-template-columns: 150px 1fr; gap: 8px 14px; font-size: 13px; }
+        .od-grid dt { color: #777; }
+        .od-grid dd { margin: 0; color: #111; overflow-wrap: anywhere; }
+        .od-sum { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; }
+        .od-sum.total { border-top: 1px solid #eee; margin-top: 6px; padding-top: 10px; font-size: 15px; font-weight: 800; }
+        .od-sum.discount { color: #2e7d32; }
+        .od-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+        @media (max-width: 560px) { .od-grid { grid-template-columns: 1fr; gap: 2px 0; } .od-grid dd { margin-bottom: 8px; } }
         .sidebar-menu { list-style: none; padding: 0; margin: 0; }
         .sidebar-menu li { margin-bottom: 20px; }
         .sidebar-menu a { text-decoration: none; color: #333; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 15px; cursor: pointer; }
@@ -75,7 +110,11 @@
         .order-date { font-weight: 400; color: #777; }
         .order-status.status-delivered { color: #2e7d32; }
         .order-status.status-cancelled { color: #999; }
-        .order-footer { padding: 12px 20px; border-top: 1px solid #e5e5e5; text-align: right; font-size: 13px; }
+        .order-footer { padding: 12px 20px; border-top: 1px solid #e5e5e5; display: flex; justify-content: flex-end; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+        .cancel-hint { font-size: 11px; color: #888; margin-right: auto; }
+        .cancel-order-btn { background: #fff; color: #b3261e; border: 1px solid #b3261e; padding: 7px 16px; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 4px; }
+        .cancel-order-btn:hover { background: #b3261e; color: #fff; }
+        .cancel-order-btn:disabled { opacity: .6; cursor: not-allowed; }
         .order-footer strong { font-size: 15px; margin-left: 6px; }
         .review-btn { background: #fbce60; border: none; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 4px; margin-top: 8px; }
 
@@ -97,27 +136,31 @@
         </div>
         <div data-notif-mount style="display: flex; align-items: center; gap: 24px;">
             <button class="nav-icon-btn" aria-label="Home" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
-            <button class="nav-icon-btn" aria-label="My account" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
-            <button class="nav-icon-btn" aria-label="Cart" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
-            <button class="nav-icon-btn" aria-label="Contact us" onclick="window.location.href='./contact.php'"><i class="fa-regular fa-envelope"></i></button>
+            <button data-nav-cart class="nav-icon-btn" aria-label="Cart" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
+            <button data-nav-profile class="nav-icon-btn" aria-label="My account" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
         </div>
     </header>
 
     <div class="layout">
         <aside class="sidebar">
-            <div class="profile-section">
-                <div class="profile-img"><i class="fa-solid fa-user"></i></div>
-                <h2 class="profile-name" id="sidebarName">Loading...</h2>
-                <p class="profile-username" id="sidebarUsername">@user</p>
-                <button type="button" class="btn-edit-profile" id="editProfileBtn"><i class="fa-solid fa-pen"></i> Edit Profile</button>
+            <div class="sidebar-top">
+                <div class="profile-section">
+                    <div class="profile-img"><i class="fa-solid fa-user"></i></div>
+                    <h2 class="profile-name" id="sidebarName">Loading...</h2>
+                    <p class="profile-username" id="sidebarUsername">@user</p>
+                </div>
+                <ul class="sidebar-menu">
+                    <li><a class="active"><i class="fa-solid fa-receipt"></i> Orders</a></li>
+                    <li><a id="editProfileLink"><i class="fa-regular fa-pen-to-square"></i> Edit Profile</a></li>
+                    <li><a onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-cart-shopping"></i> My Cart</a></li>
+                    <li><a onclick="window.location.href='./contact.php'"><i class="fa-regular fa-envelope"></i> Contact Support</a></li>
+                </ul>
             </div>
-            <ul class="sidebar-menu">
-                <li><a class="active"><i class="fa-solid fa-receipt"></i> Orders</a></li>
-                <li><a id="editProfileLink"><i class="fa-regular fa-user"></i> Edit Profile</a></li>
-                <li><a onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-cart-shopping"></i> My Cart</a></li>
-                <li><a onclick="window.location.href='./contact.php'"><i class="fa-regular fa-envelope"></i> Contact Support</a></li>
-                <li><a id="logoutSidebarBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a></li>
-            </ul>
+            <div class="sidebar-foot">
+                <ul class="sidebar-menu">
+                    <li><a id="logoutSidebarBtn"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+                </ul>
+            </div>
         </aside>
 
         <main class="main-content">
@@ -137,6 +180,14 @@
                 <div class="empty-state"><i class="fa-solid fa-circle-notch fa-spin"></i><p>Loading your orders...</p></div>
             </div>
         </main>
+    </div>
+
+    <!-- Order details modal -->
+    <div class="od-overlay" id="odOverlay" role="dialog" aria-modal="true" aria-labelledby="odTitle">
+        <div class="od-modal">
+            <button type="button" class="od-close" id="odClose" aria-label="Close">&times;</button>
+            <div id="odBody"></div>
+        </div>
     </div>
 
     <!-- Edit profile modal -->
@@ -256,7 +307,6 @@
             epOverlay.classList.remove('show');
         }
 
-        document.getElementById('editProfileBtn').addEventListener('click', openEditProfile);
         document.getElementById('editProfileLink').addEventListener('click', openEditProfile);
         document.getElementById('epCancel').addEventListener('click', closeEditProfile);
         epOverlay.addEventListener('click', function (e) { if (e.target === epOverlay) closeEditProfile(); });
@@ -407,8 +457,21 @@
                             <div class="status-message">${esc(getStatusMessage(status))}</div>
                         </div>
                     </div>
-                    ${order.totalAmount != null ? `<div class="order-footer">Order total <strong>${money(order.totalAmount)}</strong></div>` : ''}
+                    ${(order.totalAmount != null || status === 'PENDING') ? `<div class="order-footer">
+                        ${status === 'PENDING' ? `<span class="cancel-hint">You can cancel while the order is still pending.</span><button type="button" class="cancel-order-btn" onclick="cancelOrder(${Number(orderId)}, this)">Cancel order</button>` : ''}
+                        ${order.totalAmount != null ? `<span>Order total <strong>${money(order.totalAmount)}</strong></span>` : ''}
+                    </div>` : ''}
                 `;
+                card.style.cursor = 'pointer';
+                card.title = 'View order details';
+                card.tabIndex = 0;
+                card.addEventListener('click', function (e) {
+                    if (e.target.closest('button, a, .copy-btn, .review-btn')) return;
+                    openOrderDetails(order);
+                });
+                card.addEventListener('keydown', function (e) {
+                    if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); openOrderDetails(order); }
+                });
                 container.appendChild(card);
 
                 // Order items
@@ -425,12 +488,7 @@
                             const product = item.product || {};
                             const imageUrl = product.imagePath || './images/item1.jpg';
                             const itemDiv = document.createElement('div');
-                            itemDiv.style.cssText = 'display:flex;gap:15px;margin-bottom:15px;cursor:pointer;';
-                            itemDiv.title = 'View item details';
-                            itemDiv.addEventListener('click', function (e) {
-                                if (e.target.closest('.review-btn') || !product.productId) return;
-                                window.location.href = './ItemDescription.php?productId=' + encodeURIComponent(product.productId);
-                            });
+                            itemDiv.style.cssText = 'display:flex;gap:15px;margin-bottom:15px;';
                             itemDiv.innerHTML = `
                                 <img src="${esc(imageUrl)}" class="product-img" alt="${esc(product.itemName || 'Item')}" onerror="this.src='./images/item1.jpg'">
                                 <div class="product-info">
@@ -467,6 +525,153 @@
             });
         }
 
+        // Customer cancellation: allowed only while the order is PENDING (the server enforces this too).
+        // Items go back to stock and any voucher used on the order is returned.
+        function cancelOrder(orderId, btn) {
+            const ask = window.ukayConfirm
+                ? window.ukayConfirm('Cancel order #' + orderId + '? The items go back to stock. This cannot be undone.', { title: 'Cancel order', confirmText: 'CANCEL ORDER', cancelText: 'KEEP ORDER' })
+                : Promise.resolve(window.confirm('Cancel order #' + orderId + '?'));
+            ask.then(function (yes) {
+                if (!yes) return;
+                btn.disabled = true;
+                btn.textContent = 'Cancelling...';
+                fetch('/api/orders/' + orderId + '/cancel', { method: 'PUT', headers: authHeader() })
+                    .then(function (r) {
+                        if (!r.ok) return r.text().then(function (t) { throw new Error(t || 'Could not cancel the order.'); });
+                        return r.json().catch(function () { return {}; });
+                    })
+                    .then(function () {
+                        allOrders.forEach(function (o) {
+                            if (String(o.orderId || o.id) === String(orderId)) { o.orderStatus = 'CANCELLED'; o.status = 'CANCELLED'; }
+                        });
+                        closeOrderDetails();
+                        renderOrders(filterOrders(allOrders, activeTab));
+                        ukayToast('Order #' + orderId + ' was cancelled.', { type: 'success' });
+                    })
+                    .catch(function (err) {
+                        btn.disabled = false;
+                        btn.textContent = 'Cancel order';
+                        let msg = err.message || 'Could not cancel the order.';
+                        try { const j = JSON.parse(msg); msg = j.message || j.error || msg; } catch (e) {}
+                        ukayToast(msg, { type: 'error' });
+                    });
+            });
+        }
+
+        // ---------- Order details (opens when an order is clicked) ----------
+        const odOverlay = document.getElementById('odOverlay');
+        const odBody = document.getElementById('odBody');
+
+        function closeOrderDetails() {
+            odOverlay.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+        document.getElementById('odClose').addEventListener('click', closeOrderDetails);
+        odOverlay.addEventListener('click', function (e) { if (e.target === odOverlay) closeOrderDetails(); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && odOverlay.classList.contains('show') && !document.querySelector('.ukay-overlay')) closeOrderDetails();
+        });
+
+        function formatDateTime(iso) {
+            const d = new Date(iso);
+            return isNaN(d) ? '' : d.toLocaleString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        }
+
+        function openOrderDetails(order) {
+            const orderId = order.orderId || order.id;
+            odBody.innerHTML = '<div class="empty-state"><i class="fa-solid fa-circle-notch fa-spin"></i><p>Loading order details...</p></div>';
+            odOverlay.classList.add('show');
+            document.body.style.overflow = 'hidden';
+
+            const getJson = url => fetch(url, { headers: authHeader() }).then(r => r.ok ? r.json() : []).catch(() => []);
+            Promise.all([
+                getJson('/api/orders/' + orderId + '/items'),
+                getJson('/api/shipments/order/' + orderId)
+            ]).then(function (res) {
+                if (!odOverlay.classList.contains('show')) return;
+                renderOrderDetails(order, res[0] || [], (res[1] || [])[0] || null);
+            });
+        }
+
+        function renderOrderDetails(order, items, ship) {
+            const orderId = order.orderId || order.id;
+            const status = normStatus(order.orderStatus || order.status);
+            const cancelled = status === 'CANCELLED';
+            const delivered = status === 'DELIVERED';
+            const stepIdx = STEPS.indexOf(status);
+            const placed = formatDateTime(order.orderDate);
+
+            const subtotal = items.reduce((sum, it) => sum + (parseFloat(it.priceAtPurchase || (it.product && it.product.price) || 0) * (it.quantity || 1)), 0);
+            const discount = Number(order.discountAmount) || 0;
+            const shipFee = order.shippingFee != null ? Number(order.shippingFee) : null;
+            const optLabel = order.shippingOption ? String(order.shippingOption).charAt(0).toUpperCase() + String(order.shippingOption).slice(1) : '';
+
+            const itemsHtml = items.length ? items.map(function (it) {
+                const p = it.product || {};
+                const price = parseFloat(it.priceAtPurchase || p.price || 0);
+                const qty = it.quantity || 1;
+                const name = esc(p.itemName || 'Product');
+                const link = p.productId ? '<a href="./ItemDescription.php?productId=' + encodeURIComponent(p.productId) + '">' + name + '</a>' : '<strong>' + name + '</strong>';
+                return '<div class="od-item">' +
+                    '<img src="' + esc(p.imagePath || './images/item1.jpg') + '" alt="' + name + '" onerror="this.src=\'./images/item1.jpg\'">' +
+                    '<div class="od-item-info">' + link +
+                    '<p>Size: ' + esc(p.size || '—') + ' · Condition: ' + esc(p.itemCondition || '—') + '</p>' +
+                    '<p>Qty: ' + esc(qty) + ' × ' + money(price) + '</p>' +
+                    (delivered && p.productId ? '<button class="review-btn" onclick="window.location.href=\'./productreview.php?productId=' + encodeURIComponent(p.productId) + '&orderId=' + encodeURIComponent(orderId) + '\'">Leave Review</button>' : '') +
+                    '</div><div class="od-item-price">' + money(price * qty) + '</div></div>';
+            }).join('') : '<div style="color:#999;font-size:12px;">No items found for this order.</div>';
+
+            const timeline = cancelled ? '' : `
+                <div class="timeline">
+                    <div class="timeline-progress" style="width:${PROGRESS_WIDTH[Math.max(stepIdx, 0)]}"></div>
+                    ${STEPS.map((step, i) => `
+                        <div class="step ${i <= stepIdx ? 'active' : ''}">
+                            <div class="step-icon">${getStepIcon(step)}</div>
+                            <div class="step-label">${step}</div>
+                        </div>`).join('')}
+                </div>`;
+
+            const row = (label, value) => value ? '<dt>' + label + '</dt><dd>' + value + '</dd>' : '';
+            const tracking = ship && ship.trackingNumber
+                ? '<span id="od-track">' + esc(ship.trackingNumber) + '</span> <span class="copy-btn" onclick="copyTracking(\'od-track\')">Copy</span>'
+                : (cancelled ? '' : 'Not yet assigned');
+
+            const shippingRows =
+                row('Ship to', esc(order.shippingAddress || '')) +
+                row('Shipping option', esc(optLabel)) +
+                (cancelled ? '' :
+                    row('Courier', esc((ship && ship.courierCompany) || '')) +
+                    row('Tracking number', tracking) +
+                    row('Estimated delivery', ship && ship.estimatedDeliveryDate && !delivered ? esc(formatDate(ship.estimatedDeliveryDate)) : '') +
+                    row('Shipped on', ship && ship.shippedDate ? esc(formatDateTime(ship.shippedDate)) : '') +
+                    row('Delivered on', ship && ship.deliveredDate ? esc(formatDateTime(ship.deliveredDate)) : ''));
+
+            odBody.innerHTML = `
+                <div class="od-head">
+                    <div>
+                        <h2 id="odTitle">Order #${esc(orderId)}</h2>
+                        <div class="od-date">${placed ? 'Placed on ' + esc(placed) : ''}</div>
+                    </div>
+                    <span class="od-status status-${status.toLowerCase()}">${esc(status)}</span>
+                </div>
+                <div class="od-section" style="border-top:0;padding-top:0;">
+                    ${timeline}
+                    <div class="status-message">${esc(getStatusMessage(status))}</div>
+                </div>
+                <div class="od-section"><h3>Items (${items.length})</h3>${itemsHtml}</div>
+                <div class="od-section"><h3>Shipping</h3><dl class="od-grid">${shippingRows}</dl></div>
+                <div class="od-section"><h3>Payment</h3><dl class="od-grid">${row('Payment method', esc(order.paymentMethod || ''))}</dl></div>
+                <div class="od-section">
+                    <h3>Order summary</h3>
+                    <div class="od-sum"><span>Items subtotal</span><span>${money(subtotal)}</span></div>
+                    ${discount > 0 ? '<div class="od-sum discount"><span>Voucher' + (order.voucherCode ? ' (' + esc(order.voucherCode) + ')' : '') + '</span><span>-' + money(discount) + '</span></div>' : ''}
+                    ${shipFee != null ? '<div class="od-sum"><span>Shipping fee</span><span>' + money(shipFee) + '</span></div>' : ''}
+                    <div class="od-sum total"><span>Order total</span><span>${money(order.totalAmount)}</span></div>
+                </div>
+                ${status === 'PENDING' ? '<div class="od-actions"><button type="button" class="cancel-order-btn" onclick="cancelOrder(' + Number(orderId) + ', this)">Cancel order</button></div>' : ''}
+            `;
+        }
+
         function copyTracking(elemId) {
             const text = document.getElementById(elemId).textContent;
             navigator.clipboard.writeText(text)
@@ -491,7 +696,7 @@
                 });
         }
     </script>
-<script src="./js/back-button.js" data-target=".main-content" data-fallback="./index.php"></script>
+<script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 </body>
 </html>

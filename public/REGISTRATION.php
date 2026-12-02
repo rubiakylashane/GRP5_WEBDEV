@@ -23,6 +23,18 @@
         #registrationForm .next-container.two-btn { justify-content: space-between; }
         #registrationForm .btn-back-step { min-width: 130px; height: 45px; padding: 0 20px; border: 1px solid #222; background: #fff; color: #222; cursor: pointer; font-family: 'Inter', sans-serif !important; font-size: 16px !important; font-weight: 600; transition: 0.2s ease; }
         #registrationForm .btn-back-step:hover { background: #222; color: #fff; }
+        #registrationForm select.invalid-input { border-color: #ef4444 !important; }
+        #registrationForm .form-row select:focus { border-color: #fbce60; }
+        #registrationForm .form-row select:disabled { background: #f3f3f3; color: #888; cursor: not-allowed; }
+        .success-popup { background: rgba(0,0,0,.55) !important; padding: 16px; }
+        .success-popup .success-popup-content { position: relative; width: 100%; max-width: 400px; padding: 40px 30px 30px; border-radius: 8px; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
+        .success-popup-close { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: 0; background: none; font-size: 28px; line-height: 32px; color: #444; cursor: pointer; border-radius: 50%; padding: 0; }
+        .success-popup-close:hover { background: #f2f2f2; color: #000; }
+        .success-popup-icon { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; background: #fbce60; display: flex; align-items: center; justify-content: center; }
+        .success-popup .success-popup-content h3 { margin: 0 0 10px; font-size: 22px; font-weight: 700; }
+        .success-popup .success-popup-content p { margin: 0 0 22px; }
+        .success-popup-btn { display: block; width: 100%; padding: 12px; background: #fbce60; border: 0; border-radius: 4px; font-size: 14px; font-weight: 700; letter-spacing: .02em; color: #000; cursor: pointer; transition: background-color .2s; }
+        .success-popup-btn:hover { background: #f5c34f; }
     </style>
 </head>
 
@@ -231,17 +243,13 @@
             </div>
 
             <div class="form-row">
-                <label for="barangay">Barangay</label>
+                <label for="province">Province</label>
 
                 <div class="input-with-icon">
-                    <input
-                        type="text"
-                        id="barangay"
-                        name="barangay"
-                        placeholder="Enter your barangay"
-                        required
-                    >
-                    <button type="button" class="validation-icon" id="barangayError" hidden></button>
+                    <select id="province" name="province" required>
+                        <option value="">Loading provinces...</option>
+                    </select>
+                    <button type="button" class="validation-icon" id="provinceError" hidden></button>
                 </div>
             </div>
 
@@ -249,31 +257,21 @@
                 <label for="city">City / Municipality</label>
 
                 <div class="input-with-icon">
-                    <input
-                        type="text"
-                        id="city"
-                        name="city"
-                        placeholder="Enter your city or municipality"
-                        autocomplete="address-level2"
-                        required
-                    >
+                    <select id="city" name="city" required disabled>
+                        <option value="">Select province first</option>
+                    </select>
                     <button type="button" class="validation-icon" id="cityError" hidden></button>
                 </div>
             </div>
 
             <div class="form-row">
-                <label for="province">Province</label>
+                <label for="barangay">Barangay</label>
 
                 <div class="input-with-icon">
-                    <input
-                        type="text"
-                        id="province"
-                        name="province"
-                        placeholder="Enter your province"
-                        autocomplete="address-level1"
-                        required
-                    >
-                    <button type="button" class="validation-icon" id="provinceError" hidden></button>
+                    <select id="barangay" name="barangay" required disabled>
+                        <option value="">Select city / municipality first</option>
+                    </select>
+                    <button type="button" class="validation-icon" id="barangayError" hidden></button>
                 </div>
             </div>
 
@@ -332,13 +330,21 @@
 
 <!-- SUCCESS POPUP -->
 
-<div id="successPopup" class="success-popup" hidden>
+<div id="successPopup" class="success-popup" hidden role="dialog" aria-modal="true" aria-labelledby="successTitle">
 
     <div class="success-popup-content">
 
-        <h3>Registration Successful</h3>
+        <button type="button" class="success-popup-close" id="successClose" aria-label="Close">&times;</button>
 
-        <p>Your account was created and your address was saved. Redirecting to login...</p>
+        <div class="success-popup-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+
+        <h3 id="successTitle">Registration Successful</h3>
+
+        <p>Your account was created and your address was saved. You can now log in and start shopping.</p>
+
+        <button type="button" class="success-popup-btn" id="successLoginBtn">Go to log in</button>
 
     </div>
 
@@ -619,11 +625,11 @@ function validateForm() {
     return valid;
 }
 
-validationFields.forEach(fieldId => {
+function bindFieldValidation(fieldId) {
 
     const input = document.getElementById(fieldId);
 
-    input.addEventListener('input', () => {
+    const handler = () => {
 
         if (formSubmitted) {
 
@@ -635,9 +641,182 @@ validationFields.forEach(fieldId => {
 
         }
 
-    });
+    };
 
+    input.addEventListener('input', handler);
+    input.addEventListener('change', handler);
+
+}
+
+validationFields.forEach(bindFieldValidation);
+
+/* LINKED ADDRESS DROPDOWNS: Province -> City / Municipality -> Barangay
+   Data: official Philippine Standard Geographic Code (PSGC) API. If it can't be reached,
+   the affected dropdowns turn into normal text boxes so registration still works. */
+
+const PSGC_API = 'https://psgc.gitlab.io/api';
+const NCR_CODE = '130000000';
+const psgcCache = {};
+
+const addrSel = {
+    province: document.getElementById('province'),
+    city: document.getElementById('city'),
+    barangay: document.getElementById('barangay')
+};
+
+const addrPlaceholders = {
+    province: ['Select province', 'Enter your province'],
+    city: ['Select city / municipality', 'Enter your city or municipality'],
+    barangay: ['Select barangay', 'Enter your barangay']
+};
+
+async function psgcGet(path) {
+
+    if (psgcCache[path]) return psgcCache[path];
+
+    const res = await fetch(PSGC_API + path);
+    if (!res.ok) throw new Error('PSGC ' + res.status);
+
+    const data = await res.json();
+    if (!Array.isArray(data) || !data.length) throw new Error('PSGC empty');
+
+    psgcCache[path] = data;
+    return data;
+}
+
+function lockSelect(id, text) {
+    const sel = addrSel[id];
+    if (!sel || sel.tagName !== 'SELECT') return;
+    sel.innerHTML = '';
+    sel.add(new Option(text, ''));
+    sel.value = '';
+    sel.disabled = true;
+}
+
+function fillSelect(id, items) {
+    const sel = addrSel[id];
+    sel.innerHTML = '';
+    sel.add(new Option(addrPlaceholders[id][0], ''));
+    items
+        .slice()
+        .sort((x, y) => x.name.localeCompare(y.name))
+        .forEach(item => {
+            const opt = new Option(item.name, item.name);
+            opt.dataset.code = item.code;
+            sel.add(opt);
+        });
+    sel.disabled = false;
+}
+
+function selectedCode(id) {
+    const sel = addrSel[id];
+    const opt = sel && sel.selectedOptions ? sel.selectedOptions[0] : null;
+    return opt ? (opt.dataset.code || '') : '';
+}
+
+/* API unreachable: turn this dropdown (and the ones after it) into text boxes */
+function useManualEntry(fromId) {
+
+    const order = ['province', 'city', 'barangay'];
+
+    order.slice(order.indexOf(fromId)).forEach(id => {
+
+        const old = document.getElementById(id);
+        if (!old || old.tagName !== 'SELECT') return;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = id;
+        input.name = id;
+        input.required = true;
+        input.placeholder = addrPlaceholders[id][1];
+        if (id === 'province') input.autocomplete = 'address-level1';
+        if (id === 'city') input.autocomplete = 'address-level2';
+
+        old.replaceWith(input);
+        addrSel[id] = input;
+        bindFieldValidation(id);
+    });
+}
+
+async function loadProvinces() {
+
+    try {
+        const provinces = await psgcGet('/provinces.json');
+        // Metro Manila has no provinces in PSGC (it is made of districts), so list it as its own entry
+        const list = provinces.map(p => ({ code: p.code, name: p.name }));
+        list.push({ code: NCR_CODE, name: 'Metro Manila (NCR)' });
+        fillSelect('province', list);
+    } catch (e) {
+        useManualEntry('province');
+    }
+}
+
+async function loadCities() {
+
+    const code = selectedCode('province');
+    lockSelect('city', 'Loading cities / municipalities...');
+    lockSelect('barangay', 'Select city / municipality first');
+
+    try {
+        const path = code === NCR_CODE
+            ? '/regions/' + NCR_CODE + '/cities-municipalities.json'
+            : '/provinces/' + code + '/cities-municipalities.json';
+        fillSelect('city', await psgcGet(path));
+    } catch (e) {
+        useManualEntry('city');
+    }
+}
+
+async function loadBarangays() {
+
+    const code = selectedCode('city');
+    lockSelect('barangay', 'Loading barangays...');
+
+    try {
+        fillSelect('barangay', await psgcGet('/cities-municipalities/' + code + '/barangays.json'));
+    } catch (e) {
+        useManualEntry('barangay');
+    }
+}
+
+addrSel.province.addEventListener('change', () => {
+
+    if (addrSel.province.tagName !== 'SELECT') return;
+
+    if (!addrSel.province.value) {
+        lockSelect('city', 'Select province first');
+        lockSelect('barangay', 'Select city / municipality first');
+        return;
+    }
+
+    loadCities();
 });
+
+addrSel.city.addEventListener('change', () => {
+
+    if (addrSel.city.tagName !== 'SELECT') return;
+
+    if (!addrSel.city.value) {
+        lockSelect('barangay', 'Select city / municipality first');
+        return;
+    }
+
+    loadBarangays();
+});
+
+/* after the form is reset (successful registration) go back to the first step of the chain */
+registrationForm.addEventListener('reset', () => {
+    setTimeout(() => {
+        if (addrSel.province.tagName === 'SELECT') {
+            addrSel.province.value = '';
+            lockSelect('city', 'Select province first');
+            lockSelect('barangay', 'Select city / municipality first');
+        }
+    }, 0);
+});
+
+loadProvinces();
 
 /* CONTACT NUMBER */
 
@@ -840,6 +1019,10 @@ registrationForm.addEventListener('submit', async (event) => {
 
 /* SUCCESS POPUP */
 
+function goToLogin() {
+    window.location.href = './index.php?modal=login';
+}
+
 function showSuccessPopup() {
 
     const popup = document.getElementById('successPopup');
@@ -847,11 +1030,14 @@ function showSuccessPopup() {
     popup.hidden = false;
     popup.classList.add('visible');
 
-    setTimeout(() => {
+    document.getElementById('successLoginBtn').focus();
+    document.getElementById('successLoginBtn').addEventListener('click', goToLogin);
+    document.getElementById('successClose').addEventListener('click', goToLogin);
+    popup.addEventListener('click', e => { if (e.target === popup) goToLogin(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') goToLogin(); });
 
-        window.location.href = './index.php?modal=login';
-
-    }, 2000);
+    // leaves on its own if nobody clicks
+    setTimeout(goToLogin, 6000);
 
 }
 

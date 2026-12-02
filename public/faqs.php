@@ -18,9 +18,8 @@
         </div>
         <div class="nav-right">
             <a href="./index.php" class="icon-btn" aria-label="Home"><i class="fa-solid fa-house"></i></a>
-            <a href="./ordermanagement.php" class="icon-btn" aria-label="My account"><i class="fa-regular fa-user"></i></a>
-            <a href="./shoppingcart.php" class="icon-btn" aria-label="Cart"><i class="fa-solid fa-bag-shopping"></i></a>
-            <a href="./contact.php" class="icon-btn" aria-label="Contact us"><i class="fa-regular fa-envelope"></i></a>
+            <a data-nav-cart href="./shoppingcart.php" class="icon-btn" aria-label="Cart"><i class="fa-solid fa-bag-shopping"></i></a>
+            <a data-nav-profile href="./ordermanagement.php" class="icon-btn" aria-label="My account"><i class="fa-regular fa-user"></i></a>
         </div>
     </header>
 
@@ -67,7 +66,7 @@
 <div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">How do I place an order?</button><div class="faq-a"><ol><li>Add items to your cart.</li><li>Open the cart and click <strong>Checkout</strong>.</li><li>Choose or add a shipping address.</li><li>Pick a shipping option and payment method.</li><li>Place your order.</li></ol>Your order starts as <strong>Pending</strong>.</div></div>
 <div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">What do the order statuses mean?</button><div class="faq-a"><ul><li><strong>Pending</strong>: we received your order and are preparing it.</li><li><strong>Packed</strong>: packed and ready for pickup by the courier.</li><li><strong>Shipped</strong>: on its way to you.</li><li><strong>Delivered</strong>: it has arrived.</li><li><strong>Cancelled</strong>: the order was cancelled.</li></ul></div></div>
 <div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">Where can I see my orders and tracking number?</button><div class="faq-a">Click the user icon to open <a href="./ordermanagement.php">My Purchases</a>. Filter by status using the tabs (All, Pending, Packed, Shipped, Delivered, Cancelled). Each order shows a progress bar and its tracking number once one is assigned, with a Copy button.</div></div>
-<div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">Can I cancel my order?</button><div class="faq-a">Only while the order is still <strong>Pending</strong>. After it is packed it can no longer be cancelled. Send us a message through <a href="./contact.php">Contact Us</a> with your order number and we&rsquo;ll help. Cancelled items go back to stock.</div></div>
+<div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">Can I cancel my order?</button><div class="faq-a">Yes, but only while the order is still <strong>Pending</strong>. Open <a href="./ordermanagement.php">My Purchases</a> and click <strong>Cancel order</strong> on that order. After it is packed it can no longer be cancelled, so send us a message through <a href="./contact.php">Contact Us</a> with your order number and we&rsquo;ll help. Cancelled items go back to stock, and any voucher you used is returned to you.</div></div>
 <div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">How will I know when my order status changes?</button><div class="faq-a">You&rsquo;ll get a notification. Look for the bell icon in the top bar; the number shows how many are unread. Click a notification to jump to the related page.</div></div>
 </section>
 <section class="faq-section" data-cat="pay">
@@ -156,6 +155,7 @@
     })();
     </script>
     <script src="./js/back-button.js" data-target=".faq-main" data-fallback="./index.php"></script>
-    <script src="./js/notifications.js"></script>
+    <script src="./js/cart-badge.js"></script>
+<script src="./js/notifications.js"></script>
 </body>
 </html>

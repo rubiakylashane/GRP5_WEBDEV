@@ -19,9 +19,8 @@
         </div>
         <div class="nav-right">
             <a href="./index.php" class="icon-btn" aria-label="Home"><i class="fa-solid fa-house"></i></a>
-            <a href="./ordermanagement.php" class="icon-btn" id="navProfile" aria-label="My account"><i class="fa-regular fa-user"></i></a>
-            <a href="./shoppingcart.php" class="icon-btn" id="navCart" aria-label="Cart"><i class="fa-solid fa-bag-shopping"></i></a>
-            <a href="./contact.php" class="icon-btn contact-trigger active" aria-label="Contact us"><i class="fa-regular fa-envelope"></i></a>
+            <a data-nav-cart href="./shoppingcart.php" class="icon-btn" id="navCart" aria-label="Cart"><i class="fa-solid fa-bag-shopping"></i></a>
+            <a data-nav-profile href="./ordermanagement.php" class="icon-btn" id="navProfile" aria-label="My account"><i class="fa-regular fa-user"></i></a>
         </div>
     </header>
 
@@ -276,6 +275,7 @@
         }
     })();
     </script>
+<script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 </body>
 </html>

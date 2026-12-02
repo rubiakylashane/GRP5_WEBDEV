@@ -111,6 +111,13 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
 
+            // The item page and the cart page decide for themselves what goes to checkout
+            // (that one item / the ticked items), so this global handler must not send them to
+            // checkout.php with the whole cart.
+            if (checkoutBtn && checkoutBtn.id === 'checkoutButton') {
+                return;
+            }
+
             if (cartClick) {
                 event.preventDefault();
                 event.stopPropagation();
@@ -817,7 +824,7 @@ function setLoggedIn(user){
     $('#checkoutForm').on('submit', function(e){
         e.preventDefault();
         if(!currentUserId){ alert('Please login to checkout'); return; }
-        const payload = { shippingAddress: $('#shippingAddress').val(), paymentMethod: $('#paymentMethod').val() };
+        const payload = { shippingAddress: $('#shippingAddress').val(), paymentMethod: $('#paymentMethod').val(), shippingOption: 'standard' };  // this simple form has no shipping choice
         $.ajax({ url: '/api/orders/checkout/' + currentUserId, method: 'POST', contentType: 'application/json', data: JSON.stringify(payload) })
             .done(function(){ alert('Order placed'); $('#checkoutForm')[0].reset(); loadOrders(); loadCart(); })
             .fail(function(xhr){ alert('Checkout failed: ' + xhr.responseText); });
@@ -836,7 +843,7 @@ function setLoggedIn(user){
 
 
             const $select = $('<select>').addClass('admin-moderate-select');
-            ['AVAILABLE','REJECTED','PENDING_APPROVAL'].forEach(status => {
+            ['AVAILABLE','DRAFT'].forEach(status => {
                 const $opt = $('<option>').attr('value', status).text(status);
                 if(status === p.status){ $opt.prop('selected', true); }
                 $select.append($opt);
@@ -860,7 +867,7 @@ function setLoggedIn(user){
 
     function moderateAdminProduct(productId, status){
         $.ajax({
-            url: '/api/admin/products/' + productId + '/moderate?status=' + status + '&adminId=' + (currentUserId || 1),
+            url: '/api/admin/products/' + productId + '/moderate?status=' + status,
             method: 'PUT'
         })
             .done(function(){ loadAdminProducts(); $('#moderateProductStatus').text('Product moderated successfully.'); loadProductDetails(); })
@@ -938,15 +945,14 @@ if (modalLoginForm) {
             const redirectUrl = sessionStorage.getItem('pendingRedirect');
             sessionStorage.removeItem('pendingRedirect');
             closeLoginModal();
-            if (redirectUrl) {
-                window.location.href = redirectUrl;
+            const isAdminUser = String(data.role || '').toLowerCase() === 'admin';
+            const isAdminPage = /(^|\/)(admin[a-z]*|revenue|inventorymanagement|addproduct|editproduct)\.php/i.test(redirectUrl || '');
+            if (isAdminUser) {
+                // Admins always open the admin portal (or the admin page they were trying to reach).
+                window.location.href = isAdminPage ? redirectUrl : './admin.php';
             } else {
-                const role = data.role;
-                if (role === 'ADMIN' || role === 'admin') {
-                    window.location.href = './admin.php';
-                } else {
-                    window.location.href = './index.php';
-                }
+                // Customers always land on the homepage after logging in.
+                window.location.href = './index.php';
             }
         } catch (error) {
             alert('Login failed: ' + (error.message || 'Invalid credentials'));

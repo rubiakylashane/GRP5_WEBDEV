@@ -83,6 +83,9 @@ route('POST', '/api/contact', function () {
         [$user ? (int)$user['user_id'] : null, $name, $email, $topic, $subject, $message, $ip ?: null]);
 
     $newId = insert_id();
+    if ($user) {
+        audit_user((int)$user['user_id'], 'Sent message #' . $newId . ': ' . mb_substr($subject, 0, 60), 'contact_messages');
+    }
     notify_admins('New message', $name . ': ' . mb_substr($subject, 0, 120));
     return ['ok' => true, 'messageId' => $newId];
 });

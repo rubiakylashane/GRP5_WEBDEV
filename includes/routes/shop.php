@@ -61,6 +61,9 @@ route('DELETE', '/api/cart/(\d+)', function (int $cartId) {
 });
 
 // ---------- Checkout ----------
+// Shipping fees in pesos. The server is the source of truth: the checkout page only displays these.
+const SHIPPING_RATES = ['standard' => 49.00, 'express' => 99.00];
+
 route('POST', '/api/orders/checkout/(\d+)', function (int $uid) {
     require_self($uid);
     $b = body_json();
@@ -69,6 +72,12 @@ route('POST', '/api/orders/checkout/(\d+)', function (int $uid) {
     if (!in_array($payment, PAYMENT_METHODS, true)) {
         fail(400, 'Invalid payment method.');
     }
+    $shippingOption = $b['shippingOption'] ?? '';
+    if (!is_string($shippingOption) || !array_key_exists($shippingOption, SHIPPING_RATES)) {
+        fail(400, 'Invalid shipping option.');
+    }
+    $shippingFee = SHIPPING_RATES[$shippingOption];
+    $voucherCode = voucher_normalize_code($b['voucherCode'] ?? '');   // optional
 
     // Optional: check out only the selected cart rows (cartIds). Without it, the whole cart is used.
     $sql = 'SELECT c.cart_id, c.quantity, p.product_id, p.item_name, p.price
@@ -102,9 +111,21 @@ route('POST', '/api/orders/checkout/(\d+)', function (int $uid) {
             q("UPDATE products SET status = 'SOLD' WHERE product_id = ? AND stock_quantity <= 0", [$it['product_id']]);
             $total += (float)$it['price'] * (int)$it['quantity'];
         }
-        q('INSERT INTO orders (buyer_id, order_status, total_amount, shipping_address, payment_method, order_date) VALUES (?,?,?,?,?,?)',
-            [$uid, 'PENDING', round($total, 2), $address, $payment, date('Y-m-d H:i:s')]);
+        // Optional voucher: re-checked here (with a row lock) so the discount can never be forged from the browser.
+        $voucher = null;
+        $discount = 0.0;
+        if ($voucherCode !== '') {
+            $voucher = voucher_find($voucherCode, true);
+            $discount = voucher_discount($voucher, $uid, $total);
+        }
+        q('INSERT INTO orders (buyer_id, order_status, total_amount, shipping_address, payment_method, shipping_option, shipping_fee, voucher_code, discount_amount, order_date)
+           VALUES (?,?,?,?,?,?,?,?,?,?)',
+            [$uid, 'PENDING', round($total - $discount + $shippingFee, 2), $address, $payment, $shippingOption, $shippingFee,
+             $voucher ? $voucher['code'] : null, $voucher ? $discount : null, date('Y-m-d H:i:s')]);
         $orderId = insert_id();
+        if ($voucher) {
+            voucher_record($voucher, $uid, $orderId, $discount);
+        }
         foreach ($items as $it) {
             q('INSERT INTO order_items (order_id, product_id, quantity, price_at_purchase) VALUES (?,?,?,?)',
                 [$orderId, $it['product_id'], $it['quantity'], $it['price']]);
@@ -125,6 +146,7 @@ route('POST', '/api/orders/checkout/(\d+)', function (int $uid) {
         }
         throw $e;
     }
+    audit_user($uid, "Placed order #$orderId" . (!empty($voucher) ? " (voucher {$voucher['code']})" : ''), 'orders');
     return map_order(q('SELECT * FROM orders WHERE order_id = ?', [$orderId])->fetch());
 });
 
@@ -165,6 +187,15 @@ route('GET', '/api/orders/(\d+)/items', function (int $id) {
     ], $rows);
 });
 
+// Puts every item of an order back in stock (used when an order is cancelled by the customer or an admin)
+function restock_order(int $orderId): void
+{
+    foreach (q('SELECT product_id, quantity FROM order_items WHERE order_id = ?', [$orderId])->fetchAll() as $it) {
+        q('UPDATE products SET stock_quantity = stock_quantity + ? WHERE product_id = ?', [$it['quantity'], $it['product_id']]);
+        q("UPDATE products SET status = 'AVAILABLE' WHERE product_id = ? AND status = 'SOLD' AND stock_quantity > 0", [$it['product_id']]);
+    }
+}
+
 // Customer cancel (PENDING lang) - ibinabalik ang stock
 route('PUT', '/api/orders/(\d+)/cancel', function (int $id) {
     $u = current_user();
@@ -178,10 +209,8 @@ route('PUT', '/api/orders/(\d+)/cancel', function (int $id) {
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        foreach (q('SELECT product_id, quantity FROM order_items WHERE order_id = ?', [$id])->fetchAll() as $it) {
-            q("UPDATE products SET stock_quantity = stock_quantity + ? WHERE product_id = ?", [$it['quantity'], $it['product_id']]);
-            q("UPDATE products SET status = 'AVAILABLE' WHERE product_id = ? AND status = 'SOLD' AND stock_quantity > 0", [$it['product_id']]);
-        }
+        restock_order($id);
+        release_voucher($id);
         q("UPDATE orders SET order_status = 'CANCELLED' WHERE order_id = ?", [$id]);
         q("UPDATE shipments SET status = 'CANCELLED' WHERE order_id = ?", [$id]);
         notify((int)$u['user_id'], 'Order cancelled', "Your order #$id was cancelled.", $id);
@@ -193,6 +222,7 @@ route('PUT', '/api/orders/(\d+)/cancel', function (int $id) {
         }
         throw $e;
     }
+    audit_user((int)$u['user_id'], "Cancelled order #$id", 'orders');
     return map_order(load_order($id));
 });
 
@@ -222,6 +252,63 @@ route('PUT', '/api/orders/(\d+)/status', function (int $id) {
     }
     notify((int)$o['buyer_id'], 'Order update', "Your order #$id is now $new.", $id);
     audit((int)$u['user_id'], "Set order #$id to $new", 'orders');
+    return map_order(load_order($id));
+});
+
+// Admin exception 1: cancel an order that has not been shipped yet (PENDING or PACKED). Items go back to stock.
+route('PUT', '/api/admin/orders/(\d+)/cancel', function (int $id) {
+    $u = require_role('admin');
+    $o = load_order($id);
+    if (!in_array($o['order_status'], ['PENDING', 'PACKED'], true)) {
+        fail(409, 'Only PENDING or PACKED orders can be cancelled (this one is ' . $o['order_status'] . ').');
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        restock_order($id);
+        release_voucher($id);
+        q("UPDATE orders SET order_status = 'CANCELLED' WHERE order_id = ?", [$id]);
+        q("UPDATE shipments SET status = 'CANCELLED' WHERE order_id = ?", [$id]);
+        notify((int)$o['buyer_id'], 'Order cancelled', "Your order #$id was cancelled by the store. Please contact us if you have questions.", $id);
+        audit((int)$u['user_id'], "Cancelled order #$id (was {$o['order_status']})", 'orders');
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+    return map_order(load_order($id));
+});
+
+// Admin exception 2: undo the last step (PACKED -> PENDING, SHIPPED -> PACKED). Delivered orders are final.
+route('PUT', '/api/admin/orders/(\d+)/undo', function (int $id) {
+    $u = require_role('admin');
+    $o = load_order($id);
+    $cur = $o['order_status'];
+    $ci = array_search($cur, ORDER_FLOW, true);
+    if ($ci === false || $ci < 1 || $cur === 'DELIVERED') {
+        fail(409, $cur === 'DELIVERED' ? 'A delivered order cannot be undone.' : "Nothing to undo for a $cur order.");
+    }
+    $prev = ORDER_FLOW[$ci - 1];
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        q('UPDATE orders SET order_status = ? WHERE order_id = ?', [$prev, $id]);
+        if ($cur === 'SHIPPED') {
+            q('UPDATE shipments SET status = ?, shipped_date = NULL WHERE order_id = ?', [$prev, $id]);
+        } else {
+            q('UPDATE shipments SET status = ? WHERE order_id = ?', [$prev, $id]);
+        }
+        notify((int)$o['buyer_id'], 'Order update', "Your order #$id was moved back to $prev.", $id);
+        audit((int)$u['user_id'], "Undid order #$id: $cur back to $prev", 'orders');
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
     return map_order(load_order($id));
 });
 

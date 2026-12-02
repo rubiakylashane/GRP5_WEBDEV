@@ -38,9 +38,8 @@
         </div>
         <div class="nav-right">
             <button class="icon-btn home-trigger" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
-            <button class="icon-btn profile-trigger" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
-            <button class="icon-btn cart-trigger" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
-            <a href="./contact.php" class="icon-btn contact-trigger" aria-label="Contact us"><i class="fa-regular fa-envelope"></i></a>
+            <button data-nav-cart class="icon-btn cart-trigger" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
+            <button data-nav-profile class="icon-btn profile-trigger" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
         </div>
     </header>      
       
@@ -355,6 +354,7 @@
             });
     </script>
   <script src="./js/back-button.js" data-target=".hero-search-section" data-fallback="./index.php"></script>
+<script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 </body>
 </html>

@@ -53,8 +53,8 @@
         <img src="./images/logo.png" style="height:32px; width:auto;" alt="Ukay Ukay">
     </div>
     <div data-notif-mount style="display:flex; align-items:center; gap:20px;">
-        <button class="nav-btn profile-trigger"><i class="fa-regular fa-user"></i></button>
-        <button class="nav-btn cart-trigger"><i class="fa-solid fa-bag-shopping"></i></button>
+        <button data-nav-cart class="nav-btn cart-trigger"><i class="fa-solid fa-bag-shopping"></i></button>
+        <button data-nav-profile class="nav-btn profile-trigger"><i class="fa-regular fa-user"></i></button>
     </div>
 </header>
 
@@ -188,6 +188,7 @@
 </script>
 
 <script src="./js/back-button.js" data-target=".review-card" data-fallback="./ordermanagement.php"></script>
+<script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 </body>
 </html>

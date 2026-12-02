@@ -8,7 +8,7 @@ function route(string $method, string $pattern, callable $handler): void
     $GLOBALS['__routes'][] = [$method, '#^' . $pattern . '$#', $handler];
 }
 
-foreach (['auth', 'catalog', 'shop', 'admin', 'contact'] as $f) {
+foreach (['auth', 'catalog', 'shop', 'admin', 'vouchers', 'contact'] as $f) {
     require __DIR__ . '/../../includes/routes/' . $f . '.php';
 }
 

@@ -75,13 +75,13 @@
     </div>
 
     <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const nextUrl = urlParams.get('next') || './index.php';
+        // After logging in, admins open the admin portal and customers always land on the homepage.
+        const HOME_URL = './index.php';
 
         // Already logged in -> go straight to the right place.
         if (sessionStorage.getItem('authToken')) {
             const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
-            window.location.href = (role === 'admin' && nextUrl === './index.php') ? './admin.php' : nextUrl;
+            window.location.href = role === 'admin' ? './admin.php' : HOME_URL;
         }
 
         async function loginUser(email, password) {
@@ -121,6 +121,10 @@
                     return;
                 }
 
+                const submitButton = document.querySelector('#loginForm button[type="submit"]');
+                submitButton.disabled = true;
+                submitButton.dataset.label = submitButton.textContent;
+                submitButton.textContent = 'Logging in...';
                 showMessage('Logging in...', 'info');
 
                 try {
@@ -132,18 +136,15 @@
                     sessionStorage.setItem('currentUserEmail', data.email);
                     sessionStorage.setItem('currentUserFullName', data.fullName);
 
-                    const isDefaultUrl =
-                        nextUrl === './index.php' ||
-                        nextUrl === '/' ||
-                        nextUrl === '/index.php';
-
-                    if (data.role === 'admin' && isDefaultUrl) {
+                    if (String(data.role || '').toLowerCase() === 'admin') {
                         window.location.href = './admin.php';   // admins land on the admin portal
                     } else {
-                        window.location.href = nextUrl;          // customers: back to where they were / home
+                        window.location.href = HOME_URL;         // customers always start on the homepage
                     }
                 } catch (error) {
                     showMessage('Login failed: ' + (error.message || 'Invalid credentials'));
+                    submitButton.disabled = false;
+                    submitButton.textContent = submitButton.dataset.label || 'Log in';
                 }
             });
     </script>

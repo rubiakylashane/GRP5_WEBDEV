@@ -19,9 +19,8 @@
 
       <div class="nav-right">
         <a href="index.php" class="icon-btn home-trigger" aria-label="Home"><i class="fa-solid fa-house"></i></a>
-        <a href="ordermanagement.php" class="icon-btn profile-trigger" aria-label="Profile"><i class="fa-regular fa-user"></i></a>
-        <a href="shoppingcart.php" class="icon-btn cart-trigger" aria-label="Cart"><i class="fa-solid fa-bag-shopping"></i></a>
-        <a href="contact.php" class="icon-btn contact-trigger" aria-label="Contact us"><i class="fa-regular fa-envelope"></i></a>
+        <a data-nav-cart href="shoppingcart.php" class="icon-btn cart-trigger" aria-label="Cart"><i class="fa-solid fa-bag-shopping"></i></a>
+        <a data-nav-profile href="ordermanagement.php" class="icon-btn profile-trigger" aria-label="Profile"><i class="fa-regular fa-user"></i></a>
       </div>
     </header>
 
@@ -163,8 +162,43 @@
         }
 
         if (checkoutButton) {
-          checkoutButton.addEventListener('click', function () {
-            window.location.href = './checkout.php';
+          // CHECKOUT here means "buy this item": only this item goes to the placing-order page,
+          // whatever else is sitting in the cart.
+          checkoutButton.addEventListener('click', function (event) {
+            const productId = (addToCartButton && addToCartButton.dataset.productId) ||
+              new URLSearchParams(window.location.search).get('productId');
+            const userId = sessionStorage.getItem('currentUserId');
+            const token = sessionStorage.getItem('authToken');
+
+            if (!productId || !userId) {
+              return window.location.href = './login.php';
+            }
+            event.stopPropagation();   // the page-wide handler would send the whole cart to checkout
+
+            const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+            checkoutButton.disabled = true;
+
+            // Use the cart row if this item is already in the cart (no extra quantity), otherwise add it
+            fetch('/api/cart/user/' + encodeURIComponent(userId), { headers: headers })
+              .then(response => response.ok ? response.json() : [])
+              .then(rows => {
+                const mine = (rows || []).find(r => String((r.product && r.product.productId) || r.productId) === String(productId));
+                if (mine) return Number(mine.cartId);
+                return fetch(`/api/cart/add?userId=${encodeURIComponent(userId)}&productId=${encodeURIComponent(productId)}`, { method: 'POST', headers: headers })
+                  .then(response => {
+                    if (!response.ok) return response.text().then(text => { throw new Error(text || 'Unable to check out this item'); });
+                    return response.json();
+                  })
+                  .then(data => Number(data.cartId));
+              })
+              .then(cartId => {
+                sessionStorage.setItem('checkoutCartIds', JSON.stringify([cartId]));
+                window.location.href = './checkout.php';
+              })
+              .catch(error => {
+                checkoutButton.disabled = false;
+                ukayToast(error.message || 'Unable to check out this item.', { type: 'error' });
+              });
           });
         }
       }
@@ -193,6 +227,7 @@
       });
     </script>
   <script src="./js/back-button.js" data-target=".sidebar" data-fallback="./index.php"></script>
+<script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 </body>
   </html>

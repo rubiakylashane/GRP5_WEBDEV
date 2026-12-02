@@ -1,4 +1,4 @@
-<?php require_once __DIR__.'/../includes/config.php'; ?>
+<?php require_once __DIR__.'/../includes/config.php'; require_once __DIR__.'/../includes/admin_layout.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,10 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Product - Ukay Ukay</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="./css/globals.css">
     <style>
-        body { font-family: 'Inter', sans-serif; margin: 0; padding-top: 110px; background-color: #faf9ee; color: #333; }
+        body { font-family: 'Inter', sans-serif; margin: 0; background-color: #faf9ee; color: #333; }
         * { box-sizing: border-box; }
 
         .layout-container { max-width: 1200px; margin: 0 auto; display: flex; gap: 40px; padding: 20px; align-items: start; }
@@ -88,23 +87,11 @@
             .action-buttons button { flex: 1; }
         }
     </style>
-    <link rel="stylesheet" href="./css/ui-consistency.css">
-    <script defer src="./js/password-visibility.js"></script>
+    <?php admin_head(); ?>
 </head>
-<body>
-    <header class="navbar" style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; height: 90px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; box-sizing: border-box; z-index: 9999;">
-        <div class="nav-left" style="display: flex; align-items: center; gap: 30px;">
-            <button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;"><i class="fa-solid fa-magnifying-glass"></i></button>
-            <img src="./images/logo.png" style="height: 36px; width: auto;" alt="Ukay Ukay">
-        </div>
-        <div class="nav-right" style="display: flex; align-items: center; gap: 24px;">
-            <a href="admin.php" style="color:#000; background:#fff; text-decoration:none; padding:6px 18px; font-size:11px; font-weight:800; border-radius:20px;">ADMIN PORTAL</a>
-            <a href="index.php" style="color:white; text-decoration:none; font-size:20px; cursor:pointer;"><i class="fa-solid fa-house"></i></a>
-            <span style="color: #ffffff; font-size: 14px;">Edit Product</span>
-        </div>
-    </header>
-
-    <main class="layout-container">
+<body class="admin-shell allow-back">
+    <?php admin_open('products'); ?>
+<div class="layout-container">
         <aside class="preview-section">
             <input type="file" id="productPhotoInput" accept="image/*" style="display:none;">
             <div class="preview-box" id="imagePreviewBox">No image</div>
@@ -136,13 +123,8 @@
 
             <div class="form-group" style="margin-bottom: 20px;">
                 <label>Category</label>
-                <div class="pill-group">
-                    <label class="pill-label"><input type="radio" name="category" value="Tops"><span class="pill-text">Tops</span></label>
-                    <label class="pill-label"><input type="radio" name="category" value="Bottoms"><span class="pill-text">Bottoms</span></label>
-                    <label class="pill-label"><input type="radio" name="category" value="Outerwear"><span class="pill-text">Outerwear</span></label>
-                    <label class="pill-label"><input type="radio" name="category" value="Bags"><span class="pill-text">Bags</span></label>
-                    <label class="pill-label"><input type="radio" name="category" value="Accessories"><span class="pill-text">Accessories</span></label>
-                </div>
+                <div class="pill-group" id="categoryPills"><span style="color:#888;font-size:13px;">Loading categories...</span></div>
+                <div style="margin-top:8px;font-size:12px;color:#888;">Need another one? <a href="admincategories.php" style="color:inherit;">Manage categories</a></div>
             </div>
 
             <div class="form-group" style="margin-bottom: 20px;">
@@ -202,7 +184,8 @@
                     <label>Status</label>
                     <select id="productStatusSelect">
                         <option value="AVAILABLE">Active / Published</option>
-                        <option value="DRAFT">Draft</option>
+                        <option value="DRAFT">Draft (hidden from shop)</option>
+                        <option value="SOLD">Sold</option>
                     </select>
                     <div class="status-line" id="statusLine"></div>
                 </div>
@@ -212,11 +195,11 @@
                 </div>
             </div>
         </section>
-    </main>
+    </div>
+    <?php admin_close(); ?>
 
-    <script src="./js/jquery-3.6.0.min.js"></script>
-    <script src="./js/app.js"></script>
     <script>
+        function logout() { if (window.ukayLogout) { window.ukayLogout(); return; } sessionStorage.clear(); window.location.replace('./index.php?modal=login'); }
         const params = new URLSearchParams(window.location.search);
         const productId = params.get('productId');
 
@@ -252,6 +235,37 @@
             }
             const token = sessionStorage.getItem('authToken');
             return token ? { Authorization: 'Bearer ' + token } : {};
+        }
+
+        // Categories come from the Categories page (database). If this product still carries a category
+        // that no longer exists, it is shown too so saving does not silently move the product.
+        async function loadCategories(current) {
+            const box = document.getElementById('categoryPills');
+            const names = [];
+            try {
+                const res = await fetch('/api/admin/categories', { headers: buildRequestHeaders() });
+                if (!res.ok) throw new Error('Could not load categories.');
+                const list = await res.json();
+                (Array.isArray(list) ? list : []).forEach(c => names.push(c.name));
+            } catch (error) {
+                console.error(error);
+            }
+            if (current && !names.some(n => n.toLowerCase() === String(current).toLowerCase())) names.push(current);
+            box.innerHTML = '';
+            if (!names.length) {
+                box.innerHTML = '<span style="color:#888;font-size:13px;">No categories yet.</span>';
+                return;
+            }
+            names.forEach(name => {
+                const label = document.createElement('label');
+                label.className = 'pill-label';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = 'category'; input.value = name;
+                const text = document.createElement('span');
+                text.className = 'pill-text'; text.textContent = name;
+                label.append(input, text);
+                box.appendChild(label);
+            });
         }
 
         function setRadioValue(name, value, fallback) {
@@ -362,8 +376,8 @@
         function ensureAdminAccess() {
             const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
             if (!sessionStorage.getItem('authToken') || role !== 'admin') {
-                alert('Admin access required.');
-                window.location.href = './login.php';
+                if (window.ukayToast) ukayToast('Admin access required.', {type:'error'});
+                window.location.href = './login.php?next=' + encodeURIComponent('./admin.php');
                 return false;
             }
             return true;
@@ -401,7 +415,8 @@
                 productTags = split.tags;
                 renderTags();
 
-                setRadioValue('category', loadedProduct.category, 'Tops');
+                await loadCategories(loadedProduct.category);
+                setRadioValue('category', loadedProduct.category, '');
                 setRadioValue('size', loadedProduct.size, 'M');
                 setRadioValue('condition', loadedProduct.itemCondition, 'Like New');
 
@@ -411,6 +426,19 @@
                 });
 
                 setImagePreview(loadedProduct.imagePath || './images/default-product.png');
+
+                if (loadedProduct.status === 'SOLD' && loadedProduct.lockedByOrderId) {
+                    // Sold items cannot go back on sale until their order is cancelled.
+                    productStatusSelect.disabled = true;
+                    setStatus('Sold in order #' + loadedProduct.lockedByOrderId + '. Its status is locked until that order is cancelled.', '');
+                }
+
+                if (loadedProduct.status === 'DELETED') {
+                    // Details stay visible, but a deleted product must be restored before it can be changed.
+                    setStatus('This product is deleted. Restore it from the Products page to edit it.', 'error');
+                    saveProductButton.disabled = true;
+                    deleteProductButton.disabled = true;
+                }
             } catch (error) {
                 console.error('Edit product init failed', error);
                 setStatus(error.message || 'Unable to load product page.', 'error');
@@ -472,7 +500,7 @@
                 itemName: name,
                 price,
                 style: productBrandInput.value.trim(),
-                category: getCheckedValue('category', 'Tops'),
+                category: getCheckedValue('category', loadedProduct.category),
                 size: getCheckedValue('size', 'M'),
                 itemCondition: getCheckedValue('condition', 'Like New'),
                 color: selectedColor,
@@ -553,7 +581,7 @@
         async function deleteProduct() {
             if (!loadedProduct) return;
 
-            const confirmed = window.confirm('Delete this product permanently? This action cannot be undone.');
+            const confirmed = await window.ukayConfirm('Delete this product? It moves to the Deleted list on the Products page, where you can restore it.', {title:'Delete product', confirmText:'DELETE'});
             if (!confirmed) return;
 
             deleteProductButton.disabled = true;
@@ -577,7 +605,7 @@
                     throw new Error(text || 'Failed to delete product.');
                 }
 
-                setStatus('Product deleted.', 'success');
+                setStatus('Product moved to Deleted.', 'success');
                 setTimeout(() => {
                     window.location.href = 'adminproducts.php';
                 }, 350);
@@ -595,7 +623,8 @@
 
         loadProduct();
     </script>
-<script src="./js/back-button.js" data-target=".form-section" data-fallback="./adminproducts.php"></script>
-<script src="./js/notifications.js"></script>
+<?php admin_scripts(); ?>
+<script src="./js/back-button.js" data-target=".layout-container" data-fallback="./adminproducts.php"></script>
+<style>.layout-container > #globalBackBtn { margin: 4px -20px 0 0; }</style>
 </body>
 </html>

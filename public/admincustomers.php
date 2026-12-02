@@ -1,126 +1,94 @@
-<?php require_once __DIR__.'/../includes/config.php'; ?>
+<?php require_once __DIR__.'/../includes/config.php'; require_once __DIR__.'/../includes/admin_layout.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin - Customer Records</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>Admin - User Records</title>
     <style>
-        :root {
-            --bg: #f6f1e6;
-            --card: #fff;
-            --line: #eadfc7;
-            --ink: #202020;
-            --muted: #6a6a6a;
-            --accent: #f2c24d;
-            --danger: #c33f3f;
-            --ok: #2c8a56;
-        }
-        * { box-sizing: border-box; }
-        body { margin: 0; font-family: Segoe UI, sans-serif; color: var(--ink); background: linear-gradient(180deg, #fbf7ee 0%, var(--bg) 60%); }
-        .topbar {
-            position: sticky; top: 0; z-index: 20;
-            background: rgba(30,30,30,0.92); color: #fff;
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 14px 20px;
-        }
-        .topbar a { color: #fff; text-decoration: none; font-size: 13px; font-weight: 700; border: 1px solid rgba(255,255,255,0.22); padding: 7px 11px; border-radius: 18px; }
-        .top-links { display: flex; gap: 8px; align-items: center; }
-        .pill { background: #fff; color: #222; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+        /* Page-specific bits only - cards, toolbar, table, pills and dialogs come from admin-shell.css (same as Products / Categories) */
+        .ad-main .panel .table-scroll table { min-width: 860px; }
+        th:nth-child(1) { width: 36%; }
+        .cust-cell { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .cust-avatar { flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 800; letter-spacing: .02em; background: var(--gold-soft); color: var(--charcoal); border: 1px solid #f3e2ac; text-transform: uppercase; }
+        .cust-avatar.off { background: var(--hover); color: #a39d8a; border-color: var(--line); }
+        .cust-name { font-weight: 700; font-size: 14px; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+        .cust-sub { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+        .cust-muted { color: var(--muted); }
+        tr.is-off .cust-name { color: #8a8372; }
 
-        .wrap { max-width: 1180px; margin: 18px auto 34px; padding: 0 16px; }
-        .panel {
-            background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-            box-shadow: 0 8px 20px rgba(70, 55, 24, 0.08);
-            overflow: hidden;
-        }
-        .panel-head {
-            display: flex; justify-content: space-between; align-items: center;
-            gap: 10px; padding: 14px; border-bottom: 1px solid var(--line);
-            background: #fffaf0;
-        }
-        .filters { display: flex; gap: 8px; flex-wrap: wrap; }
-        .filters input, .filters select {
-            border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-size: 13px;
-        }
-
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 12px 10px; border-top: 1px solid #f1ead8; font-size: 13px; text-align: left; vertical-align: middle; }
-        th { border-top: none; background: #fffdf7; color: #6f685b; text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; }
-
-        .status { display: inline-block; border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
-        .status.active { background: #e7f8ef; color: var(--ok); }
-        .status.suspended { background: #fdeaea; color: #9f2222; }
-        .status.pending { background: #fff4d6; color: #8a6d1a; }
-        .status.approved { background: #e7f8ef; color: var(--ok); }
-        .status.rejected { background: #fdeaea; color: #9f2222; }
-        .status.none { background: #f1ead8; color: var(--muted); }
-        .btn.approve { border-color: var(--ok); color: var(--ok); }
-        .btn.reject { border-color: var(--danger); color: var(--danger); }
-        .view-id-link { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; color: #8a6d1a; }
-
-        .actions { display: flex; gap: 6px; flex-wrap: wrap; }
-        .btn {
-            border: 1px solid #1e1e1e; border-radius: 7px; background: #fff;
-            padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
-        }
-        .btn.warn { border-color: var(--danger); color: var(--danger); }
-        .btn.ok { border-color: var(--ok); color: var(--ok); }
-
-        .empty { padding: 28px; text-align: center; color: var(--muted); }
+        /* Add / Edit dialog (same look as Add Category) */
+        .cust-dialog { max-width: 460px; }
+        .cust-dialog-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+        .cust-dialog-head h2 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.2; }
+        .cust-dialog-head p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+        .cust-dialog .field { margin-bottom: 14px; }
+        .cust-dialog label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6b6551; }
+        .cust-dialog input { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font-size: 14px; background: #fff; color: var(--ink); font-family: inherit; box-sizing: border-box; }
+        .cust-dialog select { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font-size: 14px; background: #fff; color: var(--ink); font-family: inherit; }
+        .cust-dialog select:focus { outline: none; border-color: var(--gold-hover); box-shadow: 0 0 0 3px rgba(251, 206, 96, .35); }
+        .role-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--hover); color: var(--ink); border: 1px solid var(--line); }
+        .role-pill.admin { background: var(--gold-soft); }
+        .cust-dialog input:focus { outline: none; border-color: var(--gold-hover); box-shadow: 0 0 0 3px rgba(251, 206, 96, .35); }
+        .cust-dialog .form-error { display: none; margin-top: 4px; padding: 9px 12px; border-radius: 8px; background: var(--danger-soft); color: var(--danger); font-size: 13px; font-weight: 600; }
+        .cust-dialog .form-error.show { display: block; }
+        .cust-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+        .cust-dialog-actions .btn { height: 40px; padding: 0 20px; font-size: 13px; }
+        .btn:disabled { opacity: .45; cursor: not-allowed; }
     </style>
-    <link rel="stylesheet" href="./css/ui-consistency.css">
-    <script defer src="./js/password-visibility.js"></script>
+    <?php admin_head(); ?>
 </head>
-<body>
-    <header class="topbar">
-        <div style="font-weight: 800; letter-spacing: 0.06em;">ADMIN PORTAL</div>
-        <div class="top-links">
-            <span id="adminName" class="pill">Admin</span>
-            <a href="admin.php">Dashboard</a>
-            <a href="admincustomers.php">Customer Records</a>
-            <a href="adminproducts.php">Products</a>
-            <a href="inventorymanagement.php">Inventory</a>
-            <a href="revenue.php">Analytics</a>
-            <a href="adminorders.php">Orders</a>
-            <a href="adminmessages.php">Messages</a>
-            <a href="adminauditlogs.php">Audit Logs</a>
-            <a href="#" onclick="logout();return false;">Logout</a>
+<body class="admin-shell">
+    <?php admin_open('customers'); ?>
+        <h1>User Records</h1>
+        <p>Add, edit and manage user accounts (customers and admins). Users are never deleted - deactivate an account to block access, and reactivate it any time.</p>
+        <div class="summary cols-3" aria-label="User summary">
+            <div class="stat-card"><div class="stat-icon "><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div><div class="stat-label">Total users</div><div class="stat-value" id="sumTotal">-</div></div></div>
+            <div class="stat-card"><div class="stat-icon available"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg></div><div><div class="stat-label">Active</div><div class="stat-value" id="sumActive">-</div></div></div>
+            <div class="stat-card"><div class="stat-icon deleted"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/></svg></div><div><div class="stat-label">Deactivated</div><div class="stat-value" id="sumOff">-</div></div></div>
         </div>
-    </header>
-
-    <main class="wrap">
-        <h1 style="margin: 4px 0 6px;">Customer Records Management</h1>
-        <p style="margin: 0 0 14px; color: var(--muted);">Suspend or reactivate customer accounts and review PWD/Senior ID applications.</p>
-
         <section class="panel">
             <div class="panel-head">
-                <strong><i class="fa-solid fa-users"></i> Managed Accounts</strong>
-                <div class="filters">
-                    <input id="searchInput" type="text" placeholder="Search name or email">
+                <strong id="count">Loading...</strong>
+                <div class="tools">
+                    <div class="search-wrap" role="search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input id="searchInput" type="text" placeholder="Search name, email or contact" aria-label="Search users" autocomplete="off">
+                    </div>
+                    <select id="roleFilter" aria-label="Filter by role"><option value="">All roles</option><option value="buyer">Customers</option><option value="admin">Admins</option></select>
+                    <select id="statusFilter" aria-label="Filter by account status"><option value="">All statuses</option><option value="active">Active</option><option value="deactivated">Deactivated</option></select>
+                    <button type="button" class="btn ok add-btn" id="openAddBtn"><i class="fa-solid fa-plus"></i> Add User</button>
                 </div>
             </div>
-
-            <div style="overflow:auto;">
+            <div class="table-scroll">
                 <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th>Account</th>
-                            <th>PWD/Senior</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="userRows">
-                        <tr><td colspan="6" class="empty">Loading accounts...</td></tr>
-                    </tbody>
+                    <thead><tr><th>User</th><th>Role</th><th>Contact</th><th>Account</th><th>Created At</th><th>Actions</th></tr></thead>
+                    <tbody id="userRows"><tr><td colspan="6" class="empty">Loading accounts...</td></tr></tbody>
                 </table>
             </div>
+            <p class="panel-note"><i class="fa-solid fa-circle-info"></i><span>Users are never permanently deleted. Deactivate blocks the account from logging in but keeps its orders, reviews and history; Reactivate restores access. Admin accounts are protected and can't be edited or deactivated here.</span></p>
         </section>
-    </main>
+
+    <div class="ad-overlay" id="custModal" role="dialog" aria-modal="true" aria-labelledby="custModalTitle">
+        <div class="ad-dialog cust-dialog">
+            <div class="cust-dialog-head">
+                <div class="stat-icon available"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                <div><h2 id="custModalTitle">Add User</h2><p id="custModalSub">Create a user account.</p></div>
+            </div>
+            <div class="field" id="fRoleWrap"><label for="fRole">Role</label><select id="fRole"><option value="buyer">Customer</option><option value="admin">Admin</option></select></div>
+            <div class="field"><label for="fFullName">Full name</label><input id="fFullName" type="text" maxlength="150" autocomplete="off"></div>
+            <div class="field"><label for="fEmail">Email</label><input id="fEmail" type="email" maxlength="150" autocomplete="off"></div>
+            <div class="field" id="fPasswordWrap"><label for="fPassword">Password</label><input id="fPassword" type="password" maxlength="72" autocomplete="new-password" placeholder="8+ characters, letters and numbers"></div>
+            <div class="field"><label for="fContact">Contact number (optional)</label><input id="fContact" type="text" maxlength="30" autocomplete="off"></div>
+            <div class="field"><label for="fAddress">Address (optional)</label><input id="fAddress" type="text" maxlength="255" autocomplete="off"></div>
+            <div class="form-error" id="custError" role="alert"></div>
+            <div class="cust-dialog-actions">
+                <button type="button" class="btn" id="custCancel">Cancel</button>
+                <button type="button" class="btn ok" id="custSave">Save</button>
+            </div>
+        </div>
+    </div>
+    <?php admin_close(); ?>
 
     <script>
         const token = sessionStorage.getItem('authToken');
@@ -128,8 +96,8 @@
         const name = sessionStorage.getItem('currentUserFullName') || 'Administrator';
 
         if (!token || role !== 'admin') {
-            alert('Admin access required.');
-            window.location.href = './login.php';
+            if (window.ukayToast) ukayToast('Admin access required.', {type:'error'});
+            window.location.href = './login.php?next=' + encodeURIComponent('./admin.php');
         }
         document.getElementById('adminName').textContent = name;
 
@@ -137,113 +105,186 @@
             return { 'Authorization': 'Bearer ' + token };
         }
 
-        function logout() {
-            sessionStorage.removeItem('pendingRedirect');
-            sessionStorage.clear();
-            window.location.replace('./login.php?loggedOut=1');
-        }
+        function logout() { if (window.ukayLogout) { window.ukayLogout(); return; } sessionStorage.clear(); window.location.replace('./index.php?modal=login'); }
 
         let allUsers = [];
+        const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        function renderSummary() {
+            const off = allUsers.filter(u => u.isActive === false).length;
+            document.getElementById('sumTotal').textContent = allUsers.length;
+            document.getElementById('sumActive').textContent = allUsers.length - off;
+            document.getElementById('sumOff').textContent = off;
+        }
 
         function rowStatusLabel(user) {
             const active = user.isActive !== false;
-            return '<span class="status ' + (active ? 'active' : 'suspended') + '">' + (active ? 'Active' : 'Suspended') + '</span>';
+            return '<span class="status ' + (active ? 'active' : 'deactivated') + '">' + (active ? 'Active' : 'Deactivated') + '</span>';
         }
 
-        function discountCell(user) {
-            const discountType = user.discountType;
-            if (!discountType || discountType === 'NONE') {
-                return '<span class="status none">&mdash;</span>';
-            }
-            if (!user.discountIdImageUrl) {
-                return '<span class="status none">' + discountType + ' &middot; No ID submitted</span>';
-            }
-            const status = user.discountStatus || 'PENDING';
-            const statusClass = status.toLowerCase();
-            const label = discountType + ' &middot; ' + status.charAt(0) + status.slice(1).toLowerCase();
-            let html = '<span class="status ' + statusClass + '">' + label + '</span>';
-            html += '<br><a class="view-id-link" href="' + user.discountIdImageUrl + '" target="_blank" rel="noopener">View ID</a>';
-            return html;
+        function initials(name) {
+            const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+            if (!parts.length) return '?';
+            return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).slice(0, 2);
         }
 
         function renderRows(users) {
             const tbody = document.getElementById('userRows');
+            if (!allUsers.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty">No users yet. Click "Add User" to create the first one.</td></tr>';
+                return;
+            }
             if (!users || users.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="empty">No matching accounts found.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="empty">No users match your search or filter.</td></tr>';
                 return;
             }
 
             tbody.innerHTML = users.map(user => {
                 const active = user.isActive !== false;
-                const discountPending = user.discountStatus === 'PENDING';
-                return '<tr>' +
-                    '<td>' + user.userId + '</td>' +
-                    '<td>' + (user.fullName || '-') + '</td>' +
-                    '<td>' + (user.email || '-') + '</td>' +
+                const isAdmin = user.role === 'admin';
+                return '<tr class="' + (active ? '' : 'is-off') + '">' +
+                    '<td><div class="cust-cell">' +
+                        '<div class="cust-avatar' + (active ? '' : ' off') + '">' + esc(initials(user.fullName)) + '</div>' +
+                        '<div><div class="cust-name">' + esc(user.fullName || '-') + '</div>' +
+                        '<div class="cust-sub">' + esc(user.email || '-') + ' &middot; ID ' + user.userId + '</div></div>' +
+                    '</div></td>' +
+                    '<td><span class="role-pill' + (isAdmin ? ' admin' : '') + '">' + (isAdmin ? 'Admin' : 'Customer') + '</span></td>' +
+                    '<td>' + (user.contactNo ? esc(user.contactNo) : '<span class="cust-muted">-</span>') + '</td>' +
                     '<td>' + rowStatusLabel(user) + '</td>' +
-                    '<td>' + discountCell(user) + '</td>' +
-                    '<td>' +
-                        '<div class="actions">' +
-                            (active
-                                ? '<button class="btn warn" onclick="toggleStatus(' + user.userId + ', false)">Suspend</button>'
-                                : '<button class="btn ok" onclick="toggleStatus(' + user.userId + ', true)">Reactivate</button>') +
-                            (discountPending
-                                ? '<button class="btn approve" onclick="decideDiscount(' + user.userId + ', \'APPROVED\')">Approve ID</button>' +
-                                  '<button class="btn reject" onclick="decideDiscount(' + user.userId + ', \'REJECTED\')">Reject ID</button>'
-                                : '') +
-                        '</div>' +
-                    '</td>' +
+                    '<td>' + (user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '-') + '</td>' +
+                    '<td><div class="row-actions">' + (isAdmin ? '<span class="cust-muted">Protected</span>' : (
+                        '<button class="btn" onclick="openEdit(' + user.userId + ')">Edit</button>' +
+                        (active
+                            ? '<button class="btn bad" onclick="toggleStatus(' + user.userId + ', false, this)">Deactivate</button>'
+                            : '<button class="btn ok" onclick="toggleStatus(' + user.userId + ', true, this)">Reactivate</button>')
+                    )) + '</div></td>' +
                 '</tr>';
             }).join('');
         }
 
         function applyClientFilter() {
             const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+            const st = document.getElementById('statusFilter').value;
+            const rf = document.getElementById('roleFilter').value;
             const filtered = allUsers.filter(u => {
-                const nameMatch = (u.fullName || '').toLowerCase().includes(q);
-                const emailMatch = (u.email || '').toLowerCase().includes(q);
-                return !q || nameMatch || emailMatch;
+                const active = u.isActive !== false;
+                if (rf && u.role !== rf) return false;
+                if (st === 'active' && !active) return false;
+                if (st === 'deactivated' && active) return false;
+                if (!q) return true;
+                return (u.fullName || '').toLowerCase().includes(q)
+                    || (u.email || '').toLowerCase().includes(q)
+                    || (u.contactNo || '').toLowerCase().includes(q);
             });
+            const label = allUsers.length + (allUsers.length === 1 ? ' user' : ' users');
+            document.getElementById('count').textContent = (q || st || rf) ? filtered.length + ' of ' + label : label;
+            renderSummary();
             renderRows(filtered);
         }
 
         async function fetchUsers() {
-            const url = '/api/admin/users?role=buyer';   // customers only
+            const url = '/api/admin/users';   // all users (customers + admins)
             const res = await fetch(url, { headers: authHeader() });
             if (!res.ok) throw new Error('Failed to load users');
             allUsers = await res.json();
             applyClientFilter();
         }
 
-        async function toggleStatus(userId, isActive) {
-            if (!confirm('Confirm account status change?')) return;
+        async function toggleStatus(userId, isActive, button) {
+            if (button) { if (button.disabled) return; button.disabled = true; button.dataset.label = button.textContent; button.textContent = 'Please wait...'; }
+            const action = isActive ? 'reactivate' : 'deactivate';
+            const msg = isActive ? 'Reactivate this user account? They will be able to log in again.'
+                                 : 'Deactivate this user account? The record is kept (not deleted), but they will not be able to log in until you reactivate it.';
+            if (!(await window.ukayConfirm(msg, {title:'Confirm account change', confirmText:isActive ? 'REACTIVATE' : 'DEACTIVATE'}))) { if (button) {button.disabled=false; button.textContent=button.dataset.label;} return; }
             const url = '/api/admin/users/' + userId + '/status?isActive=' + isActive;
-            const res = await fetch(url, { method: 'PUT', headers: authHeader() });
-            if (!res.ok) {
-                alert('Failed to update account status.');
-                return;
+            try {
+                const res = await fetch(url, { method: 'PUT', headers: authHeader() });
+                if (!res.ok) throw new Error('Failed to update account status.');
+                window.ukayToast(isActive ? 'User account reactivated.' : 'User account deactivated.');
+                await fetchUsers();
+            } catch (error) {
+                window.ukayToast(error.message || 'Failed to update account status.', {type:'error'});
+            } finally {
+                if (button) {button.disabled=false; button.textContent=button.dataset.label;}
             }
-            await fetchUsers();
         }
 
-        async function decideDiscount(userId, status) {
-            if (!confirm('Confirm ' + status.toLowerCase() + ' of this PWD/Senior ID application?')) return;
-            const url = '/api/admin/users/' + userId + '/discount-status?status=' + status;
-            const res = await fetch(url, { method: 'PUT', headers: authHeader() });
-            if (!res.ok) {
-                alert('Failed to update discount application status.');
-                return;
-            }
-            await fetchUsers();
+        // ------------------------------------------------------------------ Add / Edit user
+        let editingId = null;
+        const $f = (id) => document.getElementById(id);
+        function showFormError(msg) { const e = $f('custError'); e.textContent = msg || ''; e.classList.toggle('show', !!msg); }
+        function openModal(user) {
+            editingId = user ? user.userId : null;
+            $f('custModalTitle').textContent = user ? 'Edit User' : 'Add User';
+            $f('custModalSub').textContent = user ? 'Update this user\'s details.' : 'Create a user account.';
+            $f('fFullName').value = user ? (user.fullName || '') : '';
+            $f('fEmail').value = user ? (user.email || '') : '';
+            $f('fContact').value = user ? (user.contactNo || '') : '';
+            $f('fAddress').value = user ? (user.address || '') : '';
+            $f('fPassword').value = '';
+            $f('fRole').value = 'buyer';
+            $f('fRoleWrap').style.display = user ? 'none' : '';
+            $f('fPasswordWrap').style.display = user ? 'none' : '';
+            showFormError('');
+            $f('custModal').classList.add('open');
+            setTimeout(() => $f('fFullName').focus(), 30);
         }
+        function closeModal() { $f('custModal').classList.remove('open'); editingId = null; }
+        function openEdit(id) { const u = allUsers.find(x => x.userId === id); if (u) openModal(u); }
+
+        async function saveUser() {
+            const btn = $f('custSave');
+            const body = {
+                fullName: $f('fFullName').value.trim(),
+                email: $f('fEmail').value.trim(),
+                contactNo: $f('fContact').value.trim(),
+                address: $f('fAddress').value.trim()
+            };
+            if (!body.fullName) return showFormError('Full name is required.');
+            if (!body.email) return showFormError('Email is required.');
+            if (editingId === null) {
+                body.role = $f('fRole').value;
+                body.password = $f('fPassword').value;
+                if (!body.password) return showFormError('Password is required.');
+            }
+            showFormError('');
+            btn.disabled = true;
+            const creating = editingId === null;
+            try {
+                const res = await fetch(creating ? '/api/admin/users' : '/api/admin/users/' + editingId, {
+                    method: creating ? 'POST' : 'PUT',
+                    headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
+                    body: JSON.stringify(body)
+                });
+                if (!res.ok) throw new Error((await res.text()) || 'Could not save the user.');
+                closeModal();
+                window.ukayToast(creating ? 'User added.' : 'User updated.');
+                await fetchUsers();
+            } catch (error) {
+                showFormError(error.message || 'Could not save the user.');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        $f('openAddBtn').addEventListener('click', () => openModal(null));
+        $f('custCancel').addEventListener('click', closeModal);
+        $f('custSave').addEventListener('click', saveUser);
+        $f('custModal').addEventListener('click', (e) => { if (e.target === $f('custModal')) closeModal(); });
+        document.addEventListener('keydown', (e) => {
+            if (!$f('custModal').classList.contains('open')) return;
+            if (e.key === 'Escape') closeModal();
+            if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); saveUser(); }
+        });
 
         document.getElementById('searchInput').addEventListener('input', applyClientFilter);
+        document.getElementById('statusFilter').addEventListener('change', applyClientFilter);
+        document.getElementById('roleFilter').addEventListener('change', applyClientFilter);
 
         fetchUsers().catch(() => {
-            document.getElementById('userRows').innerHTML = '<tr><td colspan="6" class="empty">Could not load users.</td></tr>';
+            document.getElementById('userRows').innerHTML = '<tr><td colspan="6" class="empty">Could not load users.</td></tr>'; window.ukayToast('Could not load user records.', {type:'error'});
         });
     </script>
-<script src="./js/back-button.js" data-target=".wrap" data-fallback="./admin.php"></script>
-<script src="./js/notifications.js"></script>
+<?php admin_scripts(); ?>
 </body>
 </html>

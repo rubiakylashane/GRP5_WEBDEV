@@ -14,7 +14,158 @@
         userId = sessionStorage.getItem('currentUserId');
         role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
     } catch (e) {}
-    if (!token || !userId) return;
+    if (!token || !userId) {
+        // Guests: no bell. Instead show an email icon (-> Contact Us) beside the profile icon,
+        // and make the profile / cart icons open a log-in popup instead of navigating.
+        (function guestTools() {
+            var pendingDest = './index.php';
+            var lastFocus = null;
+            var overlay = null;
+
+            function mountPoint() {
+                return document.querySelector('[data-notif-mount]') || document.querySelector('.nav-right') ||
+                    document.querySelector('.top-links') || document.querySelector('.topbar-right');
+            }
+
+            function addMailIcon() {
+                var mount = mountPoint();
+                if (!mount || mount.querySelector('.ukn-guest-msg')) return;
+                var st = document.createElement('style');
+                st.textContent =
+                    '.ukn-guest-msg{position:relative;background:none;border:0;color:#fff;cursor:pointer;padding:4px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:transform .2s}' +
+                    '.ukn-guest-msg:hover{transform:scale(1.1)}' +
+                    '.ukn-guest-msg:focus-visible{outline:2px solid #fbce60;outline-offset:2px;border-radius:4px}' +
+                    '.ukn-guest-msg svg{width:22px;height:22px;display:block}';
+                document.head.appendChild(st);
+                var a = document.createElement('a');
+                a.className = 'ukn-guest-msg';
+                a.href = './contact.php';
+                a.setAttribute('aria-label', 'Contact us');
+                a.title = 'Contact us';
+                a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                    '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
+                var profileEl = mount.querySelector('[data-nav-profile]');
+                if (profileEl && profileEl.parentNode === mount) mount.insertBefore(a, profileEl); else mount.appendChild(a);
+            }
+
+            var LOGIN_CSS =
+                '.ukg-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:100010;padding:16px;font-family:Inter,Arial,sans-serif}' +
+                '.ukg-overlay.open{display:flex}' +
+                '.ukg-card{position:relative;background:#fff;width:100%;max-width:375px;max-height:94vh;overflow:auto;padding:28px 25px 25px;border:1px solid #ededed;border-radius:6px;box-shadow:0 16px 40px rgba(0,0,0,.28);text-align:center;color:#000}' +
+                '.ukg-close{position:absolute;top:8px;right:10px;width:32px;height:32px;border:0;background:none;font-size:26px;line-height:30px;color:#444;cursor:pointer;border-radius:50%}' +
+                '.ukg-close:hover{background:#f2f2f2;color:#000}' +
+                '.ukg-logo{max-width:95px;height:auto;margin-bottom:14px}' +
+                '.ukg-card h2{font-size:13px;font-weight:400;line-height:1.5;margin:0 0 18px}' +
+                '.ukg-card h2 strong{font-weight:700}' +
+                '.ukg-group{text-align:left;margin-bottom:14px}' +
+                '.ukg-group label{display:block;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;margin:0 0 6px}' +
+                '.ukg-group input{display:block;width:100%;height:42px;padding:10px 12px;background:#fff;border:1px solid #e0e0e0;border-radius:4px;font:400 14px Inter,Arial,sans-serif;box-sizing:border-box;outline:none;color:#000}' +
+                '.ukg-group input:focus{border-color:#fbce60}' +
+                '.ukg-btn{display:block;width:100%;padding:12px;margin-top:10px;background:#fbce60;border:0;border-radius:4px;font:700 14px Inter,Arial,sans-serif;letter-spacing:.02em;color:#000;cursor:pointer;transition:background-color .2s}' +
+                '.ukg-btn:hover{background:#f5c34f}' +
+                '.ukg-btn:disabled{opacity:.7;cursor:default}' +
+                '.ukg-msg{margin-top:14px;min-height:18px;font-size:12px}' +
+                '.ukg-msg.error{color:#c0392b}.ukg-msg.info{color:#34495e}' +
+                '.ukg-foot{font-size:12px;margin-top:8px}' +
+                '.ukg-foot a{color:#f47a55;font-weight:600;text-decoration:none}' +
+                '.ukg-foot a:hover{text-decoration:underline}';
+
+            function buildLogin() {
+                if (overlay) return;
+                var st = document.createElement('style');
+                st.textContent = LOGIN_CSS;
+                document.head.appendChild(st);
+
+                overlay = document.createElement('div');
+                overlay.className = 'ukg-overlay';
+                overlay.innerHTML =
+                    '<div class="ukg-card" role="dialog" aria-modal="true" aria-label="Log in">' +
+                    '<button type="button" class="ukg-close" aria-label="Close">&times;</button>' +
+                    '<img class="ukg-logo" src="./images/LOGO.png" alt="Ukay Ukay Logo">' +
+                    '<h2><strong>Log in</strong> to continue shopping</h2>' +
+                    '<form id="ukgForm" novalidate>' +
+                    '<div class="ukg-group"><label for="ukgEmail">Email</label><input type="email" id="ukgEmail" placeholder="Enter your email" autocomplete="email"></div>' +
+                    '<div class="ukg-group"><label for="ukgPass">Password</label><input type="password" id="ukgPass" placeholder="Enter your password" autocomplete="current-password"></div>' +
+                    '<button type="submit" class="ukg-btn">Log in</button>' +
+                    '<div class="ukg-msg" id="ukgMsg" aria-live="polite"></div>' +
+                    '<div class="ukg-foot">Don\u2019t have an account? <a href="./REGISTRATION.php">Sign up</a></div>' +
+                    '<div class="ukg-foot">Need help? <a href="./contact.php">Contact us</a></div>' +
+                    '</form></div>';
+                document.body.appendChild(overlay);
+
+                overlay.addEventListener('click', function (e) { if (e.target === overlay) closeLogin(); });
+                overlay.querySelector('.ukg-close').addEventListener('click', closeLogin);
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && overlay.classList.contains('open')) closeLogin();
+                });
+                overlay.querySelector('#ukgForm').addEventListener('submit', submitLogin);
+            }
+
+            function setMsg(text, type) {
+                var m = document.getElementById('ukgMsg');
+                m.textContent = text || '';
+                m.className = 'ukg-msg' + (type ? ' ' + type : '');
+            }
+
+            function openLogin(dest) {
+                pendingDest = dest || './index.php';
+                buildLogin();
+                lastFocus = document.activeElement;
+                setMsg('');
+                overlay.classList.add('open');
+                document.body.style.overflow = 'hidden';
+                setTimeout(function () { var i = document.getElementById('ukgEmail'); if (i) i.focus(); }, 30);
+            }
+
+            function closeLogin() {
+                if (!overlay) return;
+                overlay.classList.remove('open');
+                document.body.style.overflow = '';
+                if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
+            }
+
+            function submitLogin(e) {
+                e.preventDefault();
+                var email = document.getElementById('ukgEmail').value.trim();
+                var pass = document.getElementById('ukgPass').value;
+                if (!email || !pass) { setMsg('Email and password are required.', 'error'); return; }
+                var btn = overlay.querySelector('.ukg-btn');
+                btn.disabled = true; btn.textContent = 'Logging in...';
+                setMsg('Logging in...', 'info');
+                fetch('./api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, password: pass })
+                }).then(function (res) {
+                    if (!res.ok) return res.text().then(function (t) { throw new Error(t || 'Login failed'); });
+                    return res.json();
+                }).then(function (data) {
+                    sessionStorage.setItem('authToken', data.token);
+                    sessionStorage.setItem('currentUserId', data.userId);
+                    sessionStorage.setItem('currentUserRole', data.role);
+                    sessionStorage.setItem('currentUserEmail', data.email);
+                    sessionStorage.setItem('currentUserFullName', data.fullName);
+                    window.location.href = String(data.role || '').toLowerCase() === 'admin' ? './admin.php' : pendingDest;
+                }).catch(function (err) {
+                    setMsg('Login failed: ' + (err.message || 'Invalid credentials'), 'error');
+                    btn.disabled = false; btn.textContent = 'Log in';
+                });
+            }
+
+            // Capture phase, so this runs before each page's own profile / cart click handlers.
+            document.addEventListener('click', function (e) {
+                var el = e.target && e.target.closest ? e.target.closest('[data-nav-profile],[data-nav-cart]') : null;
+                if (!el) return;
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                openLogin('./index.php');
+            }, true);
+
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addMailIcon); else addMailIcon();
+        })();
+        return;
+    }
 
     var POLL_MS = 30000;
     var isAdmin = role === 'admin';
@@ -220,7 +371,9 @@
         panel.appendChild(head); panel.appendChild(list);
 
         wrap.appendChild(bell); wrap.appendChild(panel);
-        mount.appendChild(wrap);
+        // Customers: Home, Cart, Notifications, Profile - so the bell goes just before the profile icon
+        var profileEl = !isAdmin ? mount.querySelector('[data-nav-profile]') : null;
+        if (profileEl && profileEl.parentNode === mount) mount.insertBefore(wrap, profileEl); else mount.appendChild(wrap);
         els = { wrap: wrap, bell: bell, badge: badge, panel: panel, list: list };
 
         bell.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); togglePanel(); });

@@ -68,6 +68,18 @@
         .btn-place-order { width:100%; padding:15px; background:#fbce60; border:none; font-weight:800; font-size:14px; cursor:pointer; margin-top:16px; border-radius:4px; letter-spacing:0.05em; }
         .btn-place-order:hover { background:#e0b034; }
         .btn-place-order:disabled { background:#ccc; cursor:not-allowed; }
+        /* Voucher */
+        .voucher-box { margin: 4px 0 14px; padding-top: 14px; border-top: 1px dashed #ddd; }
+        .voucher-label { font-size:12px; font-weight:800; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:8px; display:block; }
+        .voucher-form { display:flex; gap:8px; }
+        .voucher-form input { flex:1; min-width:0; padding:10px; border:1px solid #ddd; border-radius:4px; font-family:'Inter'; font-size:13px; text-transform:uppercase; letter-spacing:0.04em; }
+        .voucher-form input:focus { outline:none; border-color:#fbce60; box-shadow:0 0 0 3px rgba(251,206,96,.35); }
+        .voucher-form .btn-sm:disabled { opacity:.5; cursor:not-allowed; }
+        .voucher-applied { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid #fbce60; background:#fff8e1; border-radius:4px; font-size:13px; }
+        .voucher-msg { font-size:12px; margin-top:8px; min-height:0; }
+        .voucher-msg.error { color:#c0392b; }
+        .voucher-msg.ok { color:#2e7d32; }
+        .discount-line { color:#2e7d32; font-weight:700; }
         .secure-note { display:flex; align-items:center; gap:8px; font-size:11px; color:#666; margin-top:10px; }
 
         .loader { text-align:center; padding:30px; color:#666; }
@@ -86,9 +98,8 @@
         </div>
         <div data-notif-mount style="display:flex;align-items:center;gap:20px;">
             <button class="nav-btn" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
-            <button class="nav-btn" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
-            <button class="nav-btn" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
-            <button class="nav-btn" aria-label="Contact us" onclick="window.location.href='./contact.php'"><i class="fa-regular fa-envelope"></i></button>
+            <button data-nav-cart class="nav-btn" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
+            <button data-nav-profile class="nav-btn" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
         </div>
     </header>
 
@@ -177,6 +188,19 @@
                 <div class="section-title">Order Summary</div>
                 <div class="summary-line"><span>Items (<span id="summaryCount">0</span>)</span><span id="summaryItems">₱0.00</span></div>
                 <div class="summary-line"><span>Shipping</span><span id="summaryShipping">₱49.00</span></div>
+                <div class="summary-line discount-line" id="discountLine" style="display:none;"><span>Voucher discount</span><span id="summaryDiscount">-₱0.00</span></div>
+                <div class="voucher-box">
+                    <label class="voucher-label" for="voucherInput"><i class="fa-solid fa-ticket"></i> Voucher code</label>
+                    <div class="voucher-form" id="voucherForm">
+                        <input type="text" id="voucherInput" placeholder="Enter code" maxlength="30" autocomplete="off">
+                        <button type="button" class="btn-sm btn-yellow" id="voucherApplyBtn" onclick="applyVoucher()">APPLY</button>
+                    </div>
+                    <div class="voucher-applied" id="voucherApplied" style="display:none;">
+                        <span><i class="fa-solid fa-circle-check" style="color:#2e7d32;"></i> <b id="voucherAppliedCode"></b> applied</span>
+                        <button type="button" class="item-remove" onclick="removeVoucher()">Remove</button>
+                    </div>
+                    <div class="voucher-msg" id="voucherMsg" role="status"></div>
+                </div>
                 <div class="summary-total">
                     <span>ESTIMATED TOTAL</span><span id="summaryTotal">₱0.00</span>
                 </div>
@@ -212,18 +236,86 @@
         let addresses = [];
         let selectedAddressId = null;
         let shippingFee = 49;
+        let appliedVoucher = null;   // { code, discountAmount } - the amount always comes from the server
 
         // Update summary totals
         function updateSummary() {
             const subtotal = cartItems.reduce((sum, item) => {
                 return sum + (parseFloat(item.product?.price || 0) * (item.quantity || 1));
             }, 0);
-            const total = subtotal + shippingFee;
+            // The voucher only discounts the items, never the shipping
+            const discount = appliedVoucher ? Math.min(Number(appliedVoucher.discountAmount) || 0, subtotal) : 0;
+            const total = subtotal - discount + shippingFee;
+            document.getElementById('discountLine').style.display = discount > 0 ? 'flex' : 'none';
+            document.getElementById('summaryDiscount').textContent = '-₱' + discount.toFixed(2);
             document.getElementById('summaryCount').textContent = cartItems.length;
             document.getElementById('summaryItems').textContent = '₱' + subtotal.toFixed(2);
             document.getElementById('summaryShipping').textContent = '₱' + shippingFee.toFixed(2);
             document.getElementById('summaryTotal').textContent = '₱' + Math.max(0, total).toFixed(2);
         }
+
+        // ---------- Voucher ----------
+        function setVoucherMsg(text, kind) {
+            const el = document.getElementById('voucherMsg');
+            el.textContent = text || '';
+            el.className = 'voucher-msg' + (kind ? ' ' + kind : '');
+        }
+
+        function renderVoucher() {
+            document.getElementById('voucherForm').style.display = appliedVoucher ? 'none' : 'flex';
+            document.getElementById('voucherApplied').style.display = appliedVoucher ? 'flex' : 'none';
+            document.getElementById('voucherAppliedCode').textContent = appliedVoucher ? appliedVoucher.code : '';
+        }
+
+        // Asks the server what this code is worth for the items shown on this page
+        function validateVoucher(code) {
+            return fetch('/api/vouchers/validate', {
+                method: 'POST',
+                headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
+                body: JSON.stringify({ code: code, cartIds: cartItems.map(i => Number(i.cartId)) })
+            }).then(r => r.ok ? r.json() : r.text().then(t => { throw new Error(t || 'Could not apply this voucher.'); }));
+        }
+
+        function applyVoucher() {
+            const input = document.getElementById('voucherInput');
+            const btn = document.getElementById('voucherApplyBtn');
+            const code = input.value.trim().toUpperCase();
+            if (!code) { setVoucherMsg('Please enter a voucher code.', 'error'); return; }
+            if (!cartItems.length) { setVoucherMsg('Your cart is empty.', 'error'); return; }
+            btn.disabled = true;
+            setVoucherMsg('Checking code...');
+            validateVoucher(code)
+                .then(v => {
+                    appliedVoucher = { code: v.code, discountAmount: v.discountAmount };
+                    input.value = '';
+                    renderVoucher();
+                    updateSummary();
+                    setVoucherMsg('You save ₱' + Number(v.discountAmount).toFixed(2) + (v.description ? ' - ' + v.description : '.'), 'ok');
+                })
+                .catch(err => setVoucherMsg(err.message || 'Could not apply this voucher.', 'error'))
+                .finally(() => { btn.disabled = false; });
+        }
+
+        function removeVoucher() {
+            appliedVoucher = null;
+            renderVoucher();
+            updateSummary();
+            setVoucherMsg('');
+        }
+
+        // The cart changed (item removed): the discount may be different now, so ask the server again
+        function refreshVoucher() {
+            if (!appliedVoucher) return;
+            const code = appliedVoucher.code;
+            if (!cartItems.length) { removeVoucher(); return; }
+            validateVoucher(code)
+                .then(v => { appliedVoucher = { code: v.code, discountAmount: v.discountAmount }; updateSummary(); setVoucherMsg('You save ₱' + Number(v.discountAmount).toFixed(2) + '.', 'ok'); })
+                .catch(err => { removeVoucher(); setVoucherMsg(code + ' was removed: ' + (err.message || 'no longer valid.'), 'error'); });
+        }
+
+        document.getElementById('voucherInput').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); applyVoucher(); }
+        });
 
         // Shipping option change
         document.querySelectorAll('input[name="shipping"]').forEach(function(radio) {
@@ -346,7 +438,6 @@
                             <div class="item-detail">Size: ${product.size || '—'} · Condition: ${product.itemCondition || '—'}</div>
                             <div class="item-detail">Qty: ${item.quantity || 1}</div>
                             <div class="item-price">₱${price.toFixed(2)}</div>
-                            <button class="item-remove" onclick="removeFromCart(${item.cartId})">Remove</button>
                         </div>
                     </div>
                 `;
@@ -371,6 +462,7 @@
                         cartItems = cartItems.filter(i => i.cartId !== cartId);
                         renderCheckoutItems();
                         updateSummary();
+                        refreshVoucher();
                         ukayToast('Item removed from your cart.', { type: 'info' });
                     })
                     .catch(() => ukayToast('Could not remove item. Please try again.', { type: 'error' }));
@@ -402,6 +494,16 @@
                 }
             }
 
+            ukayConfirm('Your order will be placed with ' + paymentMethod + '. Do you want to continue?', {
+                title: 'Place order?',
+                confirmText: 'PLACE ORDER',
+                cancelText: 'REVIEW ORDER'
+            }).then(function (yes) {
+                if (yes) submitOrder(shippingAddress, paymentMethod, shippingOption);
+            });
+        }
+
+        function submitOrder(shippingAddress, paymentMethod, shippingOption) {
             const btn = document.getElementById('placeOrderBtn');
             btn.disabled = true;
             btn.textContent = 'Placing Order...';
@@ -409,8 +511,10 @@
             const payload = {
                 shippingAddress: shippingAddress,
                 paymentMethod: paymentMethod,
+                shippingOption: shippingOption,
                 cartIds: cartItems.map(i => Number(i.cartId))   // order exactly what is shown here
             };
+            if (appliedVoucher) payload.voucherCode = appliedVoucher.code;   // the server re-checks it and works out the discount
 
             fetch('/api/orders/checkout/' + userId, {
                 method: 'POST',
@@ -433,7 +537,8 @@
             });
         }
     </script>
-<script src="./js/back-button.js" data-target=".checkout-left" data-fallback="./shoppingcart.php"></script>
+<script src="./js/back-button.js" data-target=".checkout-wrap" data-offset="4px -14px 0 0" data-fallback="./shoppingcart.php"></script>
+<script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 </body>
 </html>

@@ -25,11 +25,14 @@
         '.ukay-toast .ukay-x:hover{color:#fff}' +
         '.ukay-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:100001;padding:16px;opacity:0;transition:opacity .2s}' +
         '.ukay-overlay.show{opacity:1}' +
-        '.ukay-dialog{background:#fff;color:#111;width:100%;max-width:380px;border-radius:8px;padding:26px 24px 22px;box-shadow:0 16px 40px rgba(0,0,0,.3);font-family:Inter,Arial,sans-serif;transform:translateY(8px);transition:transform .2s}' +
+        '.ukay-dialog{position:relative;text-align:left;background:#fff;color:#111;width:100%;max-width:380px;border-radius:8px;padding:32px 24px 24px;box-shadow:0 16px 40px rgba(0,0,0,.3);font-family:Inter,Arial,sans-serif;transform:translateY(8px);transition:transform .2s}' +
         '.ukay-overlay.show .ukay-dialog{transform:none}' +
-        '.ukay-dialog h3{margin:0 0 8px;font-size:18px;font-weight:800;letter-spacing:.02em}' +
+        '.ukay-dialog h3{padding-right:28px;margin:0 0 8px;font-size:18px;font-weight:800;letter-spacing:.02em}' +
         '.ukay-dialog p{margin:0 0 22px;font-size:14px;line-height:1.5;color:#444}' +
         '.ukay-actions{display:flex;gap:10px;justify-content:flex-end}' +
+        '.ukay-dialog .ukay-dclose{position:absolute;top:8px;right:10px;width:32px;height:32px;border:0;background:none;font-size:26px;line-height:30px;color:#444;cursor:pointer;border-radius:50%;padding:0}' +
+        '.ukay-dialog .ukay-dclose:hover{background:#f2f2f2;color:#000}' +
+        '.ukay-dialog .ukay-dclose:focus-visible{outline:2px solid #fbce60;outline-offset:2px}' +
         '.ukay-actions button{min-width:104px;padding:11px 16px;font:800 12px Inter,Arial,sans-serif;letter-spacing:.06em;border-radius:4px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}' +
         '.ukay-cancel{background:#fff;color:#000;border:1px solid #000}' +
         '.ukay-cancel:hover{background:#f2f2f2}' +
@@ -131,8 +134,15 @@
             ok.className = 'ukay-ok';
             ok.textContent = opts.confirmText || 'CONFIRM';
 
+            var xBtn = document.createElement('button');
+            xBtn.type = 'button';
+            xBtn.className = 'ukay-dclose';
+            xBtn.setAttribute('aria-label', 'Close');
+            xBtn.innerHTML = '&times;';
+
             actions.appendChild(cancel);
             actions.appendChild(ok);
+            dlg.appendChild(xBtn);
             dlg.appendChild(h);
             dlg.appendChild(p);
             dlg.appendChild(actions);
@@ -159,6 +169,7 @@
             document.addEventListener('keydown', onKey, true);
             ok.addEventListener('click', function () { finish(true); });
             cancel.addEventListener('click', function () { finish(false); });
+            xBtn.addEventListener('click', function () { finish(false); });
             overlay.addEventListener('click', function (e) { if (e.target === overlay) finish(false); });
         });
         return activeConfirm;

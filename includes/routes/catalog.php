@@ -1,7 +1,11 @@
 <?php
 // Products (catalog managed by admins), reviews
 
-const PRODUCT_STATUSES = ['AVAILABLE', 'DRAFT', 'ARCHIVED', 'SOLD'];
+// AVAILABLE = on sale, DRAFT = hidden from the shop, SOLD = sold out,
+// DELETED = in the admin's Deleted list (hidden everywhere, can be restored).
+const PRODUCT_STATUSES = ['AVAILABLE', 'DRAFT', 'SOLD', 'DELETED'];
+// Statuses an admin can pick by hand. DELETED is only reached through Delete / Restore.
+const PRODUCT_EDITABLE_STATUSES = ['AVAILABLE', 'DRAFT', 'SOLD'];
 const PUBLIC_VISIBLE_SQL = "p.status = 'AVAILABLE'";
 
 function product_select(): string
@@ -16,6 +20,72 @@ function find_product(int $id): array
         fail(404, 'Product not found.');
     }
     return $row;
+}
+
+// ---------- Categories (stored in the categories table; products.category holds the category name) ----------
+const CATEGORY_MAX_LENGTH = 50;
+
+// Returns the stored spelling of a category name, or null when it does not exist (case-insensitive).
+function find_category_name(string $name): ?string
+{
+    $row = q('SELECT name FROM categories WHERE name = ? LIMIT 1', [$name])->fetch();
+    return $row ? $row['name'] : null;
+}
+
+// A product must use a category from the Categories page. An empty value falls back to the first category.
+function resolve_product_category(?string $given): string
+{
+    if ($given === null || $given === '') {
+        $first = q('SELECT name FROM categories ORDER BY category_id LIMIT 1')->fetch();
+        if (!$first) {
+            fail(400, 'Please add a category on the Categories page first.');
+        }
+        return $first['name'];
+    }
+    $name = find_category_name($given);
+    if ($name === null) {
+        fail(400, 'Unknown category "' . $given . '". Add it on the Categories page first.');
+    }
+    return $name;
+}
+
+// ---------- Sold lock ----------
+// A SOLD product cannot go back to AVAILABLE or DRAFT while an order that is not cancelled still holds it.
+// Cancelling that order puts the item back in stock automatically (see restock_order in shop.php).
+// Returns the id of the order that holds the product, or null when nothing holds it.
+function sold_lock_order_id(int $productId): ?int
+{
+    $id = q("SELECT o.order_id FROM order_items oi JOIN orders o ON o.order_id = oi.order_id
+             WHERE oi.product_id = ? AND o.order_status <> 'CANCELLED' ORDER BY o.order_id DESC LIMIT 1", [$productId])->fetchColumn();
+    return $id === false ? null : (int)$id;
+}
+
+// product_id => order_id for every SOLD product that is currently held by a live order (one query for the list page).
+function sold_lock_map(): array
+{
+    $rows = q("SELECT oi.product_id, MAX(o.order_id) AS order_id
+               FROM order_items oi
+               JOIN orders o   ON o.order_id = oi.order_id
+               JOIN products p ON p.product_id = oi.product_id
+               WHERE p.status = 'SOLD' AND o.order_status <> 'CANCELLED'
+               GROUP BY oi.product_id")->fetchAll();
+    $map = [];
+    foreach ($rows as $r) {
+        $map[(int)$r['product_id']] = (int)$r['order_id'];
+    }
+    return $map;
+}
+
+// Call before changing a product's status by hand. Does nothing unless a locked SOLD product is being put back on sale or hidden.
+function assert_sold_change_allowed(array $p, string $newStatus): void
+{
+    if ($p['status'] !== 'SOLD' || !in_array($newStatus, ['AVAILABLE', 'DRAFT'], true)) {
+        return;
+    }
+    $orderId = sold_lock_order_id((int)$p['product_id']);
+    if ($orderId !== null) {
+        fail(409, "This item was sold in order #$orderId, so its status is locked. Cancel that order first to make it available again.");
+    }
 }
 
 function can_manage_product(array $p, array $u): bool
@@ -40,7 +110,7 @@ function product_fields(array $b, bool $partial, bool $isAdmin = false): array
         $out['price'] = round((float)$price, 2);
     }
     if ($has('category') || !$partial) {
-        $out['category'] = clean_text(str_field($b, 'category', 50)) ?: 'Tops';
+        $out['category'] = resolve_product_category(clean_text(str_field($b, 'category', CATEGORY_MAX_LENGTH)));
     }
     if ($has('stockQuantity') || !$partial) {
         $s = $b['stockQuantity'] ?? 1;
@@ -57,9 +127,8 @@ function product_fields(array $b, bool $partial, bool $isAdmin = false): array
     }
     if ($has('status')) {
         $st = strtoupper((string)$b['status']);
-        $allowed = $isAdmin ? array_merge(PRODUCT_STATUSES, ['REMOVED']) : PRODUCT_STATUSES;
-        if (!in_array($st, $allowed, true)) {
-            fail(400, 'Invalid product status.');
+        if (!in_array($st, PRODUCT_EDITABLE_STATUSES, true)) {
+            fail(400, 'Status must be AVAILABLE, DRAFT or SOLD. Use Delete to remove a product.');
         }
         $out['status'] = $st;
     }
@@ -99,7 +168,9 @@ route('GET', '/api/products/recommended', fn() => list_public_products($_GET['ca
 
 route('GET', '/api/products/admin', function () {
     require_role('admin');
-    return array_map('map_product', q(product_select() . ' ORDER BY p.date_added DESC, p.product_id DESC')->fetchAll());
+    $locks = sold_lock_map();
+    return array_map(fn($r) => map_product($r) + ['lockedByOrderId' => $locks[(int)$r['product_id']] ?? null],
+        q(product_select() . ' ORDER BY p.date_added DESC, p.product_id DESC')->fetchAll());
 });
 
 route('GET', '/api/products/(\d+)', function (int $id) {
@@ -111,7 +182,11 @@ route('GET', '/api/products/(\d+)', function (int $id) {
             fail(404, 'Product not found.');
         }
     }
-    return map_product($p);
+    $out = map_product($p);
+    if ($manager && $p['status'] === 'SOLD') {
+        $out['lockedByOrderId'] = sold_lock_order_id($id);
+    }
+    return $out;
 });
 
 // ---------- Create / update / delete ----------
@@ -138,12 +213,15 @@ route('PUT', '/api/products/(\d+)', function (int $id) {
         fail(403, 'Only admins can edit products.');
     }
     $isAdmin = $u['role'] === 'admin';
-    if ($p['status'] === 'REMOVED' && !$isAdmin) {
-        fail(403, 'This product was removed by a moderator.');
+    if ($p['status'] === 'DELETED') {
+        fail(409, 'This product is deleted. Restore it first, then edit it.');
     }
     $f = product_fields(body_json(), true, $isAdmin);
     if (!$f) {
         fail(400, 'Nothing to update.');
+    }
+    if (isset($f['status']) && $f['status'] !== $p['status']) {
+        assert_sold_change_allowed($p, $f['status']);
     }
     $sets = implode(', ', array_map(fn($c) => "$c = ?", array_keys($f)));
     q("UPDATE products SET $sets WHERE product_id = ?", array_merge(array_values($f), [$id]));
@@ -159,6 +237,9 @@ route('PUT', '/api/products/(\d+)/image', function (int $id) {
     if (!can_manage_product($p, $u)) {
         fail(403, 'Only admins can edit products.');
     }
+    if ($p['status'] === 'DELETED') {
+        fail(409, 'This product is deleted. Restore it first, then edit it.');
+    }
     $path = product_image_from_upload();
     if (!$path) {
         fail(400, 'Image file is required.');
@@ -167,24 +248,34 @@ route('PUT', '/api/products/(\d+)/image', function (int $id) {
     return map_product(find_product($id));
 });
 
+// Delete = move to the Deleted list (status DELETED). Nothing is lost and it can be restored.
+// Add ?permanent=1 on an already-deleted product to erase it for good (blocked if it was ever ordered).
 route('DELETE', '/api/products/(\d+)', function (int $id) {
     $u = current_user();
     $p = find_product($id);
     if (!can_manage_product($p, $u)) {
         fail(403, 'Only admins can delete products.');
     }
-    // May order history na? Huwag burahin (para di masira ang orders); i-archive na lang.
-    if (q('SELECT 1 FROM order_items WHERE product_id = ?', [$id])->fetch()) {
-        q("UPDATE products SET status = 'ARCHIVED' WHERE product_id = ?", [$id]);
-        $result = ['deleted' => false, 'archived' => true, 'message' => 'Product has order history, so it was archived instead.'];
-    } else {
+    $uid = (int)$u['user_id'];
+
+    if (($_GET['permanent'] ?? '') === '1') {
+        if ($p['status'] !== 'DELETED') {
+            fail(409, 'Delete the product first, then remove it permanently from the Deleted list.');
+        }
+        if (q('SELECT 1 FROM order_items WHERE product_id = ? LIMIT 1', [$id])->fetch()) {
+            fail(409, 'This product is part of past orders, so it cannot be erased. It stays in the Deleted list.');
+        }
         q('DELETE FROM products WHERE product_id = ?', [$id]);
-        $result = ['deleted' => true];
+        audit($uid, "Permanently deleted product #$id", 'products');
+        return ['deleted' => true, 'permanent' => true, 'message' => 'Product permanently deleted.'];
     }
-    if ($u['role'] === 'admin') {
-        audit((int)$u['user_id'], "Deleted product #$id", 'products');
+
+    if ($p['status'] === 'DELETED') {
+        fail(409, 'This product is already deleted.');
     }
-    return $result;
+    q("UPDATE products SET status = 'DELETED' WHERE product_id = ?", [$id]);
+    audit($uid, "Deleted product #$id (was {$p['status']})", 'products');
+    return ['deleted' => true, 'permanent' => false, 'message' => 'Product moved to Deleted. You can restore it anytime.'];
 });
 
 // ---------- Reviews ----------
@@ -226,6 +317,7 @@ route('POST', '/api/reviews', function () {
     q('INSERT INTO reviews (product_id, user_id, order_id, rating, comment, created_at) VALUES (?,?,?,?,?,?)',
         [$pid, $uid, (int)$bought['order_id'], (int)$rating, $comment ?: null, date('Y-m-d H:i:s')]);
     $row = q('SELECT r.*, u.full_name FROM reviews r JOIN users u ON u.user_id = r.user_id WHERE r.review_id = ?', [insert_id()])->fetch();
+    audit_user($uid, "Reviewed product #$pid", 'reviews');
     return map_review($row);
 });
 

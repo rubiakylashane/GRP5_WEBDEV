@@ -1,119 +1,75 @@
-<?php require_once __DIR__.'/../includes/config.php'; ?>
+<?php require_once __DIR__.'/../includes/config.php'; require_once __DIR__.'/../includes/admin_layout.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Orders</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        :root {
-            --bg: #f6f1e6;
-            --card: #fff;
-            --line: #eadfc7;
-            --ink: #202020;
-            --muted: #6a6a6a;
-        }
-        * { box-sizing: border-box; }
-        body { margin: 0; font-family: Segoe UI, sans-serif; color: var(--ink); background: linear-gradient(180deg, #fbf7ee 0%, var(--bg) 60%); }
-        .topbar {
-            position: sticky; top: 0; z-index: 20;
-            background: rgba(30,30,30,0.92); color: #fff;
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 14px 20px;
-        }
-        .topbar a { color: #fff; text-decoration: none; font-size: 13px; font-weight: 700; border: 1px solid rgba(255,255,255,0.22); padding: 7px 11px; border-radius: 18px; }
-        .top-links { display: flex; gap: 8px; align-items: center; }
-        .pill { background: #fff; color: #222; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
-
-        .wrap { max-width: 1180px; margin: 18px auto 34px; padding: 0 16px; }
-        .panel {
-            background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-            box-shadow: 0 8px 20px rgba(70, 55, 24, 0.08);
-            overflow: hidden;
-        }
-        .panel-head {
-            display: flex; justify-content: space-between; align-items: center;
-            gap: 10px; padding: 14px; border-bottom: 1px solid var(--line);
-            background: #fffaf0;
-        }
-
-        input {
-            border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-size: 13px;
-            width: 260px;
-        }
-
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 12px 10px; border-top: 1px solid #f1ead8; font-size: 13px; text-align: left; vertical-align: middle; }
-        th { border-top: none; background: #fffdf7; color: #6f685b; text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; }
-
-        .tag {
-            display: inline-block; border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: 700;
-            background: #efefef;
-        }
-        .empty { padding: 28px; text-align: center; color: var(--muted); }
-    
-        select { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; background:#fff; }
-        .btn { border: 1px solid #d9cfb6; background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; margin: 2px 2px 2px 0; }
-        .btn.ok { background: #e7f6e7; border-color: #9fd29f; } .btn.warn { background: #fff0e0; border-color: #e8b26a; } .btn.bad { background: #fde8e8; border-color: #e39b9b; }
-        .thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; vertical-align: middle; margin-right: 8px; }
-        .tools { display:flex; gap:8px; flex-wrap:wrap; }
+        .thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; vertical-align: middle; margin-right: 8px; }
     </style>
-    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <?php admin_head(); ?>
 </head>
-<body>
-    <header class="topbar">
-        <div style="font-weight: 800; letter-spacing: 0.06em;">ADMIN PORTAL</div>
-        <div class="top-links">
-            <span id="adminName" class="pill">Admin</span>
-            <a href="admin.php">Dashboard</a>
-            <a href="admincustomers.php">Customer Records</a>
-            <a href="adminproducts.php">Products</a>
-            <a href="inventorymanagement.php">Inventory</a>
-            <a href="revenue.php">Analytics</a>
-            <a href="adminorders.php">Orders</a>
-            <a href="adminmessages.php">Messages</a>
-            <a href="adminauditlogs.php">Audit Logs</a>
-            <a href="#" onclick="logout();return false;">Logout</a>
+<body class="admin-shell">
+    <?php admin_open('orders'); ?>
+        <h1>Orders</h1>
+        <p>Move each order through PENDING, PACKED, SHIPPED and DELIVERED. You can undo the last step, or cancel an order that has not shipped yet.</p>
+        <div class="summary" aria-label="Order summary">
+            <div class="stat-card"><div class="stat-icon "><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg></div><div><div class="stat-label">Total orders</div><div class="stat-value" id="sumTotal">-</div></div></div>
+            <div class="stat-card"><div class="stat-icon "><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.41L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.41L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></svg></div><div><div class="stat-label">Pending</div><div class="stat-value" id="sumPending">-</div></div></div>
+            <div class="stat-card"><div class="stat-icon draft"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div><div><div class="stat-label">Packed</div><div class="stat-value" id="sumPacked">-</div></div></div>
+            <div class="stat-card"><div class="stat-icon available"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div><div><div class="stat-label">Shipped</div><div class="stat-value" id="sumShipped">-</div></div></div>
+            <div class="stat-card"><div class="stat-icon sold"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div><div><div class="stat-label">Delivered</div><div class="stat-value" id="sumDelivered">-</div></div></div>
         </div>
-    </header>
-    <main class="wrap">
-        <h1 style="margin: 4px 0 6px;">Order Management</h1>
-        <p style="margin: 0 0 14px; color: #6a6a6a;">Track every customer order and move it through PENDING, PACKED, SHIPPED and DELIVERED.</p>
         <section class="panel">
             <div class="panel-head">
                 <strong id="count">Loading...</strong>
-                <div class="tools"><input id="search" type="text" placeholder="Search order #, customer or email"><select id="statusFilter"><option value="">All statuses</option><option>PENDING</option><option>PACKED</option><option>SHIPPED</option><option>DELIVERED</option><option>CANCELLED</option></select></div>
+                <div class="tools">
+                    <div class="search-wrap" role="search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input id="search" type="text" placeholder="Search order #, customer or email" aria-label="Search orders" autocomplete="off">
+                    </div>
+                    <select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>PENDING</option><option>PACKED</option><option>SHIPPED</option><option>DELIVERED</option><option>CANCELLED</option></select>
+                </div>
             </div>
-            <div style="overflow:auto;">
+            <div class="table-scroll">
                 <table>
                     <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead>
                     <tbody id="rows"><tr><td colspan="7" class="empty">Loading...</td></tr></tbody>
                 </table>
             </div>
         </section>
-    </main>
+    <?php admin_close(); ?>
     <script>
         const token = sessionStorage.getItem('authToken');
         const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
         if (!token || role !== 'admin') {
-            alert('Admin access required.');
-            window.location.href = './login.php';
+            if (window.ukayToast) ukayToast('Admin access required.', {type:'error'});
+            window.location.href = './login.php?next=' + encodeURIComponent('./admin.php');
         }
         document.getElementById('adminName').textContent = sessionStorage.getItem('currentUserFullName') || 'Administrator';
         function authHeader() { return { 'Authorization': 'Bearer ' + token }; }
-        function logout() { sessionStorage.clear(); window.location.replace('./login.php?loggedOut=1'); }
+        function logout() { if (window.ukayLogout) { window.ukayLogout(); return; } sessionStorage.clear(); window.location.replace('./index.php?modal=login'); }
         function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
         async function api(url, method) {
             const res = await fetch(url, { method: method || 'GET', headers: authHeader() });
-            if (res.status === 401 || res.status === 403) { alert('Admin access required.'); window.location.href = './login.php'; throw new Error('auth'); }
+            if (res.status === 401 || res.status === 403) { if (window.ukayToast) ukayToast('Admin access required.', {type:'error'}); window.location.href = './login.php?next=' + encodeURIComponent('./admin.php'); throw new Error('auth'); }
             if (!res.ok) throw new Error(await res.text() || 'Request failed');
             return res.json();
         }
 
         const FLOW = ['PENDING', 'PACKED', 'SHIPPED', 'DELIVERED'];
         let all = [];
+        function renderSummary() {
+            const n = st => all.filter(o => o.orderStatus === st).length;
+            document.getElementById('sumTotal').textContent = all.length;
+            document.getElementById('sumPending').textContent = n('PENDING');
+            document.getElementById('sumPacked').textContent = n('PACKED');
+            document.getElementById('sumShipped').textContent = n('SHIPPED');
+            document.getElementById('sumDelivered').textContent = n('DELIVERED');
+        }
         function render() {
+            renderSummary();
             const q = document.getElementById('search').value.trim().toLowerCase();
             const st = document.getElementById('statusFilter').value;
             const list = all.filter(o => (!st || o.orderStatus === st) &&
@@ -126,24 +82,48 @@
                 return '<tr><td>#' + esc(o.orderId) + '</td><td>' + esc(o.buyerName) + '<br><small>' + esc(o.buyerEmail) + '</small></td>' +
                     '<td>' + (o.orderDate ? new Date(o.orderDate).toLocaleString() : '-') + '</td>' +
                     '<td>&#8369;' + Number(o.totalAmount).toFixed(2) + '</td><td>' + esc(o.paymentMethod) + '</td>' +
-                    '<td><span class="tag">' + esc(o.orderStatus) + '</span></td><td>' +
-                    (next ? '<button class="btn ok" onclick="advance(' + o.orderId + ',\'' + next + '\')">Mark ' + next + '</button>' : '&mdash;') + '</td></tr>';
+                    '<td><span class="tag ' + esc(o.orderStatus) + '">' + esc(o.orderStatus) + '</span></td><td>' +
+                    actions(o, next) + '</td></tr>';
             }).join('');
+        }
+        // Next step, plus the two exceptions: undo the last step, or cancel (not shipped yet)
+        function actions(o, next) {
+            const st = o.orderStatus, id = o.orderId, out = [];
+            if (next) out.push('<button class="btn ok" onclick="advance(' + id + ',\'' + next + '\', this)">Mark ' + next + '</button>');
+            if (st === 'PACKED' || st === 'SHIPPED') out.push('<button class="btn" onclick="undoStep(' + id + ',\'' + st + '\', this)"><i class="fa-solid fa-rotate-left"></i> Undo</button>');
+            if (st === 'PENDING' || st === 'PACKED') out.push('<button class="btn bad" onclick="cancelOrder(' + id + ', this)">Cancel order</button>');
+            return out.length ? '<div class="row-actions">' + out.join('') + '</div>' : '&mdash;';
+        }
+        async function runAction(button, confirmMsg, opts, url, okMsg) {
+            if (button && button.disabled) return;
+            if (button) { button.disabled = true; button.dataset.label = button.innerHTML; }
+            if (!(await ukayConfirm(confirmMsg, opts))) { if (button) button.disabled = false; return; }
+            try { await api(url, 'PUT'); ukayToast(okMsg); await load(); }
+            catch (e) { ukayToast('Could not update order: ' + e.message, {type:'error'}); if (button) { button.disabled = false; button.innerHTML = button.dataset.label; } }
+        }
+        function undoStep(id, st, button) {
+            const prev = FLOW[FLOW.indexOf(st) - 1];
+            runAction(button, 'Move order #' + id + ' back from ' + st + ' to ' + prev + '? The customer will be notified.', {title:'Undo last step', confirmText:'UNDO'}, '/api/admin/orders/' + id + '/undo', 'Order moved back to ' + prev + '.');
+        }
+        function cancelOrder(id, button) {
+            runAction(button, 'Cancel order #' + id + '? The items go back to stock and the customer is notified. This cannot be undone.', {title:'Cancel order', confirmText:'CANCEL ORDER'}, '/api/admin/orders/' + id + '/cancel', 'Order cancelled.');
         }
         async function load() {
             try { all = await api('/api/admin/orders'); render(); }
             catch (e) { document.getElementById('rows').innerHTML = '<tr><td colspan="7" class="empty">Could not load orders.</td></tr>'; }
         }
-        async function advance(id, status) {
-            if (!confirm('Mark order #' + id + ' as ' + status + '?')) return;
-            try { await api('/api/orders/' + id + '/status?status=' + status, 'PUT'); await load(); }
-            catch (e) { alert('Could not update order: ' + e.message); }
+        async function advance(id, status, button) {
+            if (button && button.disabled) return;
+            if (button) {button.disabled=true; button.dataset.label=button.textContent;}
+            if (!(await ukayConfirm('Mark order #' + id + ' as ' + status + '?', {title:'Update order status', confirmText:'CONFIRM'}))) { if (button) button.disabled=false; return; }
+            if (button) button.textContent='Updating...';
+            try { await api('/api/orders/' + id + '/status?status=' + status, 'PUT'); ukayToast('Order status updated.'); await load(); }
+            catch (e) { ukayToast('Could not update order: ' + e.message, {type:'error'}); if (button) {button.disabled=false; button.textContent='Mark ' + status;} }
         }
         document.getElementById('search').addEventListener('input', render);
         document.getElementById('statusFilter').addEventListener('change', render);
         load();
     </script>
-<script src="./js/back-button.js" data-target=".wrap" data-fallback="./admin.php"></script>
-<script src="./js/notifications.js"></script>
+<?php admin_scripts(); ?>
 </body>
 </html>

@@ -89,6 +89,7 @@ route('POST', '/api/auth/register', function () {
     $newId = insert_id();
     // The registration address becomes the default shipping address used at checkout.
     sync_default_address($newId, $fullName, $contact, $address, $zip);
+    audit_user($newId, 'Registered a new account', 'users');
     notify($newId, 'Welcome to Ukay Ukay', 'Your account is ready. Happy thrifting! You will see order updates and replies here.');
     $row = q('SELECT * FROM users WHERE user_id = ?', [$newId])->fetch();
     return map_user($row);
@@ -104,11 +105,12 @@ route('POST', '/api/auth/login', function () {
         fail(401, 'Invalid email or password.');
     }
     if ((int)$row['is_active'] !== 1) {
-        fail(403, 'This account has been suspended. Please contact support.');
+        fail(403, 'This account has been deactivated. Please contact support.');
     }
     if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
         q('UPDATE users SET password_hash = ? WHERE user_id = ?', [password_hash($password, PASSWORD_DEFAULT), $row['user_id']]);
     }
+    audit_user((int)$row['user_id'], 'Logged in', 'users');
     $token = jwt_encode(['sub' => (int)$row['user_id'], 'role' => $row['role'], 'iat' => time(), 'exp' => time() + JWT_TTL]);
     return [
         'token'    => $token,
@@ -179,6 +181,7 @@ route('PUT', '/api/profile/(\d+)', function (int $id) {
     $params[] = $id;
     q('UPDATE users SET ' . implode(', ', $sets) . ' WHERE user_id = ?', $params);
     $fresh = q('SELECT * FROM users WHERE user_id = ?', [$id])->fetch();
+    audit_user($id, 'Updated profile', 'users');
     if (array_key_exists('address', $b) || array_key_exists('contactNo', $b)) {
         // Profile edits flow through to the default checkout address too.
         sync_default_address($id, $fresh['full_name'], $fresh['contact_no'], $fresh['address']);
@@ -200,6 +203,7 @@ route('POST', '/api/profile/(\d+)/discount', function (int $id) {
     q('UPDATE users SET discount_type = ?, discount_id_image_url = ?, discount_status = ? WHERE user_id = ?',
         [$type, $f['path'], 'PENDING', $id]);
     $who = q('SELECT full_name FROM users WHERE user_id = ?', [$id])->fetchColumn();
+    audit_user($id, "Submitted a $type discount ID", 'users');
     notify_admins('Discount ID to review', "$who submitted a $type discount ID for review.");
     return map_user(q('SELECT * FROM users WHERE user_id = ?', [$id])->fetch());
 });

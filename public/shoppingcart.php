@@ -63,9 +63,8 @@
         </div>
         <div class="nav-right" style="display: flex; align-items: center; gap: 24px;">
             <button onclick="window.location.href='./index.php'" style="color:white; background:none; border:none; font-size:20px; cursor:pointer;"><i class="fa-solid fa-house"></i></button>
-            <button onclick="window.location.href='./ordermanagement.php'" style="color:white; background:none; border:none; font-size:20px; cursor:pointer;"><i class="fa-regular fa-user"></i></button>
-            <button onclick="window.location.href='./shoppingcart.php'" style="color:white; background:none; border:none; font-size:20px; cursor:pointer;"><i class="fa-solid fa-bag-shopping"></i></button>
-            <button onclick="window.location.href='./contact.php'" aria-label="Contact us" style="color:white; background:none; border:none; font-size:20px; cursor:pointer;"><i class="fa-regular fa-envelope"></i></button>
+            <button data-nav-cart onclick="window.location.href='./shoppingcart.php'" style="color:white; background:none; border:none; font-size:20px; cursor:pointer;"><i class="fa-solid fa-bag-shopping"></i></button>
+            <button data-nav-profile onclick="window.location.href='./ordermanagement.php'" style="color:white; background:none; border:none; font-size:20px; cursor:pointer;"><i class="fa-regular fa-user"></i></button>
         </div>
     </header>
 
@@ -332,6 +331,7 @@
         document.addEventListener('DOMContentLoaded', loadCart);
     </script>
 <script src="./js/back-button.js" data-target=".cart-list" data-fallback="./index.php"></script>
+<script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 </body>
 </html>

@@ -1,16 +1,27 @@
--- Ukay Ukay - MySQL schema (database: g5_ukyuky)
--- Import this first, then database/seed.sql (demo data).
--- Works on MySQL 5.7+/8 and MariaDB 10.3+.
+-- =====================================================================
+-- Ukay Ukay - complete MySQL schema (database: g5_ukyuky)
+-- =====================================================================
+-- Fresh install: import this file first, then database/seed.sql (demo data).
+-- Works on MySQL 5.7+ / 8 and MariaDB 10.3+.
+--
+-- WARNING: this file drops and recreates every table, so importing it
+-- again erases all data. On hosts that do not allow CREATE DATABASE / USE,
+-- remove those two lines below.
+-- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS g5_ukyuky CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE g5_ukyuky;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS contact_messages, audit_logs, notifications, reviews, shipments, order_items, orders,
-    cart_items, addresses, products, users;
+DROP TABLE IF EXISTS voucher_redemptions, vouchers, contact_messages, audit_logs, notifications, reviews, shipments, order_items, orders,
+    cart_items, addresses, products, categories, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- Accounts of customers (role 'buyer') and admins
+-- ---------------------------------------------------------------------
+-- Accounts
+-- ---------------------------------------------------------------------
+
+-- Customers (role 'buyer') and admins
 CREATE TABLE users (
     user_id               INT AUTO_INCREMENT PRIMARY KEY,
     full_name             VARCHAR(150) NOT NULL,
@@ -19,42 +30,12 @@ CREATE TABLE users (
     contact_no            VARCHAR(30)  NULL,
     address               VARCHAR(255) NULL,
     role                  ENUM('buyer','admin') NOT NULL DEFAULT 'buyer',
-    is_active             TINYINT(1) NOT NULL DEFAULT 1,      -- 0 = suspended
+    is_active             TINYINT(1) NOT NULL DEFAULT 1,       -- 0 = suspended
     discount_type         VARCHAR(20) NOT NULL DEFAULT 'NONE', -- NONE / PWD / SENIOR
     discount_id_image_url VARCHAR(255) NULL,
     discount_status       VARCHAR(20) NULL,                    -- PENDING / APPROVED / REJECTED
     created_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_users_role (role)
-) ENGINE=InnoDB;
-
--- Items for sale (the store catalog, managed by admins)
-CREATE TABLE products (
-    product_id     INT AUTO_INCREMENT PRIMARY KEY,
-    item_name      VARCHAR(150) NOT NULL,
-    category       VARCHAR(50)  NOT NULL DEFAULT 'Tops',
-    price          DECIMAL(10,2) NOT NULL,
-    stock_quantity INT NOT NULL DEFAULT 1,
-    size           VARCHAR(20) NULL,
-    item_condition VARCHAR(30) NULL,
-    color          VARCHAR(40) NULL,
-    style          VARCHAR(100) NULL,
-    description    TEXT NULL,
-    image_path     VARCHAR(255) NOT NULL DEFAULT '/images/default-product.png',
-    status         VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE', -- AVAILABLE / DRAFT / ARCHIVED / SOLD / REMOVED
-    date_added     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_p_status_cat (status, category)
-) ENGINE=InnoDB;
-
--- Shopping cart rows
-CREATE TABLE cart_items (
-    cart_id    INT AUTO_INCREMENT PRIMARY KEY,
-    user_id    INT NOT NULL,
-    product_id INT NOT NULL,
-    quantity   INT NOT NULL DEFAULT 1,
-    added_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_c_user    FOREIGN KEY (user_id)    REFERENCES users(user_id)       ON DELETE CASCADE,
-    CONSTRAINT fk_c_product FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
-    UNIQUE KEY uq_cart_user_product (user_id, product_id)
 ) ENGINE=InnoDB;
 
 -- Saved shipping addresses
@@ -69,6 +50,56 @@ CREATE TABLE addresses (
     CONSTRAINT fk_a_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- ---------------------------------------------------------------------
+-- Catalog
+-- ---------------------------------------------------------------------
+
+-- Product categories, managed by admins on the Categories page.
+-- products.category stores the category NAME, so the customer pages keep working unchanged.
+-- Renaming a category also renames it on its products; a category that still has items cannot be deleted.
+CREATE TABLE categories (
+    category_id INT AUTO_INCREMENT PRIMARY KEY,
+    name        VARCHAR(50) NOT NULL,
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_category_name (name)
+) ENGINE=InnoDB;
+
+INSERT INTO categories (name) VALUES ('Tops'), ('Bottoms'), ('Outerwear'), ('Bags'), ('Accessories'), ('Shirts');
+
+-- Items for sale (the store catalog, managed by admins)
+CREATE TABLE products (
+    product_id     INT AUTO_INCREMENT PRIMARY KEY,
+    item_name      VARCHAR(150) NOT NULL,
+    category       VARCHAR(50)  NOT NULL DEFAULT 'Tops',     -- a name from categories
+    price          DECIMAL(10,2) NOT NULL,
+    stock_quantity INT NOT NULL DEFAULT 1,
+    size           VARCHAR(20) NULL,
+    item_condition VARCHAR(30) NULL,
+    color          VARCHAR(40) NULL,
+    style          VARCHAR(100) NULL,
+    description    TEXT NULL,
+    image_path     VARCHAR(255) NOT NULL DEFAULT '/images/default-product.png',
+    status         VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE', -- AVAILABLE / DRAFT / SOLD / DELETED (restorable)
+    date_added     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_p_status_cat (status, category)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Shopping and orders
+-- ---------------------------------------------------------------------
+
+-- Shopping cart rows
+CREATE TABLE cart_items (
+    cart_id    INT AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT NOT NULL,
+    product_id INT NOT NULL,
+    quantity   INT NOT NULL DEFAULT 1,
+    added_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_c_user    FOREIGN KEY (user_id)    REFERENCES users(user_id)       ON DELETE CASCADE,
+    CONSTRAINT fk_c_product FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
+    UNIQUE KEY uq_cart_user_product (user_id, product_id)
+) ENGINE=InnoDB;
+
 -- Orders placed by customers
 CREATE TABLE orders (
     order_id         INT AUTO_INCREMENT PRIMARY KEY,
@@ -77,6 +108,10 @@ CREATE TABLE orders (
     total_amount     DECIMAL(10,2) NOT NULL,
     shipping_address VARCHAR(500) NOT NULL,
     payment_method   VARCHAR(30)  NOT NULL,
+    shipping_option  VARCHAR(20)  NULL,                    -- standard / express (NULL on orders placed before this existed)
+    shipping_fee     DECIMAL(10,2) NULL,                   -- already included in total_amount
+    voucher_code     VARCHAR(30)   NULL,                   -- voucher used on this order (NULL = none)
+    discount_amount  DECIMAL(10,2) NULL,                   -- peso discount from the voucher (already taken off total_amount)
     order_date       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_o_buyer FOREIGN KEY (buyer_id) REFERENCES users(user_id),
     INDEX idx_o_buyer (buyer_id),
@@ -91,10 +126,11 @@ CREATE TABLE order_items (
     quantity          INT NOT NULL,
     price_at_purchase DECIMAL(10,2) NOT NULL,
     CONSTRAINT fk_oi_order   FOREIGN KEY (order_id)   REFERENCES orders(order_id) ON DELETE CASCADE,
-    CONSTRAINT fk_oi_product FOREIGN KEY (product_id) REFERENCES products(product_id)
+    CONSTRAINT fk_oi_product FOREIGN KEY (product_id) REFERENCES products(product_id),
+    CONSTRAINT chk_oi_qty CHECK (quantity > 0)
 ) ENGINE=InnoDB;
 
--- Delivery tracking, one per order
+-- Delivery tracking, exactly one per order
 CREATE TABLE shipments (
     shipment_id             INT AUTO_INCREMENT PRIMARY KEY,
     order_id                INT NOT NULL,
@@ -104,7 +140,9 @@ CREATE TABLE shipments (
     estimated_delivery_date DATE NULL,
     shipped_date            DATETIME NULL,
     delivered_date          DATETIME NULL,
-    CONSTRAINT fk_s_order FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE
+    CONSTRAINT fk_s_order FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE,
+    UNIQUE KEY uq_shipment_order (order_id),
+    UNIQUE KEY uq_shipment_tracking (tracking_number)
 ) ENGINE=InnoDB;
 
 -- Product reviews written by customers who purchased the item
@@ -118,8 +156,14 @@ CREATE TABLE reviews (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_r_product FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
     CONSTRAINT fk_r_user    FOREIGN KEY (user_id)    REFERENCES users(user_id)       ON DELETE CASCADE,
+    CONSTRAINT fk_r_order   FOREIGN KEY (order_id)   REFERENCES orders(order_id)     ON DELETE SET NULL,
+    CONSTRAINT chk_r_rating CHECK (rating BETWEEN 1 AND 5),
     UNIQUE KEY uq_review_user_product (user_id, product_id)
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Messaging and logs
+-- ---------------------------------------------------------------------
 
 -- In-app notifications
 CREATE TABLE notifications (
@@ -130,21 +174,12 @@ CREATE TABLE notifications (
     related_order_id INT NULL,
     is_read          TINYINT(1) NOT NULL DEFAULT 0,
     created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_n_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_n_user  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_n_order FOREIGN KEY (related_order_id) REFERENCES orders(order_id) ON DELETE SET NULL,
     INDEX idx_n_user (user_id, is_read)
 ) ENGINE=InnoDB;
 
--- Record of admin actions
-CREATE TABLE audit_logs (
-    log_id         INT AUTO_INCREMENT PRIMARY KEY,
-    admin_id       INT NOT NULL,
-    action         VARCHAR(120) NOT NULL,
-    table_affected VARCHAR(60)  NOT NULL,
-    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_al_admin FOREIGN KEY (admin_id) REFERENCES users(user_id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
--- Contact form messages (guests and logged-in customers write, admins read and reply)
+-- Contact form messages (guests and customers write, admins read and reply)
 CREATE TABLE contact_messages (
     message_id   INT AUTO_INCREMENT PRIMARY KEY,
     user_id      INT NULL,                                  -- NULL = guest
@@ -164,4 +199,51 @@ CREATE TABLE contact_messages (
     INDEX idx_cm_status (status, created_at),
     INDEX idx_cm_user (user_id),
     INDEX idx_cm_ip (ip_address, created_at)
+) ENGINE=InnoDB;
+
+-- Record of admin AND customer actions (user_id is whoever did it; users.role says which)
+CREATE TABLE audit_logs (
+    log_id         INT AUTO_INCREMENT PRIMARY KEY,
+    user_id        INT NOT NULL,
+    action         VARCHAR(120) NOT NULL,
+    table_affected VARCHAR(60)  NOT NULL,
+    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_al_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    INDEX idx_al_user (user_id),
+    INDEX idx_al_created (created_at)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Vouchers (created by admins on the Vouchers page, typed in by customers at checkout)
+-- ---------------------------------------------------------------------
+CREATE TABLE vouchers (
+    voucher_id      INT AUTO_INCREMENT PRIMARY KEY,
+    code            VARCHAR(30)  NOT NULL UNIQUE,          -- stored in UPPERCASE
+    description     VARCHAR(150) NULL,
+    discount_type   ENUM('PERCENT','FIXED') NOT NULL,      -- PERCENT = % off the items, FIXED = peso amount off the items
+    discount_value  DECIMAL(10,2) NOT NULL,
+    min_spend       DECIMAL(10,2) NOT NULL DEFAULT 0,      -- items subtotal needed to use it
+    max_discount    DECIMAL(10,2) NULL,                    -- cap for PERCENT vouchers (NULL = no cap)
+    usage_limit     INT NULL,                              -- total uses allowed (NULL = unlimited)
+    per_user_limit  INT NOT NULL DEFAULT 1,                -- uses allowed per customer
+    used_count      INT NOT NULL DEFAULT 0,
+    starts_at       DATETIME NULL,
+    expires_at      DATETIME NULL,
+    is_active       TINYINT(1) NOT NULL DEFAULT 1,
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- One row per order that used a voucher (removed again if the order is cancelled)
+CREATE TABLE voucher_redemptions (
+    redemption_id   INT AUTO_INCREMENT PRIMARY KEY,
+    voucher_id      INT NOT NULL,
+    user_id         INT NOT NULL,
+    order_id        INT NOT NULL,
+    discount_amount DECIMAL(10,2) NOT NULL,
+    redeemed_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_vr_voucher FOREIGN KEY (voucher_id) REFERENCES vouchers(voucher_id),
+    CONSTRAINT fk_vr_user    FOREIGN KEY (user_id)    REFERENCES users(user_id),
+    CONSTRAINT fk_vr_order   FOREIGN KEY (order_id)   REFERENCES orders(order_id),
+    INDEX idx_vr_voucher_user (voucher_id, user_id),
+    INDEX idx_vr_order (order_id)
 ) ENGINE=InnoDB;

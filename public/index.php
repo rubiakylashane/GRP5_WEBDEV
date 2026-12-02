@@ -30,9 +30,8 @@
         </div>
         <div class="nav-right">
             <button class="icon-btn home-trigger" aria-label="Home" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
-            <a href="./ordermanagement.php" class="icon-btn profile-trigger" aria-label="Order Management"><i class="fa-regular fa-user"></i></a>
-            <button class="icon-btn cart-trigger"><i class="fa-solid fa-bag-shopping"></i></button>
-            <a href="./contact.php" class="icon-btn contact-trigger" aria-label="Contact us"><i class="fa-regular fa-envelope"></i></a>
+            <button data-nav-cart class="icon-btn cart-trigger"><i class="fa-solid fa-bag-shopping"></i></button>
+            <a data-nav-profile href="./ordermanagement.php" class="icon-btn profile-trigger" aria-label="Order Management"><i class="fa-regular fa-user"></i></a>
         </div>
     </header>
 
@@ -313,6 +312,7 @@
     });
 </script>
 </script>
+<script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 </body>
 </html>

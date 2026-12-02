@@ -28,9 +28,21 @@
         '.gbb.gbb-float{position:fixed;left:16px;margin:0;z-index:9998}';
 
     function goBack() {
-        var sameSiteRef = document.referrer && document.referrer.indexOf(location.origin) === 0;
-        if (window.history.length > 1 && sameSiteRef) window.history.back();
-        else window.location.href = fallback;
+        var sameSiteRef = false;
+        try {
+            if (document.referrer) {
+                var ref = new URL(document.referrer);
+                sameSiteRef = ref.origin === location.origin && ref.href !== location.href;
+            }
+        } catch (e) {
+            sameSiteRef = false;
+        }
+
+        if (window.history.length > 1 && sameSiteRef) {
+            window.history.back();
+        } else {
+            window.location.href = fallback;
+        }
     }
 
     function build() {
@@ -42,7 +54,7 @@
 
         var btn = document.createElement('button');
         btn.id = 'globalBackBtn';
-        btn.type = 'button';            // never submits the form it sits in
+        btn.type = 'button';
         btn.className = 'gbb';
         btn.setAttribute('aria-label', 'Go back');
         btn.innerHTML = ICON;
@@ -59,12 +71,17 @@
             var top = 16;
             if (bar) {
                 var cs = getComputedStyle(bar);
-                if (cs.position === 'fixed' || cs.position === 'sticky') top = Math.round(bar.getBoundingClientRect().height) + 12;
+                if (cs.position === 'fixed' || cs.position === 'sticky') {
+                    top = Math.round(bar.getBoundingClientRect().height) + 12;
+                }
             }
             btn.style.top = top + 'px';
         }
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
-    else build();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', build);
+    } else {
+        build();
+    }
 })();

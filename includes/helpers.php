@@ -189,9 +189,20 @@ function require_self(int $id, bool $adminOk = false): array
 }
 
 // ---------- Audit / notifications ----------
-function audit(int $adminId, string $action, string $table): void
+function audit(int $userId, string $action, string $table): void
 {
-    q('INSERT INTO audit_logs (admin_id, action, table_affected) VALUES (?, ?, ?)', [$adminId, $action, $table]);
+    q('INSERT INTO audit_logs (user_id, action, table_affected, created_at) VALUES (?, ?, ?, ?)',
+        [$userId, mb_substr($action, 0, 120), $table, date('Y-m-d H:i:s')]);
+}
+
+// Customer-side activity (login, orders, messages...). Never lets a logging problem break the real action.
+function audit_user(int $userId, string $action, string $table): void
+{
+    try {
+        audit($userId, mb_substr($action, 0, 120), $table);
+    } catch (Throwable $e) {
+        // ignore
+    }
 }
 
 function notify(int $userId, string $title, string $message, ?int $orderId = null): void
@@ -290,7 +301,8 @@ function save_upload(array $file, array $allowedMimes, int $maxBytes, string $su
 // ---------- Mappers (snake_case DB -> camelCase JSON na inaasahan ng frontend) ----------
 function iso(?string $d): ?string
 {
-    return $d ? str_replace(' ', 'T', $d) : null;
+    // All stored times are Manila time, so say so: the browser then shows the same moment anywhere.
+    return $d ? str_replace(' ', 'T', $d) . '+08:00' : null;
 }
 
 function map_user(array $r, bool $full = true): array
@@ -358,6 +370,10 @@ function map_order(array $r): array
         'totalAmount'     => (float)$r['total_amount'],
         'shippingAddress' => $r['shipping_address'],
         'paymentMethod'   => $r['payment_method'],
+        'shippingOption'  => $r['shipping_option'] ?? null,
+        'shippingFee'     => isset($r['shipping_fee']) ? (float)$r['shipping_fee'] : null,
+        'voucherCode'     => $r['voucher_code'] ?? null,
+        'discountAmount'  => isset($r['discount_amount']) ? (float)$r['discount_amount'] : null,
         'orderDate'       => iso($r['order_date']),
     ];
 }

@@ -1,4 +1,4 @@
-<?php require_once __DIR__.'/../includes/config.php'; ?>
+<?php require_once __DIR__.'/../includes/config.php'; require_once __DIR__.'/../includes/admin_layout.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,12 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Add Product - Ukay Ukay</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="./css/addproduct.css">
     <link rel="stylesheet" href="./css/globals.css">
     <style>
         /* Base Styles */
-        body { font-family: 'Inter', sans-serif; margin: 0; padding-top: 110px; background-color: #faf9ee; color: #333; }
+        body { font-family: 'Inter', sans-serif; margin: 0; background-color: #faf9ee; color: #333; }
         * { box-sizing: border-box; }
         
         .layout-container { max-width: 1200px; margin: 0 auto; display: flex; gap: 40px; padding: 20px; align-items: start; }
@@ -61,24 +60,12 @@
 .btn-submit { background: #fbce60; border: none; padding: 12px 40px; font-weight: 700; font-size: 14px; border-radius: 4px; cursor: pointer; }
         .btn-submit:hover { background: #f7b92c; }
     </style>
-    <link rel="stylesheet" href="./css/ui-consistency.css">
-    <script defer src="./js/password-visibility.js"></script>
+    <?php admin_head(); ?>
 </head>
-<body>
+<body class="admin-shell allow-back">
 
-    <header class="navbar" style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; height: 90px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; box-sizing: border-box; z-index: 9999;">
-        <div class="nav-left" style="display: flex; align-items: center; gap: 30px;">
-            <button style="background:none; border:none; color:white; font-size:20px; cursor:pointer;"><i class="fa-solid fa-magnifying-glass"></i></button>
-            <img src="./images/logo.png" style="height: 36px; width: auto;" alt="Ukay Ukay">
-        </div>
-        <div class="nav-right" style="display: flex; align-items: center; gap: 24px;">
-            <a href="admin.php" style="color:#000; background:#fff; text-decoration:none; padding:6px 18px; font-size:11px; font-weight:800; border-radius:20px;">ADMIN PORTAL</a>
-            <a href="index.php" style="color:white; text-decoration:none; font-size:20px; cursor:pointer;"><i class="fa-solid fa-house"></i></a>
-            <span style="color: #ffffff; font-size: 14px;">Add Product</span>
-        </div>
-    </header>
-
-    <main class="layout-container">
+    <?php admin_open('products'); ?>
+<div class="layout-container">
         <aside class="upload-section">
             <input type="file" id="productPhotoInput" accept="image/*" style="display: none;">
             <div class="upload-box">
@@ -110,13 +97,8 @@
             </div>
             <div class="form-group" style="margin-bottom: 40px;">
                 <label>Category</label>
-                <div class="pill-group">
-                    <label class="pill-label"><input type="radio" name="category" value="Tops" checked><span class="pill-text">Tops</span></label>
-                    <label class="pill-label"><input type="radio" name="category" value="Bottoms"><span class="pill-text">Bottoms</span></label>
-                    <label class="pill-label"><input type="radio" name="category" value="Outerwear"><span class="pill-text">Outerwear</span></label>
-                    <label class="pill-label"><input type="radio" name="category" value="Bags"><span class="pill-text">Bags</span></label>
-                    <label class="pill-label"><input type="radio" name="category" value="Accessories"><span class="pill-text">Accessories</span></label>
-                </div>
+                <div class="pill-group" id="categoryPills"><span style="color:#888;font-size:13px;">Loading categories...</span></div>
+                <div style="margin-top:8px;font-size:12px;color:#888;">Need another one? <a href="admincategories.php" style="color:inherit;">Manage categories</a></div>
             </div>
 
             <div class="form-group" style="margin-bottom: 40px;">
@@ -176,21 +158,21 @@
                     <label>Status</label>
                     <select id="productStatusSelect">
                         <option value="AVAILABLE">Active / Published</option>
-                        <option value="DRAFT">Draft</option>
+                        <option value="DRAFT">Draft (hidden from shop)</option>
                     </select>
                 </div>
                 <button type="button" class="btn-submit" id="addProductButton">ADD ITEM</button>
             </div>
 
         </section>
-    </main>
+    </div>
+    <?php admin_close(); ?>
 
-    <script src="./js/jquery-3.6.0.min.js"></script>
-    <script src="./js/app.js"></script>
     <script>
+        function logout() { if (window.ukayLogout) { window.ukayLogout(); return; } sessionStorage.clear(); window.location.replace('./index.php?modal=login'); }
         const uploadBox = document.querySelector('.upload-box');
         const productPhotoInput = document.getElementById('productPhotoInput');
-        const categoryRadios = document.querySelectorAll('input[name="category"]');
+        let categoryRadios = [];
         const sizeRadios = document.querySelectorAll('input[name="size"]');
         const conditionRadios = document.querySelectorAll('input[name="condition"]');
         const colorSwatches = document.querySelectorAll('.color-swatch');
@@ -280,6 +262,34 @@
             }
         });
 
+        // Categories come from the Categories page (database), not a fixed list.
+        async function loadCategories() {
+            const box = document.getElementById('categoryPills');
+            try {
+                const res = await fetch('/api/admin/categories', { headers: buildRequestHeaders() });
+                if (!res.ok) throw new Error('Could not load categories.');
+                const list = await res.json();
+                box.innerHTML = '';
+                if (!Array.isArray(list) || !list.length) {
+                    box.innerHTML = '<span style="color:#888;font-size:13px;">No categories yet.</span>';
+                    return;
+                }
+                list.forEach((c, i) => {
+                    const label = document.createElement('label');
+                    label.className = 'pill-label';
+                    const input = document.createElement('input');
+                    input.type = 'radio'; input.name = 'category'; input.value = c.name; input.checked = (i === 0);
+                    const text = document.createElement('span');
+                    text.className = 'pill-text'; text.textContent = c.name;
+                    label.append(input, text);
+                    box.appendChild(label);
+                });
+                categoryRadios = document.querySelectorAll('input[name="category"]');
+            } catch (error) {
+                box.innerHTML = '<span style="color:#c62828;font-size:13px;">Could not load categories. Please refresh the page.</span>';
+            }
+        }
+
         function getCheckedValue(nodes, fallback) {
             const checked = Array.from(nodes).find(node => node.checked);
             return checked ? checked.value : fallback;
@@ -299,7 +309,7 @@
         async function submitProduct() {
             const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
             if (!sessionStorage.getItem('authToken') || role !== 'admin') {
-                alert('Admin access required.');
+                if (window.ukayToast) ukayToast('Admin access required.', {type:'error'});
                 window.location.href = 'login.php';
                 return;
             }
@@ -315,17 +325,21 @@
             const tagsSuffix = productTags.length ? `\nTags: ${productTags.join(', ')}` : '';
 
             if (!name || !priceValue) {
-                alert('Product name and price are required.');
+                ukayToast('Product name and price are required.', {type:'error'});
                 return;
             }
 
             const price = parseFloat(priceValue.replace(/,/g, ''));
             if (Number.isNaN(price) || price < 0) {
-                alert('Please enter a valid price.');
+                ukayToast('Please enter a valid price.', {type:'error'});
                 return;
             }
 
-            const category = getCheckedValue(categoryRadios, 'Tops');
+            const category = getCheckedValue(categoryRadios, '');
+            if (!category) {
+                ukayToast('Please choose a category. Add one on the Categories page if the list is empty.', {type:'error'});
+                return;
+            }
             const size = getCheckedValue(sizeRadios, 'M');
             const itemCondition = getCheckedValue(conditionRadios, 'Like New');
 
@@ -374,11 +388,11 @@
                     throw new Error(text || 'Product save failed');
                 }
 
-                alert('Product saved successfully.');
+                ukayToast('Product saved successfully.');
                 window.location.href = 'adminproducts.php';
             } catch (error) {
                 console.error('Add product failed', error);
-                alert(`Unable to save product: ${error.message}`);
+                ukayToast(`Unable to save product: ${error.message}`, {type:'error'});
             } finally {
                 addProductButton.disabled = false;
                 addProductButton.textContent = 'ADD ITEM';
@@ -386,9 +400,12 @@
         }
 
         addProductButton.addEventListener('click', submitProduct);
+
+        loadCategories();
     </script>
 
-<script src="./js/back-button.js" data-target=".form-section" data-fallback="./adminproducts.php"></script>
-<script src="./js/notifications.js"></script>
+<?php admin_scripts(); ?>
+<script src="./js/back-button.js" data-target=".layout-container" data-fallback="./adminproducts.php"></script>
+<style>.layout-container > #globalBackBtn { margin: 4px -20px 0 0; }</style>
 </body>
 </html>
