@@ -28,6 +28,60 @@
         .filter-row { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
         .filter-chip { flex: 0 0 auto; padding: 11px 18px; }
       }
+
+      /* Force aligned product grid */
+#dynamicMasonryContainer {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    gap: 24px !important;
+    width: 100% !important;
+    max-width: 1240px !important;
+    margin: 0 auto !important;
+    padding: 30px 24px 50px !important;
+    box-sizing: border-box;
+    align-items: start !important;
+    column-count: auto !important;
+}
+
+#dynamicMasonryContainer > .discovery-product-card {
+    grid-column: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    aspect-ratio: 4 / 5;
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    cursor: pointer;
+    background: #f3f3f3;
+}
+
+.discovery-product-image {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+    display: block;
+}
+
+@media (max-width: 1024px) {
+    #dynamicMasonryContainer {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 18px !important;
+    }
+}
+
+@media (max-width: 640px) {
+    #dynamicMasonryContainer {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+        padding: 20px 14px !important;
+    }
+}
+      #dynamicMasonryContainer > div:not(.discovery-product-card) { grid-column: 1 / -1; box-sizing: border-box; }
+      #dynamicMasonryContainer .item-hover-overlay { z-index: 1; }
+      @media (hover: none) { #dynamicMasonryContainer .item-hover-overlay { opacity: 1 !important; } }
+      @media (max-width: 640px) { .hero-search-section .search { min-width: 0; } }
     </style>
 </head>
   <body>
@@ -38,8 +92,9 @@
         </div>
         <div class="nav-right">
             <button class="icon-btn home-trigger" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
-            <button data-nav-cart class="icon-btn cart-trigger" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
-            <button data-nav-profile class="icon-btn profile-trigger" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
+            <button class="icon-btn profile-trigger" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
+            <button class="icon-btn cart-trigger" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
+            <a href="./contact.php" class="icon-btn contact-trigger" aria-label="Contact us"><i class="fa-regular fa-envelope"></i></a>
         </div>
     </header>      
       
@@ -149,8 +204,8 @@
             chipsContainer.appendChild(chip);
         });
 
-        // New arrivals = added in the last 30 days. If nothing is that recent, show the 12 newest pieces.
-        const NEW_DAYS = 30, NEW_FALLBACK = 12;
+        // New arrivals = products added within the last 7 days.
+        const NEW_DAYS = 7;
         function addedTime(p) { const t = p && p.dateAdded ? new Date(p.dateAdded).getTime() : 0; return isNaN(t) ? 0 : t; }
         function newestFirst(list) {
             return list.slice().sort(function(a, b) {
@@ -181,25 +236,18 @@
             }
             container.innerHTML = '';
             
-            // Partition products across a dynamic 4-column viewport layout
-            const columns = [[], [], [], []];
-            products.forEach((p, i) => columns[i % 4].push(p));
-            
-            columns.forEach(function(col) {
-                if (col.length === 0) return;
-                const colDiv = document.createElement('div');
-                colDiv.style.cssText = 'display:flex;flex-direction:column;flex:0 1 260px;max-width:260px;gap:16px;';
-                
-                col.forEach(function(p) {
+            // Render products in an aligned responsive grid
+            products.forEach(function(p) {
                     const pid = p.productId || p.id;
                     const img = normalizeImg(p.imagePath || p.imageUrl);
                     const name = p.itemName || 'Item';
                     const price = parseFloat(p.price || 0).toFixed(2);
                     const itemDiv = document.createElement('div');
-                    itemDiv.style.cssText = 'position:relative;overflow:hidden;cursor:pointer;margin-bottom:16px;';
+                    itemDiv.className = 'discovery-product-card';
                     itemDiv.innerHTML = `
                         ${recentIds.has(pid) ? '<span class="new-badge">NEW</span>' : ''}
-                        <img src="${img}" alt="${name}" style="width:100%;height:auto;display:block;" onerror="this.src='./images/item1.jpg'">
+                        <img src="${img}" alt="${name}" class="discovery-product-image" onerror="this.onerror=null;this.src='./images/item1.jpg'">
+                        
                         <div class="item-hover-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.15);opacity:0;transition:opacity 0.3s;display:flex;flex-direction:column;justify-content:space-between;padding:12px;box-sizing:border-box;">
                             <div style="display:flex;justify-content:space-between;align-items:center;">
                                 <div style="background:#1a1a1a;color:#fff;font-size:10px;font-weight:700;padding:6px 10px;text-transform:uppercase;">${name}</div>
@@ -247,9 +295,7 @@
                         .catch(err => ukayToast('Cart addition failed: ' + (err.message || 'Please try again.'), { type: 'error' }));
                     });
                     
-                    colDiv.appendChild(itemDiv);
-                });
-                container.appendChild(colDiv);
+                    container.appendChild(itemDiv);
             });
         }
 
@@ -331,13 +377,8 @@
                 allProducts = newestFirst(products || []);
                 const recent = computeNew(allProducts);
                 if (isNewView) {
-                    if (recent.length) {
-                        allProducts = recent;
-                    } else {
-                        allProducts = allProducts.slice(0, NEW_FALLBACK);   // nothing recent: show our latest pieces
-                        recentIds = new Set(allProducts.map(function(p) { return p.productId || p.id; }));
+                    allProducts = recent;
                     }
-                }
                 if (searchParam) {
                     runSearch();
                 } else {
@@ -354,7 +395,6 @@
             });
     </script>
   <script src="./js/back-button.js" data-target=".hero-search-section" data-fallback="./index.php"></script>
-<script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 </body>
 </html>

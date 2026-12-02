@@ -84,6 +84,19 @@
 
         .loader { text-align:center; padding:30px; color:#666; }
         .empty-cart { text-align:center; padding:40px; }
+
+        /* Order success dialog */
+        #orderSuccessDialog { position:fixed; inset:0; margin:auto; width:min(420px, calc(100% - 32px)); max-height:calc(100% - 32px); overflow:auto; border:0; border-radius:12px; padding:32px 24px; background:#faf9ee; color:#171717; text-align:center; box-shadow:0 16px 60px rgba(0,0,0,.25); }
+        #orderSuccessDialog::backdrop { background:rgba(0,0,0,.6); }
+        .order-success-icon { display:grid; place-items:center; width:68px; height:68px; margin:0 auto 20px; border-radius:50%; background:#fbce60; font-size:30px; }
+        #orderSuccessDialog h2 { font-size:22px; line-height:1.3; margin-bottom:12px; }
+        #orderSuccessDialog p { font-size:14px; line-height:1.6; color:#555; }
+        .order-success-number { background:#efede2; padding:14px; margin:20px 0; border-radius:6px; overflow-wrap:anywhere; }
+        .order-success-number span { display:block; font-size:11px; letter-spacing:1px; margin-bottom:6px; }
+        .order-success-number strong { font-size:20px; }
+        #orderSuccessDialog .order-success-link { display:block; padding:14px 10px; margin-top:10px; border:1px solid #171717; border-radius:4px; font-size:13px; font-weight:700; text-decoration:none; color:#171717; }
+        #orderSuccessDialog .order-success-primary { background:#171717; color:white; }
+        #orderSuccessDialog .order-success-link:focus-visible { outline:3px solid #b58100; outline-offset:3px; }
     </style>
     <link rel="stylesheet" href="./css/ui-consistency.css">
     <script defer src="./js/password-visibility.js"></script>
@@ -217,6 +230,15 @@
         </div>
 
     </div>
+
+    <dialog id="orderSuccessDialog" aria-labelledby="orderSuccessTitle" aria-describedby="orderSuccessDescription">
+        <div class="order-success-icon" aria-hidden="true"><i class="fa-solid fa-check"></i></div>
+        <h2 id="orderSuccessTitle">ORDER PLACED SUCCESSFULLY!</h2>
+        <p id="orderSuccessDescription">Thank you for shopping with Ukay Ukay! Your order has been successfully placed.</p>
+        <div class="order-success-number"><span>ORDER NUMBER</span><strong id="orderSuccessNumber"></strong></div>
+        <a class="order-success-link order-success-primary" href="./ordermanagement.php" autofocus>VIEW MY ORDERS</a>
+        <a class="order-success-link" href="./index.php">CONTINUE SHOPPING</a>
+    </dialog>
 
     <script src="./js/jquery-3.6.0.min.js"></script>
     <script src="./js/notify.js"></script>
@@ -527,8 +549,19 @@
             })
             .then(order => {
                 sessionStorage.removeItem('checkoutCartIds');
-                alert('Order placed successfully! Order #' + (order.orderId || order.id || ''));
-                window.location.href = './ordermanagement.php';
+                btn.textContent = 'ORDER PLACED';
+                const orderNumber = order.orderId || order.id;
+                document.getElementById('orderSuccessNumber').textContent = orderNumber ? '#' + orderNumber : 'See My Orders';
+                const dialog = document.getElementById('orderSuccessDialog');
+                dialog.addEventListener('cancel', function (event) {
+                    event.preventDefault();
+                    window.location.href = './ordermanagement.php';
+                }, { once: true });
+                if (typeof dialog.showModal === 'function') {
+                    dialog.showModal();
+                } else {
+                    window.location.href = './ordermanagement.php';
+                }
             })
             .catch(err => {
                 btn.disabled = false;

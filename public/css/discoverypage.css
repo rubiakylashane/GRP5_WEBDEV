@@ -658,12 +658,14 @@
 .masonry-grid {
   align-self: stretch;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   flex-wrap: wrap;
-  align-content: center;
-  padding: 72px 22px 17px;
-  gap: 15.1px;
+  align-content: flex-start;
+  padding: 24px 22px;
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
   z-index: 8;
 }
 .image-21,
@@ -1225,5 +1227,92 @@
   }
   .ukay-2026 {
     max-width: 100%;
+  }
+}
+
+/* ========================================
+   DISCOVER - ALIGNED PRODUCT GRID
+======================================== */
+
+#dynamicMasonryContainer {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 30px 24px 50px;
+  box-sizing: border-box;
+}
+
+/* Product card */
+
+.discovery-product-card {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  cursor: pointer;
+  margin: 0;
+  background-color: #f3f3f3;
+}
+
+/* Uniform product images */
+
+.discovery-product-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Product hover overlay */
+
+.discovery-product-card .item-hover-overlay {
+  z-index: 1;
+}
+
+/* Loading and empty results */
+
+#dynamicMasonryContainer > div:not(.discovery-product-card) {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+}
+
+/* Tablet */
+
+@media screen and (max-width: 1024px) {
+  #dynamicMasonryContainer {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    padding: 24px 20px 40px;
+  }
+}
+
+/* Mobile */
+
+@media screen and (max-width: 640px) {
+  #dynamicMasonryContainer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 20px 14px 30px;
+  }
+
+  .discovery-product-card .new-badge {
+    top: 6px;
+    left: 6px;
+    font-size: 9px;
+    padding: 4px 7px;
+  }
+}
+
+/* Touchscreen product controls */
+
+@media (hover: none) {
+  .discovery-product-card .item-hover-overlay {
+    opacity: 1 !important;
   }
 }

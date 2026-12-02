@@ -135,6 +135,9 @@
                     <label class="pill-label"><input type="radio" name="size" value="M"><span class="pill-text">M</span></label>
                     <label class="pill-label"><input type="radio" name="size" value="L"><span class="pill-text">L</span></label>
                     <label class="pill-label"><input type="radio" name="size" value="XL"><span class="pill-text">XL</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="One Size"><span class="pill-text">One Size</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="Adjustable"><span class="pill-text">Adjustable</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="N/A"><span class="pill-text">N/A</span></label>
                 </div>
             </div>
 

@@ -132,9 +132,13 @@
                 <div class="pill-group">
                     <label class="pill-label"><input type="radio" name="size" value="XS"><span class="pill-text">XS</span></label>
                     <label class="pill-label"><input type="radio" name="size" value="S"><span class="pill-text">S</span></label>
-                    <label class="pill-label"><input type="radio" name="size" value="M" checked><span class="pill-text">M</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="M"><span class="pill-text">M</span></label>
                     <label class="pill-label"><input type="radio" name="size" value="L"><span class="pill-text">L</span></label>
                     <label class="pill-label"><input type="radio" name="size" value="XL"><span class="pill-text">XL</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="XXL"><span class="pill-text">XXL</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="One Size"><span class="pill-text">One Size</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="Adjustable"><span class="pill-text">Adjustable</span></label>
+                    <label class="pill-label"><input type="radio" name="size" value="N/A"><span class="pill-text">N/A</span></label>
                 </div>
             </div>
 
