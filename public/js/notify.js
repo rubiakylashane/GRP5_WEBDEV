@@ -197,4 +197,65 @@
             });
         });
     };
+
+    // ---- Deactivated-account notice (shown inside the app) ----
+    // If an admin deactivates an account while the person is logged in, the API answers 403 "...deactivated...".
+    // Any page that includes this file then shows a notice and signs them out, instead of failing silently.
+    var DEACTIVATED_RE = /account has been deactivated/i;
+    var deactivatedShown = false;
+
+    window.ukayAccountDeactivated = function () {
+        if (deactivatedShown) return;
+        deactivatedShown = true;
+        var overlay = document.createElement('div');
+        overlay.className = 'ukay-overlay';
+        var dlg = document.createElement('div');
+        dlg.className = 'ukay-dialog';
+        dlg.setAttribute('role', 'alertdialog');
+        dlg.setAttribute('aria-modal', 'true');
+        var h = document.createElement('h3');
+        h.textContent = 'Account deactivated';
+        var p = document.createElement('p');
+        p.textContent = 'This account has been deactivated, so you can no longer use it. Please contact support if you think this is a mistake.';
+        var actions = document.createElement('div');
+        actions.className = 'ukay-actions';
+        var ok = document.createElement('button');
+        ok.type = 'button';
+        ok.className = 'ukay-ok';
+        ok.textContent = 'OK';
+        actions.appendChild(ok);
+        dlg.appendChild(h); dlg.appendChild(p); dlg.appendChild(actions);
+        overlay.appendChild(dlg);
+        (document.body || document.documentElement).appendChild(overlay);
+        requestAnimationFrame(function () { overlay.classList.add('show'); });
+        ok.focus();
+        function leave() {
+            try { sessionStorage.removeItem('pendingRedirect'); sessionStorage.clear(); } catch (e) {}
+            window.location.replace('./index.php?modal=login');
+        }
+        ok.addEventListener('click', leave);
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); leave(); }
+        }, true);
+    };
+
+    if (window.fetch && !window.__ukayFetchWrapped) {
+        window.__ukayFetchWrapped = true;
+        var nativeFetch = window.fetch.bind(window);
+        window.fetch = function () {
+            var args = arguments;
+            return nativeFetch.apply(null, args).then(function (res) {
+                try {
+                    var hasToken = !!sessionStorage.getItem('authToken');
+                    var url = String(args[0] && args[0].url ? args[0].url : args[0]);
+                    if (hasToken && res.status === 403 && url.indexOf('/api/auth/login') === -1) {
+                        res.clone().text().then(function (t) {
+                            if (DEACTIVATED_RE.test(t)) window.ukayAccountDeactivated();
+                        }).catch(function () {});
+                    }
+                } catch (e) {}
+                return res;
+            });
+        };
+    }
 })();

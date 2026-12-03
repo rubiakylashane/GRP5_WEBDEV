@@ -156,6 +156,7 @@
     })();
     </script>
     <script src="./js/back-button.js" data-target=".faq-main" data-fallback="./index.php"></script>
+    <script src="./js/notify.js"></script>
     <script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 </body>

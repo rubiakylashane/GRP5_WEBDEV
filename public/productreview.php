@@ -74,14 +74,13 @@
         .char-count { text-align: right; font-size: 12px; color: #888; margin-top: 4px; }
         .star-picker.readonly button { cursor: default; pointer-events: none; }
         .form-group textarea:disabled { background: #f6f6f6; color: #555; }
-        /* No spare margin on narrow screens: the button moves inside the left end of the product box */
+        /* No spare margin on narrow screens: the button sits on top, above the product box */
         @media (max-width: 760px) {
-            .product-row .gbb { left: 12px; }
-            .product-preview { padding-left: 56px; }
+            .product-row .gbb { position: static; left: auto; top: auto; bottom: auto; margin: 0 0 12px 0; height: auto; }
         }
         @media (max-width: 520px) {
             .review-wrapper { margin-top: 24px; padding: 0 16px 60px; }
-            .product-preview { padding: 16px 20px 16px 56px; }
+            .product-preview { padding: 16px 20px; }
             .review-card { padding: 24px 20px; }
             .product-preview img { width: 64px; height: 64px; }
             .star-picker { gap: 4px; justify-content: space-between; max-width: 260px; }
@@ -149,6 +148,7 @@
 </div>
 
 <script src="./js/jquery-3.6.0.min.js"></script>
+<script src="./js/notify.js"></script>
 <script src="./js/app.js"></script>
 <script>
     const params = new URLSearchParams(window.location.search);

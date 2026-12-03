@@ -151,7 +151,7 @@ function bearer_token(): ?string
 // Kinukuha ang user mula sa token AT sa database, kaya agad tumatalab ang suspend / role change.
 function current_user(bool $required = true): ?array
 {
-    static $loaded = false, $user = null;
+    static $loaded = false, $user = null, $deactivated = false;
     if (!$loaded) {
         $loaded = true;
         $token = bearer_token();
@@ -160,8 +160,14 @@ function current_user(bool $required = true): ?array
             $row = q('SELECT * FROM users WHERE user_id = ?', [(int)$payload['sub']])->fetch();
             if ($row && (int)$row['is_active'] === 1) {
                 $user = $row;
+            } elseif ($row) {
+                $deactivated = true;
             }
         }
+    }
+    // A logged-in person whose account was deactivated gets a clear message (shown inside the app), not a vague 401.
+    if ($required && $user === null && $deactivated) {
+        fail(403, 'This account has been deactivated. Please contact support.');
     }
     if ($required && $user === null) {
         fail(401, 'Authentication required.');
