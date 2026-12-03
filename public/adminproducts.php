@@ -16,7 +16,7 @@
         body { margin: 0; font-family: Segoe UI, sans-serif; color: var(--ink); }
 
         /* ---- Summary cards ---- */
-        .summary { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0 0 18px; }
+        .summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0 0 18px; }
         .stat-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 18px rgba(58, 46, 25, .06); min-width: 0; }
         .stat-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; background: var(--gold-soft); color: var(--charcoal); }
         .stat-icon.available { background: var(--gold); }
@@ -25,7 +25,9 @@
         .stat-icon.deleted { background: var(--danger-soft); color: var(--danger); }
         .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
         .stat-value { font-size: 26px; font-weight: 800; line-height: 1.1; margin-top: 2px; }
-        @media (max-width: 1200px) { .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        /* 5 cards: tablet = 3 on top + 2 below (each row fills the width); phone = 2 + 2 + 1 */
+        @media (max-width: 1200px) { .summary { grid-template-columns: repeat(6, minmax(0, 1fr)); } .summary > .stat-card { grid-column: span 2; } .summary > .stat-card:nth-child(n+4) { grid-column: span 3; } }
+        @media (max-width: 700px) { .summary > .stat-card, .summary > .stat-card:nth-child(n+4) { grid-column: span 1; } .summary > .stat-card:last-child { grid-column: 1 / -1; } }
         @media (max-width: 700px) { .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat-card { padding: 14px; gap: 10px; } .stat-icon { width: 38px; height: 38px; font-size: 16px; } .stat-value { font-size: 22px; } }
 
         /* ---- Panel + toolbar ---- */
@@ -147,7 +149,6 @@
             <div class="stat-card"><div class="stat-icon "><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></div><div><div class="stat-label">Total items</div><div class="stat-value" id="sumTotal">-</div></div></div>
             <div class="stat-card"><div class="stat-icon available"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div><div><div class="stat-label">Available</div><div class="stat-value" id="sumAvailable">-</div></div></div>
             <div class="stat-card"><div class="stat-icon sold"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div><div><div class="stat-label">Sold</div><div class="stat-value" id="sumSold">-</div></div></div>
-            <div class="stat-card"><div class="stat-icon draft"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg></div><div><div class="stat-label">Draft</div><div class="stat-value" id="sumDraft">-</div></div></div>
             <div class="stat-card"><div class="stat-icon deleted"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></div><div><div class="stat-label">Deleted</div><div class="stat-value" id="sumDeleted">-</div></div></div>
             <a class="stat-card stat-link" href="adminproducts.php?filter=new" title="Show new arrivals"><div class="stat-icon new"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg></div><div><div class="stat-label">New this week</div><div class="stat-value" id="sumNew">-</div></div></a>
         </div>
@@ -234,7 +235,6 @@
             document.getElementById('sumTotal').textContent = n(p => !isDeleted(p));   // deleted items are not part of the catalog
             document.getElementById('sumAvailable').textContent = n(p => p.status === 'AVAILABLE');
             document.getElementById('sumSold').textContent = n(p => p.status === 'SOLD');
-            document.getElementById('sumDraft').textContent = n(p => p.status === 'DRAFT');
             document.getElementById('sumDeleted').textContent = n(isDeleted);
             document.getElementById('sumNew').textContent = n(p => p.isNew === true);
         }
