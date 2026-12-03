@@ -16,8 +16,6 @@
         body { margin: 0; font-family: Segoe UI, sans-serif; color: var(--ink); }
 
         /* ---- Summary cards ---- */
-        .auto-note { margin: 0 0 18px; padding: 12px 16px; background: var(--gold-soft); border: 1px solid var(--gold-hover); border-radius: 12px; font-size: 13px; line-height: 1.5; color: var(--ink); }
-        .auto-note a { color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--gold-hover); text-underline-offset: 3px; }
         .summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0 0 18px; }
         .stat-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 18px rgba(58, 46, 25, .06); min-width: 0; }
         .stat-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; background: var(--gold-soft); color: var(--charcoal); }
@@ -118,7 +116,6 @@
             <div class="stat-card"><div class="stat-icon sold"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div><div><div class="stat-label">Sold</div><div class="stat-value" id="sumSold">-</div></div></div>
             <div class="stat-card"><div class="stat-icon draft"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg></div><div><div class="stat-label">Draft</div><div class="stat-value" id="sumDraft">-</div></div></div>
         </div>
-        <div class="auto-note"><strong>New Arrivals is not a category.</strong> Items added in the last <?= (int)(defined('NEW_ARRIVAL_DAYS') ? NEW_ARRIVAL_DAYS : 7) ?> days are shown there automatically and drop off by themselves, so there is nothing to tick. <a href="adminproducts.php?filter=new"><span id="newCount">0</span> new right now</a></div>
         <section class="panel">
             <div class="panel-head">
                 <strong id="count">Loading...</strong>
@@ -229,17 +226,7 @@
             if (editingId !== null) { const i = document.getElementById('renameInput'); if (i) { i.focus(); i.select(); } }
         }
 
-        // How many items are New Arrivals right now (same server rule the shop uses).
-        async function loadNewCount() {
-            try {
-                const res = await fetch('/api/products?filter=new');
-                const list = res.ok ? await res.json() : [];
-                document.getElementById('newCount').textContent = Array.isArray(list) ? list.length : 0;
-            } catch (_) { /* the note still reads fine without the number */ }
-        }
-
         async function load() {
-            loadNewCount();
             try {
                 const [cats, sm] = await Promise.all([api('/api/admin/categories'), api('/api/admin/categories/summary').catch(() => null)]);
                 categories = cats; summary = sm; render();
