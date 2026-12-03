@@ -141,6 +141,27 @@
                 </div>
             </div>
 
+            <!-- USERNAME -->
+
+            <div class="form-row">
+                <label for="username">Username</label>
+
+                <div class="input-with-icon">
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Choose a unique username"
+                        autocomplete="username"
+                        maxlength="30"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        required
+                    >
+                    <button type="button" class="validation-icon" id="usernameError" hidden></button>
+                </div>
+            </div>
+
             <!-- PASSWORD -->
 
             <div class="form-row">
@@ -456,6 +477,7 @@ const validationFields = [
     'firstName',
     'lastName',
     'email',
+    'username',
     'password',
     'confirmPassword',
     'contactNumber',
@@ -525,6 +547,14 @@ function validateField(fieldId) {
 
             if (!/^\S+@\S+\.\S+$/.test(value)) {
                 message = 'Enter a valid email address';
+            }
+
+            break;
+
+        case 'username':
+
+            if (!/^[a-z0-9][a-z0-9._]{2,29}$/i.test(value)) {
+                message = 'Username must be 3-30 characters: letters, numbers, dots or underscores';
             }
 
             break;
@@ -855,7 +885,7 @@ registrationForm.noValidate = true;
 
 /* TWO-PAGE FLOW */
 
-const page1Fields = ['firstName', 'lastName', 'email', 'password', 'confirmPassword'];
+const page1Fields = ['firstName', 'lastName', 'email', 'username', 'password', 'confirmPassword'];
 const page2Fields = ['contactNumber', 'street', 'barangay', 'city', 'province', 'zipCode'];
 let currentPage = 1;
 
@@ -940,6 +970,8 @@ registrationForm.addEventListener('submit', async (event) => {
 
         email: document.getElementById('email').value.trim(),
 
+        username: document.getElementById('username').value.trim().toLowerCase(),
+
         password: passwordInput.value,
 
         confirmPassword: confirmPasswordInput.value,
@@ -980,6 +1012,11 @@ registrationForm.addEventListener('submit', async (event) => {
         if (!response.ok) {
 
             const errorText = await response.text();
+
+            // Username / email problems are on page 1: take the person back there
+            if (/username|email/i.test(errorText)) {
+                showPage(1);
+            }
 
             registerStatus.textContent =
                 'Registration failed: ' + errorText;

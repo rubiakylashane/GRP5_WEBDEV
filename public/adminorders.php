@@ -7,6 +7,15 @@
     <title>Admin - Orders</title>
     <style>
         .thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; vertical-align: middle; margin-right: 8px; }
+
+        /* Phones: search and status filter side by side on one row */
+        @media (max-width: 700px) {
+            body.admin-shell .panel-head .tools { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 8px; }
+            body.admin-shell .panel-head .tools > .search-wrap { flex: 1 1 0 !important; width: auto; max-width: none; min-width: 0; }
+            body.admin-shell .panel-head .tools > select { flex: 0 0 38% !important; width: 38%; min-width: 0; padding: 0 8px; text-overflow: ellipsis; }
+            body.admin-shell .panel-head .tools input[type="text"], body.admin-shell .panel-head .tools select { height: 44px; font-size: 16px; }
+            body.admin-shell .panel-head .tools select { font-size: 13px; }
+        }
     </style>
     <?php admin_head(); ?>
 </head>
@@ -27,7 +36,7 @@
                 <div class="tools">
                     <div class="search-wrap" role="search">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                        <input id="search" type="text" placeholder="Search order #, customer or email" aria-label="Search orders" autocomplete="off">
+                        <input id="search" type="text" placeholder="Search order" aria-label="Search orders" autocomplete="off">
                     </div>
                     <select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>PENDING</option><option>PACKED</option><option>SHIPPED</option><option>DELIVERED</option><option>CANCELLED</option></select>
                 </div>

@@ -14,6 +14,7 @@
         .sidebar-foot .sidebar-menu li { margin-bottom: 0; }
         .sidebar-foot .sidebar-menu a:hover { color: #9f2222; }
         .profile-section { text-align: center; margin-bottom: 40px; }
+        .sidebar-toggle { display: none; } /* triple-bar button only appears on tablet / mobile */
         .profile-img { width: 80px; height: 80px; border-radius: 50%; border: 2px solid #333; display: flex; justify-content: center; align-items: center; font-size: 40px; margin: 0 auto 15px; background: white; }
         .profile-name { font-weight: 700; font-size: 16px; margin: 0 0 5px; }
         .profile-username { font-size: 12px; color: #666; margin: 0 0 15px; }
@@ -124,6 +125,94 @@
         .toggle-container { display: flex; background-color: rgba(255,255,255,0.2); padding: 3px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.3); margin-right: 12px; }
         .toggle-btn-nav { background: none; color: rgba(255,255,255,0.7); border: none; padding: 6px 20px; font-size: 11px; font-weight: 800; border-radius: 20px; cursor: pointer; }
         .toggle-btn-nav.active { background-color: #ffffff; color: #000000; }
+
+        /* ---------- RESPONSIVE ---------- */
+        .main-content { min-width: 0; }
+        .product-info, .tracking-text { min-width: 0; overflow-wrap: anywhere; }
+
+        /* Tablet: the profile sidebar becomes a compact panel above the orders */
+        @media (max-width: 900px) {
+            .layout { flex-direction: column; min-height: 0; }
+            .sidebar { width: 100%; height: auto; position: static; border-right: 0; border-bottom: 1px solid #e5e5e5; padding: 20px 20px 16px; overflow-y: visible; }
+            .profile-section { display: flex; align-items: center; gap: 14px; text-align: left; margin-bottom: 16px; }
+            .profile-img { width: 56px; height: 56px; font-size: 26px; margin: 0; flex: none; }
+            .profile-text { flex: 1; min-width: 0; text-align: left; }
+            .profile-name { font-size: 16px; margin: 0 0 2px; overflow-wrap: anywhere; }
+            .profile-username { margin: 0; overflow-wrap: anywhere; }
+
+            /* triple-bar button: opens / closes the menu */
+            .sidebar-toggle { display: flex; align-items: center; justify-content: center; flex: none; width: 42px; height: 42px; margin-left: auto; background: #fff; border: 1px solid #ccc; border-radius: 6px; font-size: 18px; color: #222; cursor: pointer; }
+            .sidebar-toggle:hover { background: #f5f5f5; }
+            .sidebar-toggle:focus-visible { outline: 2px solid #fbce60; outline-offset: 2px; }
+            .sidebar.menu-open .sidebar-toggle { background: #fff9e6; border-color: #fbce60; }
+
+            /* menu stays hidden until the triple bar is tapped */
+            .sidebar:not(.menu-open) .sidebar-top > .sidebar-menu,
+            .sidebar:not(.menu-open) .sidebar-foot { display: none; }
+            .sidebar .sidebar-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            .sidebar .sidebar-menu li { margin: 0; }
+            .sidebar .sidebar-menu a { padding: 11px 12px; gap: 10px; background: #fff; border: 1px solid #e5e5e5; border-radius: 6px; font-size: 13px; }
+            .sidebar .sidebar-menu a.active { border-color: #fbce60; background: #fff9e6; }
+            .sidebar-foot { margin-top: 8px; padding-top: 0; border-top: 0; }
+            .sidebar-foot .sidebar-menu { grid-template-columns: 1fr; }
+
+            .main-content { padding: 28px 20px; }
+
+            /* status tabs scroll sideways instead of cramming six into one row */
+            .tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin-bottom: 20px; }
+            .tabs::-webkit-scrollbar { display: none; }
+            .tab { flex: 1 0 auto; padding: 13px 18px; white-space: nowrap; }
+
+            /* order card: items on top, tracking underneath */
+            .order-body { flex-direction: column; }
+            .product-details { flex: none; border-right: 0; border-bottom: 1px solid #e5e5e5; }
+            .tracking-details { flex: none; }
+        }
+
+        /* Mobile */
+        @media (max-width: 600px) {
+            body { padding-top: 64px; }
+            header.navbar { height: 64px; padding: 0 16px; }
+            header.navbar > div { gap: 16px !important; }
+            header.navbar img { height: 28px !important; }
+            .nav-icon-btn { font-size: 18px; }
+
+            .sidebar { padding: 16px 14px 12px; }
+            .main-content { padding: 20px 14px; }
+            .page-title { font-size: 22px; }
+            .page-subtitle { font-size: 13px; margin-bottom: 18px; }
+
+            .order-header { flex-wrap: wrap; gap: 4px 12px; padding: 12px 14px; }
+            .product-details { padding: 14px; gap: 14px; }
+            .product-img { width: 80px; height: 80px; }
+            .product-price { margin-top: 10px; }
+            .tracking-details { padding: 14px; }
+            .tracking-header { flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+            .step-label { font-size: 9px; }
+            .order-footer { padding: 12px 14px; }
+            .cancel-hint { flex: 1 1 100%; margin-right: 0; }
+
+            /* order details + edit profile pop-ups */
+            .od-overlay, .ep-overlay { padding: 12px; }
+            .od-modal { padding: 22px 16px 18px; max-height: 94vh; }
+            .od-head { flex-wrap: wrap; }
+            .od-head h2 { font-size: 18px; overflow-wrap: anywhere; }
+            .ep-modal { padding: 22px 18px; }
+            .ep-field input { font-size: 16px; } /* stops iOS zooming into the field */
+        }
+
+        @media (max-width: 480px) {
+            .od-item { flex-wrap: wrap; }
+            .od-item-price { flex: 1 1 100%; padding-left: 86px; }
+            .ep-actions { flex-direction: column-reverse; }
+            .ep-btn { width: 100%; }
+        }
+
+        @media (max-width: 360px) {
+            .sidebar .sidebar-menu { grid-template-columns: 1fr; }
+            .product-details { flex-wrap: nowrap; }
+            .product-img { width: 64px; height: 64px; }
+        }
     </style>
     <link rel="stylesheet" href="./css/ui-consistency.css">
     <script defer src="./js/password-visibility.js"></script>
@@ -146,10 +235,13 @@
             <div class="sidebar-top">
                 <div class="profile-section">
                     <div class="profile-img"><i class="fa-solid fa-user"></i></div>
-                    <h2 class="profile-name" id="sidebarName">Loading...</h2>
-                    <p class="profile-username" id="sidebarUsername">@user</p>
+                    <div class="profile-text">
+                        <h2 class="profile-name" id="sidebarName">Loading...</h2>
+                        <p class="profile-username" id="sidebarUsername">@user</p>
+                    </div>
+                    <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebarNav"><i class="fa-solid fa-bars"></i></button>
                 </div>
-                <ul class="sidebar-menu">
+                <ul class="sidebar-menu" id="sidebarNav">
                     <li><a class="active"><i class="fa-solid fa-receipt"></i> Orders</a></li>
                     <li><a id="editProfileLink"><i class="fa-regular fa-pen-to-square"></i> Edit Profile</a></li>
                     <li><a onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-cart-shopping"></i> My Cart</a></li>
@@ -200,6 +292,10 @@
             <div class="ep-field">
                 <label for="epFullName">Full name *</label>
                 <input type="text" id="epFullName" maxlength="150" required autocomplete="name">
+            </div>
+            <div class="ep-field">
+                <label for="epUsername">Username *</label>
+                <input type="text" id="epUsername" maxlength="30" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Letters, numbers, . and _ (3-30)">
             </div>
             <div class="ep-field">
                 <label for="epEmail">Email *</label>
@@ -263,7 +359,7 @@
         const cachedName = sessionStorage.getItem('currentUserFullName');
         if (cachedName) {
             document.getElementById('sidebarName').textContent = cachedName;
-            document.getElementById('sidebarUsername').textContent = '@' + (sessionStorage.getItem('currentUserEmail') || '').split('@')[0];
+            document.getElementById('sidebarUsername').textContent = '@' + (sessionStorage.getItem('currentUsername') || (sessionStorage.getItem('currentUserEmail') || '').split('@')[0]);
         }
         if (userId) {
             fetch('/api/profile/' + userId, { headers: authHeader() })
@@ -282,7 +378,7 @@
 
         function renderSidebar(user) {
             document.getElementById('sidebarName').textContent = user.fullName || user.email || 'User';
-            document.getElementById('sidebarUsername').textContent = '@' + (user.email || '').split('@')[0];
+            document.getElementById('sidebarUsername').textContent = '@' + (user.username || (user.email || '').split('@')[0]);
         }
 
         function showEpError(msg) {
@@ -293,6 +389,7 @@
         function openEditProfile() {
             const u = currentProfile || {};
             document.getElementById('epFullName').value = u.fullName || cachedName || '';
+            document.getElementById('epUsername').value = u.username || sessionStorage.getItem('currentUsername') || '';
             document.getElementById('epEmail').value = u.email || sessionStorage.getItem('currentUserEmail') || '';
             document.getElementById('epContact').value = u.contactNo || '';
             document.getElementById('epAddress').value = u.address || '';
@@ -317,6 +414,7 @@
             showEpError('');
 
             const fullName = document.getElementById('epFullName').value.trim();
+            const username = document.getElementById('epUsername').value.trim().toLowerCase();
             const email = document.getElementById('epEmail').value.trim();
             const contactNo = document.getElementById('epContact').value.trim();
             const address = document.getElementById('epAddress').value.trim();
@@ -325,6 +423,7 @@
 
             // Client-side checks (the server validates again)
             if (!fullName) return showEpError('Full name is required.');
+            if (!/^[a-z0-9][a-z0-9._]{2,29}$/.test(username)) return showEpError('Username must be 3-30 characters: letters, numbers, dots or underscores.');
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showEpError('Please enter a valid email address.');
             if (contactNo && !/^[0-9+\-\s()]{7,20}$/.test(contactNo)) return showEpError('Please enter a valid contact number.');
             if (password) {
@@ -333,7 +432,7 @@
                 if (password !== confirm) return showEpError('Passwords do not match.');
             }
 
-            const payload = { fullName: fullName, email: email, contactNo: contactNo, address: address };
+            const payload = { fullName: fullName, username: username, email: email, contactNo: contactNo, address: address };
             if (password) payload.password = password;
 
             epSave.disabled = true;
@@ -352,6 +451,7 @@
                     currentProfile = user;
                     sessionStorage.setItem('currentUserFullName', user.fullName || '');
                     sessionStorage.setItem('currentUserEmail', user.email || '');
+                    sessionStorage.setItem('currentUsername', user.username || '');
                     renderSidebar(user);
                     closeEditProfile();
                     ukayToast('Profile updated.', { type: 'success' });
@@ -660,7 +760,7 @@
                 </div>
                 <div class="od-section"><h3>Items (${items.length})</h3>${itemsHtml}</div>
                 <div class="od-section"><h3>Shipping</h3><dl class="od-grid">${shippingRows}</dl></div>
-                <div class="od-section"><h3>Payment</h3><dl class="od-grid">${row('Payment method', esc(order.paymentMethod || ''))}</dl></div>
+                <div class="od-section"><h3>Payment</h3><dl class="od-grid">${row('Payment method', esc(order.paymentMethod || ''))}${row('Details', esc(order.paymentDetails || ''))}</dl></div>
                 <div class="od-section">
                     <h3>Order summary</h3>
                     <div class="od-sum"><span>Items subtotal</span><span>${money(subtotal)}</span></div>
@@ -696,6 +796,27 @@
                 });
         }
     </script>
+<script>
+    // Triple-bar menu (tablet / mobile): shows or hides Orders, Edit Profile, My Cart, Contact Support and Logout
+    (function () {
+        var sidebar = document.querySelector('.sidebar');
+        var toggle = document.getElementById('sidebarToggle');
+        if (!sidebar || !toggle) return;
+        var icon = toggle.querySelector('i');
+
+        function setOpen(open) {
+            sidebar.classList.toggle('menu-open', open);
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+            icon.className = open ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
+        }
+
+        toggle.addEventListener('click', function () { setOpen(!sidebar.classList.contains('menu-open')); });
+        // picking Edit Profile (opens a pop-up) or any other item closes the menu again
+        sidebar.addEventListener('click', function (e) { if (e.target.closest('.sidebar-menu a')) setOpen(false); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    })();
+</script>
 <script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 </body>

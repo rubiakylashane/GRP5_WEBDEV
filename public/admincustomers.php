@@ -35,6 +35,40 @@
         .cust-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
         .cust-dialog-actions .btn { height: 40px; padding: 0 20px; font-size: 13px; }
         .btn:disabled { opacity: .45; cursor: not-allowed; }
+        .cust-close { display: none; }
+
+        /* ==== Mobile only (phones / small tablets). Desktop and tablet-wide layouts above are untouched. ==== */
+
+        /* Summary boxes: two columns (Total + Active side by side, Deactivated fills the row below) - same card style as Analytics */
+        @media (max-width: 700px) {
+            body.admin-shell .summary.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            body.admin-shell .summary.cols-3 > .stat-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+        }
+
+        /* Search + Add: [ search ........ ][ + ] on one row (same as Categories); role + status filters sit side by side below (same as Analytics) */
+        @media (max-width: 700px) {
+            body.admin-shell .panel-head .tools { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 8px; }
+            body.admin-shell .panel-head .tools > .search-wrap { order: 1; flex: 0 0 calc(100% - 54px) !important; width: calc(100% - 54px); max-width: none; min-width: 0; }
+            body.admin-shell .panel-head .tools > .add-btn { order: 2; flex: 0 0 44px !important; width: 44px; height: 44px; padding: 0; font-size: 16px; border-radius: 10px; }
+            body.admin-shell .panel-head .tools > .add-btn .add-label { display: none; }
+            body.admin-shell .panel-head .tools > select { order: 3; flex: 1 1 0 !important; width: auto; min-width: 0; height: 42px; padding: 0 8px; font-size: 13px; text-overflow: ellipsis; }
+            body.admin-shell .panel-head .tools input[type="text"] { height: 44px; font-size: 16px; } /* 16px stops iOS zooming in */
+        }
+
+        /* Add / Edit User dialog: compact bottom sheet, Cancel + Save side by side */
+        @media (max-width: 600px) {
+            body.admin-shell #custModal { align-items: center; justify-content: center; padding: 16px; } /* form sits in the middle of the screen */
+            body.admin-shell .cust-dialog { padding: 18px 16px 16px; max-height: 88dvh; border-radius: 16px; }
+            .cust-dialog-head { position: relative; margin-bottom: 14px; gap: 12px; padding-right: 40px; }
+            .cust-close { display: grid; place-items: center; position: absolute; top: 0; right: 0; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-size: 18px; cursor: pointer; }
+            .cust-close:hover, .cust-close:focus-visible { background: var(--hover); outline: none; }
+            .cust-dialog-head h2 { font-size: 17px; }
+            .cust-dialog .field { margin-bottom: 12px; }
+            .cust-dialog label { margin-bottom: 5px; }
+            .cust-dialog input, .cust-dialog select { height: 44px; font-size: 16px; }
+            body.admin-shell .cust-dialog .cust-dialog-actions { flex-direction: row; gap: 10px; margin-top: 16px; }
+            body.admin-shell .cust-dialog .cust-dialog-actions .btn { flex: 1 1 0; width: auto; height: 44px; }
+        }
     </style>
     <?php admin_head(); ?>
 </head>
@@ -53,11 +87,11 @@
                 <div class="tools">
                     <div class="search-wrap" role="search">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                        <input id="searchInput" type="text" placeholder="Search name, email or contact" aria-label="Search users" autocomplete="off">
+                        <input id="searchInput" type="text" placeholder="Search name, username, email or contact" aria-label="Search users" autocomplete="off">
                     </div>
                     <select id="roleFilter" aria-label="Filter by role"><option value="">All roles</option><option value="buyer">Customers</option><option value="admin">Admins</option></select>
                     <select id="statusFilter" aria-label="Filter by account status"><option value="">All statuses</option><option value="active">Active</option><option value="deactivated">Deactivated</option></select>
-                    <button type="button" class="btn ok add-btn" id="openAddBtn"><i class="fa-solid fa-plus"></i> Add User</button>
+                    <button type="button" class="btn ok add-btn" id="openAddBtn" aria-label="Add user" title="Add user"><i class="fa-solid fa-plus"></i><span class="add-label"> Add User</span></button>
                 </div>
             </div>
             <div class="table-scroll">
@@ -74,9 +108,11 @@
             <div class="cust-dialog-head">
                 <div class="stat-icon available"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
                 <div><h2 id="custModalTitle">Add User</h2><p id="custModalSub">Create a user account.</p></div>
+                <button type="button" class="cust-close" id="custClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="field" id="fRoleWrap"><label for="fRole">Role</label><select id="fRole"><option value="buyer">Customer</option><option value="admin">Admin</option></select></div>
             <div class="field"><label for="fFullName">Full name</label><input id="fFullName" type="text" maxlength="150" autocomplete="off"></div>
+            <div class="field"><label for="fUsername">Username</label><input id="fUsername" type="text" maxlength="30" autocomplete="off" autocapitalize="none" placeholder="Unique, e.g. maria_01"></div>
             <div class="field"><label for="fEmail">Email</label><input id="fEmail" type="email" maxlength="150" autocomplete="off"></div>
             <div class="field" id="fPasswordWrap"><label for="fPassword">Password</label><input id="fPassword" type="password" maxlength="72" autocomplete="new-password" placeholder="8+ characters, letters and numbers"></div>
             <div class="field"><label for="fContact">Contact number (optional)</label><input id="fContact" type="text" maxlength="30" autocomplete="off"></div>
@@ -146,7 +182,7 @@
                     '<td><div class="cust-cell">' +
                         '<div class="cust-avatar' + (active ? '' : ' off') + '">' + esc(initials(user.fullName)) + '</div>' +
                         '<div><div class="cust-name">' + esc(user.fullName || '-') + '</div>' +
-                        '<div class="cust-sub">' + esc(user.email || '-') + ' &middot; ID ' + user.userId + '</div></div>' +
+                        '<div class="cust-sub">' + (user.username ? '@' + esc(user.username) + ' &middot; ' : '') + esc(user.email || '-') + ' &middot; ID ' + user.userId + '</div></div>' +
                     '</div></td>' +
                     '<td><span class="role-pill' + (isAdmin ? ' admin' : '') + '">' + (isAdmin ? 'Admin' : 'Customer') + '</span></td>' +
                     '<td>' + (user.contactNo ? esc(user.contactNo) : '<span class="cust-muted">-</span>') + '</td>' +
@@ -173,6 +209,7 @@
                 if (st === 'deactivated' && active) return false;
                 if (!q) return true;
                 return (u.fullName || '').toLowerCase().includes(q)
+                    || (u.username || '').toLowerCase().includes(q)
                     || (u.email || '').toLowerCase().includes(q)
                     || (u.contactNo || '').toLowerCase().includes(q);
             });
@@ -218,6 +255,7 @@
             $f('custModalTitle').textContent = user ? 'Edit User' : 'Add User';
             $f('custModalSub').textContent = user ? 'Update this user\'s details.' : 'Create a user account.';
             $f('fFullName').value = user ? (user.fullName || '') : '';
+            $f('fUsername').value = user ? (user.username || '') : '';
             $f('fEmail').value = user ? (user.email || '') : '';
             $f('fContact').value = user ? (user.contactNo || '') : '';
             $f('fAddress').value = user ? (user.address || '') : '';
@@ -236,11 +274,13 @@
             const btn = $f('custSave');
             const body = {
                 fullName: $f('fFullName').value.trim(),
+                username: $f('fUsername').value.trim().toLowerCase(),
                 email: $f('fEmail').value.trim(),
                 contactNo: $f('fContact').value.trim(),
                 address: $f('fAddress').value.trim()
             };
             if (!body.fullName) return showFormError('Full name is required.');
+            if (!/^[a-z0-9][a-z0-9._]{2,29}$/.test(body.username)) return showFormError('Username must be 3-30 characters: letters, numbers, dots or underscores.');
             if (!body.email) return showFormError('Email is required.');
             if (editingId === null) {
                 body.role = $f('fRole').value;
@@ -269,6 +309,7 @@
 
         $f('openAddBtn').addEventListener('click', () => openModal(null));
         $f('custCancel').addEventListener('click', closeModal);
+        $f('custClose').addEventListener('click', closeModal);
         $f('custSave').addEventListener('click', saveUser);
         $f('custModal').addEventListener('click', (e) => { if (e.target === $f('custModal')) closeModal(); });
         document.addEventListener('keydown', (e) => {

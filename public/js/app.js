@@ -379,6 +379,9 @@ function setLoggedIn(user){
     }
 }
     function loadCart(){
+        // The shopping cart page (with the select-all checklist) loads and renders its own cart.
+        // Running this one too would wipe the checkboxes and overwrite the "X of Y" / total.
+        if (document.getElementById('selectAll')) return;
         if(!currentUserId){
             $('#cart').text('Not logged in.');
             $('#cartItemsContainer').empty();
@@ -527,9 +530,17 @@ function setLoggedIn(user){
 
         container.html('<div class="recommended-loading">Loading new arrivals…</div>');
 
-        $.get('/api/products')
+        // The server decides what is new (?filter=new and the isNew flag): same rule as the Discovery page.
+        $.get('/api/products', { filter: 'new' })
             .done(function(products) {
-                const sorted = (products || []).slice().sort(function(a, b) {
+                const recent = (products || []).filter(function(p) {
+                    return p && p.isNew !== false;
+                });
+                if (!recent.length) {
+                    container.html('<div class="recommended-loading">No new arrivals this week. Check back soon!</div>');
+                    return;
+                }
+                const sorted = recent.slice().sort(function(a, b) {
                     const dateA = a && a.dateAdded ? new Date(a.dateAdded).getTime() : 0;
                     const dateB = b && b.dateAdded ? new Date(b.dateAdded).getTime() : 0;
 
@@ -916,7 +927,7 @@ if (modalLoginForm) {
 
 
         if (!emailValue || !passwordValue) {
-            alert('Email and password are required.');
+            alert('Email or username and password are required.');
             return;
         }
 
@@ -925,7 +936,7 @@ if (modalLoginForm) {
             const response = await fetch('/api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: emailValue, password: passwordValue })
+                body: JSON.stringify({ login: emailValue, password: passwordValue })
             });
 
 
@@ -940,6 +951,7 @@ if (modalLoginForm) {
             sessionStorage.setItem('currentUserId', data.userId);
             sessionStorage.setItem('currentUserRole', data.role);
             sessionStorage.setItem('currentUserEmail', data.email);
+            sessionStorage.setItem('currentUsername', data.username || '');
             sessionStorage.setItem('currentUserFullName', data.fullName);
 
             const redirectUrl = sessionStorage.getItem('pendingRedirect');

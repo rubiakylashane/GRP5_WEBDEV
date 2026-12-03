@@ -2,7 +2,17 @@
 -- Ukay Ukay - complete MySQL schema (database: g5_ukyuky)
 -- =====================================================================
 -- Fresh install: import this file first, then database/seed.sql (demo data).
+-- This one file already includes everything: usernames, forgot-password resets and
+-- products in more than one category. The small add_*.sql files are only for upgrading
+-- a database that already has data - they are NOT needed on a fresh install.
 -- Works on MySQL 5.7+ / 8 and MariaDB 10.3+.
+--
+-- Tables (16):
+--   Accounts   : users, password_resets, addresses
+--   Catalog    : categories, products, product_extra_categories
+--   Shopping   : cart_items, orders, order_items, shipments, reviews
+--   Vouchers   : vouchers, voucher_redemptions
+--   Messaging  : notifications, contact_messages, audit_logs
 --
 -- WARNING: this file drops and recreates every table, so importing it
 -- again erases all data. On hosts that do not allow CREATE DATABASE / USE,
@@ -13,7 +23,7 @@ CREATE DATABASE IF NOT EXISTS g5_ukyuky CHARACTER SET utf8mb4 COLLATE utf8mb4_un
 USE g5_ukyuky;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS voucher_redemptions, vouchers, contact_messages, audit_logs, notifications, reviews, shipments, order_items, orders,
+DROP TABLE IF EXISTS product_extra_categories, password_resets, voucher_redemptions, vouchers, contact_messages, audit_logs, notifications, reviews, shipments, order_items, orders,
     cart_items, addresses, products, categories, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -25,6 +35,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 CREATE TABLE users (
     user_id               INT AUTO_INCREMENT PRIMARY KEY,
     full_name             VARCHAR(150) NOT NULL,
+    username              VARCHAR(30)  NOT NULL UNIQUE,        -- lowercase letters, numbers, . and _ ; can be used to log in instead of the email
     email                 VARCHAR(150) NOT NULL UNIQUE,
     password_hash         VARCHAR(255) NOT NULL,
     contact_no            VARCHAR(30)  NULL,
@@ -36,6 +47,17 @@ CREATE TABLE users (
     discount_status       VARCHAR(20) NULL,                    -- PENDING / APPROVED / REJECTED
     created_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_users_role (role)
+) ENGINE=InnoDB;
+
+-- Forgot password: one row per reset link that was sent. Only a SHA-256 hash of the token is stored.
+CREATE TABLE password_resets (
+    reset_id   INT AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL,
+    INDEX idx_pr_user (user_id),
+    CONSTRAINT fk_pr_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Saved shipping addresses
@@ -84,6 +106,16 @@ CREATE TABLE products (
     INDEX idx_p_status_cat (status, category)
 ) ENGINE=InnoDB;
 
+-- A product can be in more than one category: products.category is the MAIN one, these rows are the ADDITIONAL ones.
+-- (New-arrival status only depends on products.date_added, never on categories.)
+CREATE TABLE product_extra_categories (
+    product_id INT         NOT NULL,
+    category   VARCHAR(50) NOT NULL,
+    PRIMARY KEY (product_id, category),
+    INDEX idx_pec_category (category),
+    CONSTRAINT fk_pec_product FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- ---------------------------------------------------------------------
 -- Shopping and orders
 -- ---------------------------------------------------------------------
@@ -108,6 +140,7 @@ CREATE TABLE orders (
     total_amount     DECIMAL(10,2) NOT NULL,
     shipping_address VARCHAR(500) NOT NULL,
     payment_method   VARCHAR(30)  NOT NULL,
+    payment_details  VARCHAR(60)  NULL,                    -- masked summary, e.g. "GCash 0917***4567" / "Visa ending 4242"
     shipping_option  VARCHAR(20)  NULL,                    -- standard / express (NULL on orders placed before this existed)
     shipping_fee     DECIMAL(10,2) NULL,                   -- already included in total_amount
     voucher_code     VARCHAR(30)   NULL,                   -- voucher used on this order (NULL = none)

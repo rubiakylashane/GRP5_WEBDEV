@@ -17,7 +17,11 @@
         .cart-list #globalBackBtn { position: absolute; top: -3px; left: -44px; margin: 0; }
         @media (max-width: 1024px) {
             .cart-container { padding-left: 20px; }
-            .cart-list #globalBackBtn { position: static; margin: 0 0 12px 0; }
+            /* Back button sits on the same row, right beside the "SHOPPING CART" title */
+            .cart-list { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
+            .cart-list > * { grid-column: 1 / -1; }
+            .cart-list > #globalBackBtn { grid-column: 1; grid-row: 1; position: static; margin: 0 0 24px 0; align-self: center; }
+            .cart-list > h1 { grid-column: 2; grid-row: 1; }
         }
         
         .order-summary { flex: 1; border: 1px solid #e5e5e5; padding: 30px; border-radius: 6px; background: white; margin-top: 60px; position: sticky; top: 130px; }
@@ -49,6 +53,56 @@
         .btn-checkout:disabled { background: #ccc; cursor: not-allowed; }
         
         .loader { text-align: center; padding: 40px; color: #666; }
+
+        /* ---------- RESPONSIVE ---------- */
+        .cart-list, .item-meta { min-width: 0; }
+        .cart-item img { flex: none; }
+        .item-title { overflow-wrap: anywhere; }
+
+        /* Tablet: stack cart list and order summary */
+        @media (max-width: 900px) {
+            .cart-container { flex-direction: column; align-items: stretch; gap: 20px; padding: 16px; }
+            .cart-list { flex: none; width: 100%; }
+            .order-summary { flex: none; width: 100%; margin-top: 0; position: static; padding: 22px; }
+        }
+
+        /* Mobile */
+        @media (max-width: 600px) {
+            body { padding-top: 80px; }
+            .navbar { height: 64px !important; padding: 0 16px !important; }
+            .navbar .nav-left { gap: 16px !important; }
+            .navbar .nav-right { gap: 16px !important; }
+            .navbar img { height: 28px !important; }
+            .navbar button { font-size: 18px !important; }
+
+            .cart-container { padding: 12px; gap: 16px; }
+            .cart-list h1 { font-size: 20px !important; margin-bottom: 16px !important; }
+            .cart-list > #globalBackBtn { margin-bottom: 16px; }
+            .cart-list > #globalBackBtn .gbb-icon { width: 28px; height: 28px; }
+
+            .cart-toolbar { flex-wrap: wrap; padding: 12px 14px; }
+            .select-all { font-size: 13px; gap: 10px; }
+            .btn-delete-selected { padding: 7px 10px; font-size: 12px; }
+
+            /* checkbox | picture | details, with the price under the details */
+            .cart-item { display: grid; grid-template-columns: 22px 72px minmax(0, 1fr); column-gap: 12px; row-gap: 6px; align-items: start; padding: 12px; margin-bottom: 12px; }
+            .cart-item .cart-check { grid-row: 1 / span 2; margin-top: 2px; }
+            .cart-item img { grid-row: 1 / span 2; width: 72px; height: 72px; }
+            .item-meta { grid-column: 3; }
+            .item-title { font-size: 14px; margin-bottom: 4px; }
+            .item-subtitle { font-size: 12px; margin-bottom: 4px; }
+            .item-price { grid-column: 3; font-size: 15px; }
+
+            .order-summary { padding: 16px; }
+            .btn-checkout { padding: 14px; font-size: 13px; }
+        }
+
+        /* Small phones */
+        @media (max-width: 360px) {
+            .cart-item { grid-template-columns: 20px 60px minmax(0, 1fr); column-gap: 10px; }
+            .cart-item img { width: 60px; height: 60px; }
+            .cart-toolbar { justify-content: flex-start; }
+        }
     </style>
     <link rel="stylesheet" href="./css/ui-consistency.css">
     <script defer src="./js/password-visibility.js"></script>
@@ -75,7 +129,7 @@
             <div id="cartToolbar" class="cart-toolbar" style="display:none;">
                 <label class="select-all">
                     <input type="checkbox" id="selectAll" class="cart-check" aria-label="Select all items">
-                    <span>Select all (<span id="selectAllCount">0</span>)</span>
+                    <span id="selectAllLabel">Select all (0)</span>
                 </label>
                 <button type="button" id="deleteSelectedBtn" class="btn-delete-selected" disabled><i class="fa-regular fa-trash-can"></i> Delete selected</button>
             </div>
@@ -222,7 +276,12 @@
 
             document.getElementById('cartItemsCount').textContent = selected.length + ' of ' + all;
             document.getElementById('cartEstimatedTotal').textContent = '₱' + total.toFixed(2);
-            document.getElementById('selectAllCount').textContent = all;
+
+            // Label follows what is ticked: none -> "Select all (N)", some -> "X of N selected", every item -> "All N selected"
+            const label = document.getElementById('selectAllLabel');
+            if (selected.length === 0)        label.textContent = 'Select all (' + all + ')';
+            else if (selected.length === all) label.textContent = all === 1 ? '1 item selected' : 'All ' + all + ' selected';
+            else                              label.textContent = selected.length + ' of ' + all + ' selected';
 
             const selectAll = document.getElementById('selectAll');
             selectAll.checked = all > 0 && selected.length === all;
@@ -296,7 +355,8 @@
                 .then(response => {
                     if (!response.ok) throw new Error('Deletion failed');
                     // Remove from local tracking state
-                    cartItems = cartItems.filter(item => item.cartId !== cartId);
+                    cartItems = cartItems.filter(item => Number(item.cartId) !== Number(cartId));
+                    selectedIds.delete(Number(cartId));
                     renderCart();
                     ukayToast('Item removed from your cart.', { type: 'info' });
                 })

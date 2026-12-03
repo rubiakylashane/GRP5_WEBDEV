@@ -30,6 +30,42 @@
         .v-dialog-actions .btn { height: 40px; padding: 0 20px; font-size: 13px; }
         .btn:disabled { opacity: .45; cursor: not-allowed; }
         @media (max-width: 520px) { .v-dialog .row2 { grid-template-columns: 1fr; } }
+
+        .v-close { display: none; }
+
+        /* ==== Mobile only. Desktop and wide layouts above are untouched. ==== */
+
+        /* Summary boxes: two columns, the third fills the row below (same as User Records) */
+        @media (max-width: 700px) {
+            body.admin-shell .summary.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            body.admin-shell .summary.cols-3 > .stat-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+        }
+
+        /* [ search ........ ][ + ] on one row, status filter full width below */
+        @media (max-width: 700px) {
+            body.admin-shell .panel-head .tools { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 8px; }
+            body.admin-shell .panel-head .tools > .search-wrap { order: 1; flex: 0 0 calc(100% - 54px) !important; width: calc(100% - 54px); max-width: none; min-width: 0; }
+            body.admin-shell .panel-head .tools > .add-btn { order: 2; flex: 0 0 44px !important; width: 44px; height: 44px; padding: 0; font-size: 16px; border-radius: 10px; }
+            body.admin-shell .panel-head .tools > .add-btn .add-label { display: none; }
+            body.admin-shell .panel-head .tools > select { order: 3; flex: 1 1 100% !important; width: 100%; min-width: 0; height: 42px; padding: 0 8px; font-size: 13px; }
+            body.admin-shell .panel-head .tools input[type="text"] { height: 44px; font-size: 16px; }
+        }
+
+        /* Add / Edit Voucher dialog: compact sheet with an X button, number fields two per row, Cancel + Save side by side */
+        @media (max-width: 600px) {
+            body.admin-shell .ad-dialog.v-dialog { padding: 18px 16px 16px; max-height: 92dvh; }
+            .v-dialog-head { position: relative; margin-bottom: 14px; gap: 12px; padding-right: 40px; }
+            .v-dialog-head h2 { font-size: 17px; }
+            .v-close { display: grid; place-items: center; position: absolute; top: 0; right: 0; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-size: 18px; cursor: pointer; }
+            .v-close:hover, .v-close:focus-visible { background: var(--hover); outline: none; }
+            .v-dialog .field { margin-bottom: 12px; }
+            .v-dialog label { margin-bottom: 5px; }
+            .v-dialog input, .v-dialog select { height: 44px; font-size: 16px; padding: 0 10px; }
+            .v-dialog .row2 { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .v-dialog .row2.row-dates { grid-template-columns: 1fr; gap: 0; }
+            body.admin-shell .v-dialog .v-dialog-actions { flex-direction: row; gap: 10px; margin: 16px -16px -16px; padding: 12px 16px 16px; position: sticky; bottom: -16px; background: #fff; border-top: 1px solid var(--line); } /* Save/Cancel stay visible while the form scrolls */
+            body.admin-shell .v-dialog .v-dialog-actions .btn { flex: 1 1 0; width: auto; height: 44px; }
+        }
     </style>
     <?php admin_head(); ?>
 </head>
@@ -58,7 +94,7 @@
                         <option value="USED_UP">Used up</option>
                         <option value="DISABLED">Disabled</option>
                     </select>
-                    <button type="button" class="btn ok add-btn" id="openAddBtn"><i class="fa-solid fa-plus"></i> Add Voucher</button>
+                    <button type="button" class="btn ok add-btn" id="openAddBtn" aria-label="Add voucher" title="Add voucher"><i class="fa-solid fa-plus"></i><span class="add-label"> Add Voucher</span></button>
                 </div>
             </div>
             <div class="table-scroll">
@@ -75,6 +111,7 @@
             <div class="v-dialog-head">
                 <div class="stat-icon available"><i class="fa-solid fa-ticket"></i></div>
                 <div><h2 id="vModalTitle">Add Voucher</h2><p id="vModalSub">Create a discount code for checkout.</p></div>
+                <button type="button" class="v-close" id="vClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="field"><label for="vCode">Code</label><input id="vCode" type="text" maxlength="30" autocomplete="off" placeholder="e.g. WELCOME10"><div class="v-hint" id="vCodeHint">Letters, numbers, dash or underscore. Customers are not case sensitive.</div></div>
             <div class="field"><label for="vDesc">Description (optional)</label><input id="vDesc" type="text" maxlength="150" autocomplete="off" placeholder="e.g. 10% off for new customers"></div>
@@ -91,7 +128,7 @@
                 <div class="field"><label for="vPerUser">Uses per customer</label><input id="vPerUser" type="number" min="1" step="1" inputmode="numeric" value="1"></div>
             </div>
             <div class="v-hint" style="margin:-6px 0 14px;">Leave minimum spend, max discount and total uses empty for none, no cap and unlimited.</div>
-            <div class="row2">
+            <div class="row2 row-dates">
                 <div class="field"><label for="vStart">Starts (optional)</label><input id="vStart" type="datetime-local"></div>
                 <div class="field"><label for="vEnd">Expires (optional)</label><input id="vEnd" type="datetime-local"></div>
             </div>
@@ -289,6 +326,7 @@
 
         $f('openAddBtn').addEventListener('click', () => openModal(null));
         $f('vCancel').addEventListener('click', closeModal);
+        $f('vClose').addEventListener('click', closeModal);
         $f('vSave').addEventListener('click', saveVoucher);
         $f('vType').addEventListener('change', syncType);
         $f('vCode').addEventListener('input', function () { this.value = this.value.toUpperCase(); });

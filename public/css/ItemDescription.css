@@ -887,3 +887,47 @@ body {
     .action-buttons .btn-add-cart-action, .action-buttons .btn-checkout { font-size: 12px; }
     .masonry-grid { flex-direction: column; }
 }
+/* ==========================================================================
+   Header overlap fix: the header is position:fixed, so content must always start below it.
+   (The 24px/16px padding set in the tablet/mobile queries above used to wipe out the 110px top padding.)
+   ========================================================================== */
+:root { --nav-h: 90px; }
+.page-layout { padding-top: calc(var(--nav-h) + 20px); }
+
+@media (max-width: 1024px) {
+  /* readable header over the light page background */
+  .navbar { background-color: rgba(36, 36, 36, 0.78); backdrop-filter: blur(8px); }
+}
+
+@media (max-width: 640px) {
+  :root { --nav-h: 56px; }
+  .navbar { height: var(--nav-h); padding: 0 14px; }
+  .nav-left, .nav-right { gap: 14px; }
+  .page-layout { padding-top: calc(var(--nav-h) + 12px); }
+}
+
+@media (max-width: 1024px) {
+  /* back arrow on its own row, product photo full width below it */
+  .sidebar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px; }
+  .sidebar .product-image-section { width: 100%; max-width: 560px; margin: 0 auto; }
+}
+
+@media (max-width: 640px) {
+  /* slightly smaller product photo on phones, centred */
+  .sidebar .product-image-section { max-width: 300px; }
+}
+
+/* ==========================================================================
+   Centred product block: smaller photo, details as wide as the buttons (so the gray line fits)
+   ========================================================================== */
+@media (min-width: 1025px) {
+  .page-layout { grid-template-columns: 360px minmax(0, 480px); justify-content: center; gap: 48px; max-width: none; }
+  .main-content, .product-details-section { width: 100%; max-width: 480px; }
+}
+@media (max-width: 1024px) {
+  .sidebar .product-image-section { max-width: 440px; }
+  .main-content { width: 100%; max-width: 560px; margin: 0 auto; }
+}
+@media (max-width: 640px) {
+  .sidebar .product-image-section { max-width: 300px; }
+}

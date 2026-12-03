@@ -182,8 +182,19 @@
             cancelText: 'STAY'
         }).then(function (yes) {
             if (!yes) return;
-            try { sessionStorage.removeItem('pendingRedirect'); sessionStorage.clear(); } catch (e) {}
-            window.location.replace('./index.php?modal=login');
+            // Tell the server first so the logout shows up in the audit logs (never blocks logging out).
+            var token = null;
+            try { token = sessionStorage.getItem('authToken'); } catch (e) {}
+            var recorded = token
+                ? Promise.race([
+                    fetch('/api/auth/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, keepalive: true }).catch(function () {}),
+                    new Promise(function (r) { setTimeout(r, 1500); })
+                  ])
+                : Promise.resolve();
+            return recorded.then(function () {
+                try { sessionStorage.removeItem('pendingRedirect'); sessionStorage.clear(); } catch (e) {}
+                window.location.replace('./index.php?modal=login');
+            });
         });
     };
 })();

@@ -33,7 +33,8 @@
   function refreshMenuHead() {
     var n = document.getElementById('adMenuName'), m = document.getElementById('adMenuEmail');
     if (n) n.textContent = store('currentUserFullName') || 'Admin User';
-    if (m) m.textContent = store('currentUserEmail') || '';
+    var un = store('currentUsername');
+    if (m) m.textContent = (un ? '@' + un + ' \u00b7 ' : '') + (store('currentUserEmail') || '');
   }
   refreshMenuHead();
   if (userBtn) {
@@ -61,8 +62,9 @@
     profModal.setAttribute('aria-labelledby', 'apTitle');
     profModal.innerHTML =
       '<div class="ad-dialog ad-prof-dialog">' +
-        '<div class="ad-prof-head"><h2 id="apTitle">Edit profile</h2><p>Update your admin account details.</p></div>' +
+        '<div class="ad-prof-head"><h2 id="apTitle">Edit profile</h2><p>Update your admin account details.</p><button type="button" class="ad-prof-close" id="apClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>' +
         '<div class="field"><label for="apName">Full name</label><input id="apName" type="text" maxlength="150" autocomplete="name"></div>' +
+        '<div class="field"><label for="apUsername">Username</label><input id="apUsername" type="text" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. admin"></div>' +
         '<div class="field"><label for="apEmail">Email</label><input id="apEmail" type="email" maxlength="150" autocomplete="email"></div>' +
         '<div class="field"><label for="apContact">Contact number</label><input id="apContact" type="text" maxlength="30" autocomplete="tel"></div>' +
         '<div class="field"><label for="apAddress">Address</label><input id="apAddress" type="text" maxlength="255" autocomplete="street-address"></div>' +
@@ -76,6 +78,7 @@
       '</div>';
     document.body.appendChild(profModal);
     pf('apCancel').addEventListener('click', closeProfile);
+    pf('apClose').addEventListener('click', closeProfile);
     pf('apSave').addEventListener('click', saveProfile);
     profModal.addEventListener('click', function (e) { if (e.target === profModal) closeProfile(); });
     profModal.addEventListener('keydown', function (e) {
@@ -96,6 +99,7 @@
     buildProfile();
     profError('');
     pf('apName').value = store('currentUserFullName') || '';
+    pf('apUsername').value = store('currentUsername') || '';
     pf('apEmail').value = store('currentUserEmail') || '';
     pf('apContact').value = ''; pf('apAddress').value = '';
     pf('apPass').value = ''; pf('apPass2').value = '';
@@ -106,7 +110,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (u) {
         if (!u || !profModal.classList.contains('open')) return;
-        pf('apName').value = u.fullName || ''; pf('apEmail').value = u.email || '';
+        pf('apName').value = u.fullName || ''; pf('apUsername').value = u.username || ''; pf('apEmail').value = u.email || '';
         pf('apContact').value = u.contactNo || ''; pf('apAddress').value = u.address || '';
       })
       .catch(function () {});
@@ -117,11 +121,13 @@
     var btn = pf('apSave');
     var body = {
       fullName: pf('apName').value.trim(),
+      username: pf('apUsername').value.trim().toLowerCase(),
       email: pf('apEmail').value.trim(),
       contactNo: pf('apContact').value.trim(),
       address: pf('apAddress').value.trim()
     };
     if (!body.fullName) return profError('Full name is required.');
+    if (!/^[a-z0-9][a-z0-9._]{2,29}$/.test(body.username)) return profError('Username must be 3-30 characters: letters, numbers, dots or underscores.');
     if (!body.email) return profError('Email is required.');
     var p1 = pf('apPass').value, p2 = pf('apPass2').value;
     if (p1 || p2) {
@@ -139,6 +145,7 @@
         try {
           sessionStorage.setItem('currentUserFullName', u.fullName || body.fullName);
           sessionStorage.setItem('currentUserEmail', u.email || body.email);
+          sessionStorage.setItem('currentUsername', u.username || body.username);
         } catch (e) {}
         if (nameEl) nameEl.textContent = u.fullName || body.fullName;
         refreshMenuHead();

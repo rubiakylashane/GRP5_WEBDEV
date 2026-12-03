@@ -28,7 +28,14 @@ $__cfg = [
     // PALITAN ito sa hosting (hal. 64 random characters)
     'JWT_SECRET' => env_or('JWT_SECRET', 'CHANGE-ME-dev-only-secret-change-before-deploying'),
     'JWT_TTL'    => 8 * 3600,
+    // New arrivals = AVAILABLE products added within this many days (see is_new_arrival() in helpers.php).
+    'NEW_ARRIVAL_DAYS' => 7,
     'APP_DEBUG'  => env_or('APP_DEBUG', '0') === '1',
+    // Forgot password. APP_URL = the site's public address used in reset links (e.g. https://yourshop.example), recommended on hosting.
+    'APP_URL'    => env_or('APP_URL', ''),
+    'MAIL_FROM'  => env_or('MAIL_FROM', 'no-reply@ukayukay.test'),
+    // 1 = also show the reset link on screen. For demos / local testing where the server cannot send email. Keep 0 on a real site.
+    'RESET_SHOW_LINK' => env_or('RESET_SHOW_LINK', '0') === '1',
 ];
 foreach ($__cfg as $k => $v) {
     if (!defined($k)) {

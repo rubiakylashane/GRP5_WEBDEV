@@ -66,6 +66,8 @@
                 '.ukg-btn:disabled{opacity:.7;cursor:default}' +
                 '.ukg-msg{margin-top:14px;min-height:18px;font-size:12px}' +
                 '.ukg-msg.error{color:#c0392b}.ukg-msg.info{color:#34495e}' +
+                '.ukg-forgot{text-align:right;margin:-6px 0 4px;font-size:12px}' +
+                '.ukg-forgot a{color:#f47a55;text-decoration:underline}' +
                 '.ukg-foot{font-size:12px;margin-top:8px}' +
                 '.ukg-foot a{color:#f47a55;font-weight:600;text-decoration:none}' +
                 '.ukg-foot a:hover{text-decoration:underline}';
@@ -84,8 +86,9 @@
                     '<img class="ukg-logo" src="./images/LOGO.png" alt="Ukay Ukay Logo">' +
                     '<h2><strong>Log in</strong> to continue shopping</h2>' +
                     '<form id="ukgForm" novalidate>' +
-                    '<div class="ukg-group"><label for="ukgEmail">Email</label><input type="email" id="ukgEmail" placeholder="Enter your email" autocomplete="email"></div>' +
+                    '<div class="ukg-group"><label for="ukgEmail">Email or username</label><input type="text" id="ukgEmail" placeholder="Enter your email or username" autocomplete="username" autocapitalize="none" spellcheck="false"></div>' +
                     '<div class="ukg-group"><label for="ukgPass">Password</label><input type="password" id="ukgPass" placeholder="Enter your password" autocomplete="current-password"></div>' +
+                    '<div class="ukg-forgot"><a href="./forgotpassword.php">Forgot password?</a></div>' +
                     '<button type="submit" class="ukg-btn">Log in</button>' +
                     '<div class="ukg-msg" id="ukgMsg" aria-live="polite"></div>' +
                     '<div class="ukg-foot">Don\u2019t have an account? <a href="./REGISTRATION.php">Sign up</a></div>' +
@@ -128,14 +131,14 @@
                 e.preventDefault();
                 var email = document.getElementById('ukgEmail').value.trim();
                 var pass = document.getElementById('ukgPass').value;
-                if (!email || !pass) { setMsg('Email and password are required.', 'error'); return; }
+                if (!email || !pass) { setMsg('Email or username and password are required.', 'error'); return; }
                 var btn = overlay.querySelector('.ukg-btn');
                 btn.disabled = true; btn.textContent = 'Logging in...';
                 setMsg('Logging in...', 'info');
                 fetch('./api/auth/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: email, password: pass })
+                    body: JSON.stringify({ login: email, password: pass })
                 }).then(function (res) {
                     if (!res.ok) return res.text().then(function (t) { throw new Error(t || 'Login failed'); });
                     return res.json();
@@ -144,6 +147,7 @@
                     sessionStorage.setItem('currentUserId', data.userId);
                     sessionStorage.setItem('currentUserRole', data.role);
                     sessionStorage.setItem('currentUserEmail', data.email);
+                    sessionStorage.setItem('currentUsername', data.username || '');
                     sessionStorage.setItem('currentUserFullName', data.fullName);
                     window.location.href = String(data.role || '').toLowerCase() === 'admin' ? './admin.php' : pendingDest;
                 }).catch(function (err) {

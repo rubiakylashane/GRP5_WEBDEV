@@ -16,7 +16,7 @@
         body { margin: 0; font-family: Segoe UI, sans-serif; color: var(--ink); }
 
         /* ---- Summary cards ---- */
-        .summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0 0 18px; }
+        .summary { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0 0 18px; }
         .stat-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 18px rgba(58, 46, 25, .06); min-width: 0; }
         .stat-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; background: var(--gold-soft); color: var(--charcoal); }
         .stat-icon.available { background: var(--gold); }
@@ -38,7 +38,7 @@
         .tools input[type="text"], .tools select { height: 38px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font-size: 13px; background: #fff; color: var(--ink); font-family: inherit; }
         .tools input[type="text"] { width: 100%; padding-left: 36px; }
         .tools select { cursor: pointer; min-width: 150px; }
-        .tools input:focus, .tools select:focus, .quick:focus { outline: none; border-color: var(--gold-hover); box-shadow: 0 0 0 3px rgba(251, 206, 96, .35); }
+        .tools input:focus, .tools select:focus { outline: none; border-color: var(--gold-hover); box-shadow: 0 0 0 3px rgba(251, 206, 96, .35); }
         .add-btn { height: 38px; padding: 0 18px !important; font-size: 13px !important; margin: 0; }
 
         /* ---- Table ---- */
@@ -54,8 +54,6 @@
         .item-name { font-weight: 700; font-size: 14px; line-height: 1.3; }
         .cat-pill { display: inline-block; padding: 3px 11px; border-radius: 999px; background: var(--hover); color: #4a4a4a; font-size: 12px; font-weight: 600; white-space: nowrap; }
         .price { font-weight: 800; white-space: nowrap; }
-        .quick { height: 34px; padding: 0 8px; font-size: 12px; max-width: 120px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-family: inherit; cursor: pointer; }
-        .quick.saving { opacity: .55; }
         .empty { padding: 36px 20px; text-align: center; color: var(--muted); }
 
         /* ---- Status tags (gold / cream / charcoal, red only for deleted) ---- */
@@ -63,6 +61,10 @@
         .tag.available { background: var(--gold); color: var(--charcoal); border-color: var(--gold-hover); }
         .tag.draft { background: var(--hover); color: #6b6551; border-color: var(--line); }
         .tag.sold { background: var(--charcoal); color: var(--gold); }
+        .tag.new { background: #e3f4e8; color: #17653a; border-color: #b9dfc6; margin-left: 4px; }
+        .stat-icon.new { background: #e3f4e8; color: #17653a; }
+        a.stat-link { text-decoration: none; color: inherit; }
+        a.stat-link:hover { border-color: var(--gold-hover); }
         .tag.deleted { background: var(--danger-soft); color: var(--danger); border-color: #f0c4c0; }
         .lock-note { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
 
@@ -71,19 +73,83 @@
         .row-actions .btn { margin: 0; }
         .btn:disabled { opacity: .45; cursor: not-allowed; }
         @media (max-width: 600px) { .tools { justify-content: stretch; } .search-wrap { max-width: none; flex-basis: 100%; } .tools select { flex: 1 1 140px; } .add-btn { flex: 1 1 100%; justify-content: center; } }
+
+        /* Desktop: the compact meta line and the arrow are only used on phones */
+        .item-info { min-width: 0; flex: 1 1 auto; }
+        .item-meta, .row-toggle { display: none; }
+
+        /* ---- Phones & small tablets: tidy product list, tap a product to show its details + buttons ---- */
+        @media (max-width: 700px) {
+            /* Toolbar: [ search ........ ][ + ]  then  [ category ][ status ] */
+            body.admin-shell .tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 10px; align-items: center; }
+            body.admin-shell .tools .search-wrap { grid-column: 1 / 3; grid-row: 1; max-width: none; min-width: 0; }
+            body.admin-shell .tools #categoryFilter { grid-column: 1 / 2; grid-row: 2; }
+            body.admin-shell .tools #statusFilter { grid-column: 2 / 4; grid-row: 2; }
+            body.admin-shell .tools .add-btn { grid-column: 3; grid-row: 1; width: 44px; height: 44px; padding: 0 !important; font-size: 16px !important; border-radius: 10px; }
+            body.admin-shell .tools .add-btn .add-label { display: none; }
+            body.admin-shell .tools input[type="text"], body.admin-shell .tools select { height: 44px; font-size: 16px; min-width: 0; width: 100%; } /* 16px stops iOS zooming in */
+
+            /* List */
+            body.admin-shell .ad-main .panel .table-scroll > table.prod-table { min-width: 0; display: block; }
+            .prod-table thead { display: none; }
+            .prod-table tbody { display: block; }
+            body.admin-shell .prod-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 0; border-top: 1px solid #f0ecdc; }
+            body.admin-shell .prod-table tbody tr:first-child { border-top: 0; }
+            body.admin-shell .prod-table td { display: block; padding: 0; border: 0; min-width: 0; background: none; }
+            body.admin-shell .prod-table tbody tr:hover td { background: none; }
+            body.admin-shell .prod-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6b6551; }
+            body.admin-shell .prod-table td.cell-item, body.admin-shell .prod-table td.cell-actions, body.admin-shell .prod-table td.empty { grid-column: 1 / -1; }
+            body.admin-shell .prod-table td.empty { padding: 28px 12px; }
+
+            /* Collapsed row: photo | name + price + status | arrow */
+            .item-cell { gap: 12px; padding: 12px 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+            .thumb { width: 56px; height: 56px; }
+            .item-name { display: block; font-size: 14px; overflow-wrap: anywhere; }
+            .item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 5px; }
+            .item-meta .price { font-size: 13px; }
+            .item-meta .tag { padding: 2px 9px; font-size: 10px; }
+            .item-meta .lock-note { margin-top: 0; }
+            .row-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); cursor: pointer; font-size: 13px; }
+            .row-toggle i { transition: transform .2s ease; }
+            tr.open .row-toggle i { transform: rotate(180deg); }
+
+            /* Price + status are shown in the collapsed line, so hide their cells here */
+            body.admin-shell .prod-table td.col-price, body.admin-shell .prod-table td.col-status { display: none; }
+
+            /* Details (category, size, buttons) appear when the row is open */
+            body.admin-shell .prod-table tbody tr:not(.open) td:not(.cell-item):not(.empty) { display: none; }
+            body.admin-shell .prod-table tbody tr.open { background: #fdfbf3; }
+            body.admin-shell .prod-table tbody tr.open td:not(.cell-item):not(.col-price):not(.col-status) { padding-left: 14px; padding-right: 14px; }
+            .cat-pill { white-space: normal; }
+
+            /* Open row: Category | Size | small buttons on one line (buttons drop to the next line only if the screen is too narrow) */
+            body.admin-shell .prod-table tbody tr.open { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; padding-bottom: 14px; }
+            body.admin-shell .prod-table tbody tr.open td { flex: 0 0 auto; }
+            body.admin-shell .prod-table tbody tr.open td.cell-item { flex: 0 0 100%; }
+            body.admin-shell .prod-table tbody tr.open td.cell-actions { margin-left: auto; padding-left: 0; }
+            body.admin-shell .prod-table td .row-actions { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; }
+            body.admin-shell .prod-table td .row-actions .btn { flex: none; display: inline-flex !important; align-items: center; justify-content: center; min-height: 32px; padding: 6px 8px; font-size: 12px; line-height: 1.2; text-align: center; white-space: nowrap; }
+            body.admin-shell .prod-table tbody tr.open .cat-pill { padding: 3px 9px; }
+        }
+        @media (max-width: 380px) {
+            .item-cell { padding: 10px; gap: 10px; }
+            .thumb { width: 50px; height: 50px; }
+            body.admin-shell .prod-table tbody tr.open td:not(.cell-item):not(.col-price):not(.col-status) { padding-left: 10px; padding-right: 10px; }
+        }
     </style>
     <?php admin_head(); ?>
 </head>
 <body class="admin-shell">
     <?php admin_open('products'); ?>
         <h1>Products</h1>
-        <p>Manage the whole catalog in one place: add, edit, hide or delete items, and change size straight from the list. Hidden items can be restored, and deleted items move to the Deleted list where you can restore them too.</p>
+        <p>Add, edit, hide or delete items in your catalog.</p>
         <div class="summary" aria-label="Catalog summary">
             <div class="stat-card"><div class="stat-icon "><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></div><div><div class="stat-label">Total items</div><div class="stat-value" id="sumTotal">-</div></div></div>
             <div class="stat-card"><div class="stat-icon available"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div><div><div class="stat-label">Available</div><div class="stat-value" id="sumAvailable">-</div></div></div>
             <div class="stat-card"><div class="stat-icon sold"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div><div><div class="stat-label">Sold</div><div class="stat-value" id="sumSold">-</div></div></div>
             <div class="stat-card"><div class="stat-icon draft"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg></div><div><div class="stat-label">Draft</div><div class="stat-value" id="sumDraft">-</div></div></div>
             <div class="stat-card"><div class="stat-icon deleted"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></div><div><div class="stat-label">Deleted</div><div class="stat-value" id="sumDeleted">-</div></div></div>
+            <a class="stat-card stat-link" href="adminproducts.php?filter=new" title="Show new arrivals"><div class="stat-icon new"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg></div><div><div class="stat-label">New this week</div><div class="stat-value" id="sumNew">-</div></div></a>
         </div>
         <section class="panel">
             <div class="panel-head">
@@ -94,12 +160,12 @@
                         <input id="search" type="text" placeholder="Search name or category" aria-label="Search products" autocomplete="off">
                     </div>
                     <select id="categoryFilter" aria-label="Filter by category"><option value="">All categories</option></select>
-                    <select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option value="AVAILABLE">Available</option><option value="DRAFT">Draft</option><option value="SOLD">Sold</option><option value="DELETED">Deleted</option></select>
-                    <a class="btn ok add-btn" href="addproduct.php"><i class="fa-solid fa-plus"></i> Add Product</a>
+                    <select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option value="NEW">New this week</option><option value="AVAILABLE">Available</option><option value="DRAFT">Draft</option><option value="SOLD">Sold</option><option value="DELETED">Deleted</option></select>
+                    <a class="btn ok add-btn" href="addproduct.php" aria-label="Add product" title="Add product"><i class="fa-solid fa-plus"></i><span class="add-label">Add Product</span></a>
                 </div>
             </div>
             <div class="table-scroll">
-                <table>
+                <table class="prod-table">
                     <thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Size</th><th>Status</th><th>Actions</th></tr></thead>
                     <tbody id="rows"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody>
                 </table>
@@ -130,7 +196,6 @@
 
         // The list only DISPLAYS the status. It changes with Hide / Restore / Delete, or on the Edit page.
         const STATUS_LABELS = { AVAILABLE: 'Available', DRAFT: 'Draft', SOLD: 'Sold', DELETED: 'Deleted' };
-        const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'One Size'];
         const urlParams = new URLSearchParams(window.location.search);
 
         let all = [];
@@ -145,19 +210,23 @@
             return res.json();
         }
 
-        function optionList(values, current, blankLabel) {
-            const list = values.slice();
-            if (current && !list.some(v => v.toLowerCase() === String(current).toLowerCase())) list.push(current);
-            return (blankLabel ? '<option value="">' + blankLabel + '</option>' : '') +
-                list.map(v => '<option value="' + esc(v) + '"' + (String(current || '').toLowerCase() === v.toLowerCase() ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
-        }
-
         const isDeleted = p => p.status === 'DELETED';
+        const openRows = new Set();   // product ids whose details are expanded on phones
+        function itemCell(p, thumb) {
+            const open = openRows.has(p.productId);
+            return '<td class="cell-item"><div class="item-cell">' + thumb +
+                '<div class="item-info"><span class="item-name">' + esc(p.itemName) + '</span>' +
+                '<div class="item-meta"><span class="price">&#8369;' + Number(p.price).toFixed(2) + '</span>' + statusCell(p) + '</div></div>' +
+                '<button type="button" class="row-toggle" aria-expanded="' + open + '" aria-label="Show details and actions"><i class="fa-solid fa-chevron-down"></i></button>' +
+                '</div></td>';
+        }
+        function rowOpen(p) { return '<tr data-id="' + p.productId + '"' + (openRows.has(p.productId) ? ' class="open"' : '') + '>'; }
         function statusCell(p) {
             const key = String(p.status || '').toUpperCase();
             const label = STATUS_LABELS[key] || p.status || '-';
             const lock = (key === 'SOLD' && p.lockedByOrderId) ? '<span class="lock-note">Order #' + esc(p.lockedByOrderId) + '</span>' : '';
-            return '<span class="tag ' + esc(key.toLowerCase()) + '">' + esc(label) + '</span>' + lock;
+            const fresh = p.isNew ? '<span class="tag new" title="Added recently: shown in New Arrivals">New</span>' : '';
+            return '<span class="tag ' + esc(key.toLowerCase()) + '">' + esc(label) + '</span>' + fresh + lock;
         }
 
         function renderSummary() {
@@ -167,6 +236,14 @@
             document.getElementById('sumSold').textContent = n(p => p.status === 'SOLD');
             document.getElementById('sumDraft').textContent = n(p => p.status === 'DRAFT');
             document.getElementById('sumDeleted').textContent = n(isDeleted);
+            document.getElementById('sumNew').textContent = n(p => p.isNew === true);
+        }
+
+        // A product can be in several categories (p.categories, main one first).
+        function catsOf(p) { return (Array.isArray(p.categories) && p.categories.length) ? p.categories : (p.category ? [p.category] : []); }
+        function catPills(p) {
+            const list = catsOf(p);
+            return list.length ? list.map(c => '<span class="cat-pill">' + esc(c) + '</span>').join(' ') : '<span class="cat-pill">-</span>';
         }
 
         function fillCategoryFilter() {
@@ -174,7 +251,7 @@
             const wanted = select.value || urlParams.get('category') || '';
             const names = categoryNames.slice();
             // A category that only exists on products (older data) is still filterable.
-            all.forEach(p => { if (p.category && !names.some(c => c.toLowerCase() === p.category.toLowerCase())) names.push(p.category); });
+            all.forEach(p => catsOf(p).forEach(pc => { if (pc && !names.some(c => c.toLowerCase() === pc.toLowerCase())) names.push(pc); }));
             if (wanted && !names.some(c => c.toLowerCase() === wanted.toLowerCase())) names.push(wanted);
             select.innerHTML = '<option value="">All categories</option>' +
                 names.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
@@ -197,24 +274,24 @@
             const cat = document.getElementById('categoryFilter').value.toLowerCase();
             // "All statuses" never shows deleted items; pick Deleted to see (and restore) them.
             const list = all.filter(p =>
-                (st ? p.status === st : !isDeleted(p)) &&
-                (!cat || String(p.category || '').toLowerCase() === cat) &&
-                (!q || [p.itemName, p.category].join(' ').toLowerCase().includes(q)));
+                (st === 'NEW' ? p.isNew === true : (st ? p.status === st : !isDeleted(p))) &&
+                (!cat || catsOf(p).some(c => String(c).toLowerCase() === cat)) &&
+                (!q || [p.itemName].concat(catsOf(p)).join(' ').toLowerCase().includes(q)));
             const base = all.filter(p => st === 'DELETED' ? isDeleted(p) : !isDeleted(p)).length;
             document.getElementById('count').textContent = list.length + ' of ' + base + (st === 'DELETED' ? ' deleted products' : ' products');
             const tbody = document.getElementById('rows');
-            if (!list.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty">' + (st === 'DELETED' ? 'No deleted products.' : 'No products found.') + '</td></tr>'; return; }
+            if (!list.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty">' + (st === 'DELETED' ? 'No deleted products.' : st === 'NEW' ? 'No new arrivals right now.' : 'No products found.') + '</td></tr>'; return; }
             tbody.innerHTML = list.map(p => {
                 const deleted = isDeleted(p);
                 const image = p.imagePath || './images/default-product.png';
                 const thumb = '<img class="thumb" src="' + esc(image) + '" alt="" onerror="this.onerror=null;this.src=\'./images/default-product.png\'">';
                 if (deleted) {
-                    return '<tr><td><div class="item-cell">' + thumb + '<span class="item-name">' + esc(p.itemName) + '</span></div></td>' +
-                        '<td><span class="cat-pill">' + esc(p.category || '-') + '</span></td>' +
-                        '<td class="price">&#8369;' + Number(p.price).toFixed(2) + '</td>' +
-                        '<td>' + esc(p.size || '-') + '</td>' +
-                        '<td>' + statusCell(p) + '</td>' +
-                        '<td><div class="row-actions">' +
+                    return rowOpen(p) + itemCell(p, thumb) +
+                        '<td data-label="Category">' + catPills(p) + '</td>' +
+                        '<td class="price col-price" data-label="Price">&#8369;' + Number(p.price).toFixed(2) + '</td>' +
+                        '<td data-label="Size">' + esc(p.size || '-') + '</td>' +
+                        '<td class="col-status" data-label="Status">' + statusCell(p) + '</td>' +
+                        '<td class="cell-actions"><div class="row-actions">' +
                         '<button class="btn ok" onclick="restoreProduct(' + p.productId + ', this)">Restore</button>' +
                         '<button class="btn bad" onclick="purge(' + p.productId + ', this)">Delete permanently</button></div></td></tr>';
                 }
@@ -224,12 +301,12 @@
                 if (p.status === 'AVAILABLE') visibility = '<button class="btn warn" onclick="moderate(' + p.productId + ',\'DRAFT\', this)">Hide</button>';
                 else if (p.status === 'SOLD') visibility = '<button class="btn warn" disabled title="Sold items cannot be hidden' + (p.lockedByOrderId ? ' until order #' + esc(p.lockedByOrderId) + ' is cancelled' : '') + '">Hide</button>';
                 else if (p.status === 'DRAFT') visibility = '<button class="btn ok" onclick="moderate(' + p.productId + ',\'AVAILABLE\', this)">Restore</button>';
-                return '<tr><td><div class="item-cell">' + thumb + '<span class="item-name">' + esc(p.itemName) + '</span></div></td>' +
-                    '<td><span class="cat-pill">' + esc(p.category || '-') + '</span></td>' +
-                    '<td class="price">&#8369;' + Number(p.price).toFixed(2) + '</td>' +
-                    '<td><select class="quick" data-field="size" data-id="' + p.productId + '" aria-label="Size">' + optionList(SIZES, p.size, 'No size') + '</select></td>' +
-                    '<td>' + statusCell(p) + '</td>' +
-                    '<td><div class="row-actions">' +
+                return rowOpen(p) + itemCell(p, thumb) +
+                    '<td data-label="Category">' + catPills(p) + '</td>' +
+                    '<td class="price col-price" data-label="Price">&#8369;' + Number(p.price).toFixed(2) + '</td>' +
+                    '<td data-label="Size">' + esc(p.size || '-') + '</td>' +
+                    '<td class="col-status" data-label="Status">' + statusCell(p) + '</td>' +
+                    '<td class="cell-actions"><div class="row-actions">' +
                     '<a class="btn" href="editproduct.php?productId=' + p.productId + '" style="text-decoration:none;display:inline-block;">Edit</a>' +
                     visibility +
                     '<button class="btn bad" onclick="del(' + p.productId + ', this)">Delete</button></div></td></tr>';
@@ -247,6 +324,7 @@
                 fillCategoryFilter();
                 let wantedStatus = (urlParams.get('status') || '').toUpperCase();
                 if (wantedStatus === 'HIDDEN') wantedStatus = 'DRAFT';   // old links
+                if (!wantedStatus && (urlParams.get('filter') || '').toLowerCase() === 'new') wantedStatus = 'NEW';
                 const statusSelect = document.getElementById('statusFilter');
                 if (!statusSelect.dataset.ready) { if (wantedStatus && Array.from(statusSelect.options).some(o => o.value === wantedStatus)) statusSelect.value = wantedStatus; statusSelect.dataset.ready = '1'; }
                 renderSummary(); render();
@@ -254,27 +332,17 @@
             catch (e) { document.getElementById('rows').innerHTML = '<tr><td colspan="6" class="empty">Could not load products.</td></tr>'; }
         }
 
-        // Quick edit: change the size right in the list.
-        async function quickEdit(select) {
-            const id = Number(select.dataset.id);
-            const field = select.dataset.field;
-            const product = all.find(p => p.productId === id);
-            if (!product) return;
-            const previous = product[field] == null ? '' : product[field];
-            if (select.value === previous) return;
-            select.disabled = true; select.classList.add('saving');
-            try {
-                const updated = await apiJson('/api/products/' + id, 'PUT', { [field]: select.value });
-                Object.assign(product, updated);
-                ukayToast('Size updated.');
-                renderSummary(); render();
-            } catch (e) {
-                if (e.message !== 'auth') ukayToast('Could not update product: ' + e.message, {type:'error'});
-                select.value = previous; select.disabled = false; select.classList.remove('saving');
-            }
-        }
-        document.getElementById('rows').addEventListener('change', function (ev) {
-            if (ev.target.matches('select.quick')) quickEdit(ev.target);
+        // Phones: tap a product (or its arrow) to show / hide its details and buttons.
+        document.getElementById('rows').addEventListener('click', function (ev) {
+            if (!window.matchMedia('(max-width: 700px)').matches) return;
+            if (!ev.target.closest('.cell-item')) return;
+            const tr = ev.target.closest('tr');
+            const id = Number(tr && tr.dataset.id);
+            if (!id) return;
+            const open = tr.classList.toggle('open');
+            if (open) openRows.add(id); else openRows.delete(id);
+            const btn = tr.querySelector('.row-toggle');
+            if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
 
         async function moderate(id, status, button) {

@@ -126,7 +126,11 @@ erDiagram
 ```
 
 ## Updating a database that already has data
-`schema.sql` is for fresh installs only (it drops every table). If your live database was created before the Categories page
+`schema.sql` is for fresh installs only (it drops every table). **Usernames:** if your live database has no `users.username` column yet, run `database/add_username.sql` once BEFORE using this version of the code (registration, login and profile need the column). Existing users get a username from the start of their email (made unique automatically) and can change it in Edit Profile.
+
+**Forgot password:** run `database/add_password_resets.sql` once. Reset links are sent with PHP `mail()` (From = `MAIL_FROM`) and expire after 1 hour. Set `APP_URL` on your hosting so the link points to your real site. If the server cannot send email (XAMPP, many free hosts), set `RESET_SHOW_LINK=1` (env var, or `define('RESET_SHOW_LINK', true);` in `includes/config.local.php`) and the reset link is shown on the Forgot Password page instead - for demos only. A failed email also writes the link to the PHP error log.
+
+If your live database was created before the Categories page
 existed, run just these statements in phpMyAdmin instead of re-importing, so nothing is lost:
 ```sql
 CREATE TABLE IF NOT EXISTS categories (

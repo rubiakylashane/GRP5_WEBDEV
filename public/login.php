@@ -30,15 +30,17 @@
             <div class="form-group">
                 <label for="email" class="login-label"
                   style="font-size: 14px !important;">
-                     EMAIL
+                     EMAIL OR USERNAME
 </label>
 
                 <input
-                    type="email"
+                    type="text"
                     id="email"
                     name="email"
-                    placeholder="Enter your email"
-                    autocomplete="email"
+                    placeholder="Enter your email or username"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
                     required
                 >
             </div>
@@ -54,6 +56,10 @@
                     autocomplete="current-password"
                     required
                 >
+            </div>
+
+            <div style="text-align:right; margin:-6px 0 16px;">
+                <a href="./forgotpassword.php" style="font-family:'Inter',sans-serif; font-size:12px; color:var(--link-orange); text-decoration:underline;">Forgot password?</a>
             </div>
 
             <button type="submit" class="btn-login">
@@ -84,11 +90,11 @@
             window.location.href = role === 'admin' ? './admin.php' : HOME_URL;
         }
 
-        async function loginUser(email, password) {
+        async function loginUser(login, password) {
             const response = await fetch('./api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password })
+                body: JSON.stringify({ login, password })
             });
 
             if (!response.ok) {
@@ -105,6 +111,12 @@
             messageElement.className = `message ${type}`;
         }
 
+        const urlParams = new URLSearchParams(window.location.search);
+
+        if (urlParams.get('reset') === '1') {
+            showMessage('Password changed. Log in with your new password.', 'info');
+        }
+
         if (urlParams.get('loggedOut') === '1') {
             showMessage('You have been logged out successfully.', 'info');
         }
@@ -117,7 +129,7 @@
                 const password = document.getElementById('password').value;
 
                 if (!email || !password) {
-                    showMessage('Email and password are required.');
+                    showMessage('Email or username and password are required.');
                     return;
                 }
 
@@ -134,6 +146,7 @@
                     sessionStorage.setItem('currentUserId', data.userId);
                     sessionStorage.setItem('currentUserRole', data.role);
                     sessionStorage.setItem('currentUserEmail', data.email);
+                    sessionStorage.setItem('currentUsername', data.username || '');
                     sessionStorage.setItem('currentUserFullName', data.fullName);
 
                     if (String(data.role || '').toLowerCase() === 'admin') {

@@ -358,7 +358,8 @@ body {
 }
 
 .category-card {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0; /* Prevents uneven card widths */
     background: transparent !important; /* 🔥 Clears background boxes entirely */
     border: none !important; /* 🔥 Ensures zero restrictive borders */
     text-align: center;
@@ -378,9 +379,10 @@ body {
 
 .category-card img {
     width: 100%; /* Spans across entire grid slot smoothly */
+    aspect-ratio: 1 / 1; /* Every category picture is the exact same square size */
     height: auto;
     max-height: 140px; 
-    object-fit: contain; 
+    object-fit: cover; 
     display: block;
     background: transparent !important;
     margin-bottom: 14px; 
@@ -394,6 +396,36 @@ body {
     text-transform: uppercase;
     display: block;
     margin-top: auto;
+}
+
+/* Shop by Category - mobile: equal-size cards in a clean grid */
+@media (max-width: 1000px) {
+    .category-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px 12px;
+    }
+    .category-card {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    .category-card img {
+        width: 100%;
+        max-width: none;
+        max-height: none; /* lets aspect-ratio keep all images identical */
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+    }
+}
+
+@media (max-width: 480px) {
+    .category-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px 12px;
+    }
+    .category-card img {
+        margin-bottom: 8px;
+    }
 }
 
 /* ==========================================================================
@@ -1014,4 +1046,4 @@ body {
     width: 160px; /* Adjust this to make the bar wider or narrower */
     opacity: 1;
     padding-left: 5px;
-}   
+}

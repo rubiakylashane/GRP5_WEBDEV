@@ -7,6 +7,7 @@ const PRODUCT_STATUSES = ['AVAILABLE', 'DRAFT', 'SOLD', 'DELETED'];
 // Statuses an admin can pick by hand. DELETED is only reached through Delete / Restore.
 const PRODUCT_EDITABLE_STATUSES = ['AVAILABLE', 'DRAFT', 'SOLD'];
 const PUBLIC_VISIBLE_SQL = "p.status = 'AVAILABLE'";
+const PRODUCT_MAX_CATEGORIES = 3;   // most categories one product can be in (its main one + extras)
 
 function product_select(): string
 {
@@ -47,6 +48,94 @@ function resolve_product_category(?string $given): string
         fail(400, 'Unknown category "' . $given . '". Add it on the Categories page first.');
     }
     return $name;
+}
+
+// ---------- More than one category per product ----------
+// products.category = the MAIN category (kept so analytics and older pages keep working).
+// product_extra_categories = the ADDITIONAL categories. A product shows up in every category it has.
+// Being new (date_added in the last 7 days) never depends on categories.
+function extra_categories_ready(): bool
+{
+    static $ready = null;
+    if ($ready === null) {
+        $ready = (bool)q("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'product_extra_categories'")->fetchColumn();
+    }
+    return $ready;
+}
+
+// SQL condition: product alias $p is in the category given by SQL expression $cat (a ? placeholder or a column).
+// Uses 2 placeholders when $cat is '?', so callers pass the value twice (see in_category_params()).
+function in_category_sql(string $p, string $cat): string
+{
+    if (!extra_categories_ready()) {
+        return "$p.category = $cat";
+    }
+    return "($p.category = $cat OR EXISTS (SELECT 1 FROM product_extra_categories pec WHERE pec.product_id = $p.product_id AND pec.category = $cat))";
+}
+
+function in_category_params(string $name): array
+{
+    return extra_categories_ready() ? [$name, $name] : [$name];
+}
+
+// The categories sent by the admin form: "categories" (a list) or the old single "category". First one = main category.
+function product_category_list(array $b): array
+{
+    $given = [];
+    if (isset($b['categories']) && is_array($b['categories'])) {
+        $given = $b['categories'];
+    } elseif (isset($b['category'])) {
+        $given = [$b['category']];
+    }
+    $names = [];
+    foreach ($given as $g) {
+        $g = clean_text(is_string($g) ? mb_substr($g, 0, CATEGORY_MAX_LENGTH) : '');
+        if ($g === null || $g === '') {
+            continue;
+        }
+        $name = resolve_product_category($g);
+        if (!in_array($name, $names, true)) {
+            $names[] = $name;
+        }
+    }
+    if (!$names) {
+        $names[] = resolve_product_category(null);
+    }
+    if (count($names) > PRODUCT_MAX_CATEGORIES) {
+        fail(400, 'Please choose at most ' . PRODUCT_MAX_CATEGORIES . ' categories.');
+    }
+    if (count($names) > 1 && !extra_categories_ready()) {
+        fail(500, 'The database needs one update: run database/add_product_categories.sql in phpMyAdmin (see README), then try again.');
+    }
+    return $names;
+}
+
+function save_extra_categories(int $productId, array $names): void
+{
+    if (!extra_categories_ready()) {
+        return;
+    }
+    q('DELETE FROM product_extra_categories WHERE product_id = ?', [$productId]);
+    foreach (array_slice($names, 1) as $n) {
+        q('INSERT INTO product_extra_categories (product_id, category) VALUES (?, ?)', [$productId, $n]);
+    }
+}
+
+// Adds "categories" (main category first, then the others A-Z) to products already run through map_product().
+function with_categories(array $products): array
+{
+    $extra = [];
+    if ($products && extra_categories_ready()) {
+        $ids = array_map(fn($p) => (int)$p['productId'], $products);
+        $rows = q('SELECT product_id, category FROM product_extra_categories WHERE product_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY category', $ids)->fetchAll();
+        foreach ($rows as $r) {
+            $extra[(int)$r['product_id']][] = $r['category'];
+        }
+    }
+    return array_map(function ($p) use ($extra) {
+        $p['categories'] = array_values(array_unique(array_merge([$p['category']], $extra[$p['productId']] ?? [])));
+        return $p;
+    }, $products);
 }
 
 // ---------- Sold lock ----------
@@ -109,8 +198,10 @@ function product_fields(array $b, bool $partial, bool $isAdmin = false): array
         }
         $out['price'] = round((float)$price, 2);
     }
-    if ($has('category') || !$partial) {
-        $out['category'] = resolve_product_category(clean_text(str_field($b, 'category', CATEGORY_MAX_LENGTH)));
+    if ($has('categories') || $has('category') || !$partial) {
+        $names = product_category_list($b);
+        $out['category'] = $names[0];     // main category
+        $out['_categories'] = $names;     // not a column: split off by the caller
     }
     if ($has('stockQuantity') || !$partial) {
         $s = $b['stockQuantity'] ?? 1;
@@ -145,13 +236,17 @@ function product_image_from_upload(): ?string
 }
 
 // ---------- Listing ----------
-function list_public_products(?string $category, ?string $search, int $limit = 200): array
+function list_public_products(?string $category, ?string $search, int $limit = 200, bool $onlyNew = false): array
 {
     $sql = product_select() . ' WHERE ' . PUBLIC_VISIBLE_SQL;
     $params = [];
+    if ($onlyNew) {   // ?filter=new : only new arrivals (same rule as the isNew flag)
+        $sql .= ' AND p.date_added >= ?';
+        $params[] = new_arrival_cutoff();
+    }
     if ($category !== null && $category !== '') {
-        $sql .= ' AND p.category = ?';
-        $params[] = $category;
+        $sql .= ' AND ' . in_category_sql('p', '?');   // a product in several categories is listed once in each
+        array_push($params, ...in_category_params($category));
     }
     if ($search !== null && $search !== '') {
         $sql .= ' AND (p.item_name LIKE ? OR p.description LIKE ? OR p.style LIKE ?)';
@@ -159,18 +254,18 @@ function list_public_products(?string $category, ?string $search, int $limit = 2
         array_push($params, $like, $like, $like);
     }
     $sql .= ' ORDER BY p.date_added DESC, p.product_id DESC LIMIT ' . (int)$limit;
-    return array_map('map_product', q($sql, $params)->fetchAll());
+    return with_categories(array_map('map_product', q($sql, $params)->fetchAll()));
 }
 
-route('GET', '/api/products', fn() => list_public_products($_GET['category'] ?? null, $_GET['q'] ?? ($_GET['search'] ?? null)));
+route('GET', '/api/products', fn() => list_public_products($_GET['category'] ?? null, $_GET['q'] ?? ($_GET['search'] ?? null), 200, strtolower((string)($_GET['filter'] ?? '')) === 'new'));
 
 route('GET', '/api/products/recommended', fn() => list_public_products($_GET['category'] ?? null, null, 30));
 
 route('GET', '/api/products/admin', function () {
     require_role('admin');
     $locks = sold_lock_map();
-    return array_map(fn($r) => map_product($r) + ['lockedByOrderId' => $locks[(int)$r['product_id']] ?? null],
-        q(product_select() . ' ORDER BY p.date_added DESC, p.product_id DESC')->fetchAll());
+    return with_categories(array_map(fn($r) => map_product($r) + ['lockedByOrderId' => $locks[(int)$r['product_id']] ?? null],
+        q(product_select() . ' ORDER BY p.date_added DESC, p.product_id DESC')->fetchAll()));
 });
 
 route('GET', '/api/products/(\d+)', function (int $id) {
@@ -182,7 +277,7 @@ route('GET', '/api/products/(\d+)', function (int $id) {
             fail(404, 'Product not found.');
         }
     }
-    $out = map_product($p);
+    $out = with_categories([map_product($p)])[0];
     if ($manager && $p['status'] === 'SOLD') {
         $out['lockedByOrderId'] = sold_lock_order_id($id);
     }
@@ -199,11 +294,14 @@ route('POST', '/api/admin/products', function () {
     $f['status'] = $f['status'] ?? 'AVAILABLE';
     $f['image_path'] = product_image_from_upload() ?? '/images/default-product.png';
     $f['date_added'] = date('Y-m-d H:i:s');
+    $cats = $f['_categories'];
+    unset($f['_categories']);
     q('INSERT INTO products (' . implode(',', array_keys($f)) . ') VALUES (' . implode(',', array_fill(0, count($f), '?')) . ')',
         array_values($f));
     $id = insert_id();
+    save_extra_categories($id, $cats);
     audit((int)$u['user_id'], "Added product #$id", 'products');
-    return map_product(find_product($id));
+    return with_categories([map_product(find_product($id))])[0];
 });
 
 route('PUT', '/api/products/(\d+)', function (int $id) {
@@ -222,13 +320,23 @@ route('PUT', '/api/products/(\d+)', function (int $id) {
     }
     if (isset($f['status']) && $f['status'] !== $p['status']) {
         assert_sold_change_allowed($p, $f['status']);
+        if ($p['status'] === 'DRAFT' && $f['status'] === 'AVAILABLE') {
+            $f['date_added'] = date('Y-m-d H:i:s');   // published now -> counts as a new arrival from today
+        }
     }
-    $sets = implode(', ', array_map(fn($c) => "$c = ?", array_keys($f)));
-    q("UPDATE products SET $sets WHERE product_id = ?", array_merge(array_values($f), [$id]));
+    $cats = $f['_categories'] ?? null;
+    unset($f['_categories']);
+    if ($f) {
+        $sets = implode(', ', array_map(fn($c) => "$c = ?", array_keys($f)));
+        q("UPDATE products SET $sets WHERE product_id = ?", array_merge(array_values($f), [$id]));
+    }
+    if ($cats !== null) {
+        save_extra_categories($id, $cats);
+    }
     if ($isAdmin) {
         audit((int)$u['user_id'], "Edited product #$id", 'products');
     }
-    return map_product(find_product($id));
+    return with_categories([map_product(find_product($id))])[0];
 });
 
 route('PUT', '/api/products/(\d+)/image', function (int $id) {

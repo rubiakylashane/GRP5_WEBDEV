@@ -310,6 +310,7 @@ function map_user(array $r, bool $full = true): array
     $u = [
         'userId'              => (int)$r['user_id'],
         'fullName'            => $r['full_name'],
+        'username'            => $r['username'] ?? null,
         'email'               => $r['email'],
         'role'                => $r['role'],
     ];
@@ -325,6 +326,28 @@ function map_user(array $r, bool $full = true): array
         ];
     }
     return $u;
+}
+
+// ---------- New arrivals ----------
+// A product is a "new arrival" when it is on sale (AVAILABLE) and its date_added is within the last
+// NEW_ARRIVAL_DAYS days. It is automatic: it never depends on categories. This is the ONE place the rule lives;
+// the shop pages and the admin pages all read the `isNew` flag that map_product() sends.
+function new_arrival_days(): int
+{
+    return defined('NEW_ARRIVAL_DAYS') ? max(1, (int)NEW_ARRIVAL_DAYS) : 7;
+}
+
+// Oldest date_added that still counts as new (Manila time, same format as the database).
+function new_arrival_cutoff(): string
+{
+    return date('Y-m-d H:i:s', time() - new_arrival_days() * 86400);
+}
+
+function is_new_arrival(array $r): bool
+{
+    return ($r['status'] ?? '') === 'AVAILABLE'
+        && !empty($r['date_added'])
+        && (string)$r['date_added'] >= new_arrival_cutoff();
 }
 
 function map_product(array $r): array
@@ -343,6 +366,7 @@ function map_product(array $r): array
         'imagePath'     => $r['image_path'],
         'status'        => $r['status'],
         'dateAdded'     => iso($r['date_added']),
+        'isNew'         => is_new_arrival($r),   // new arrival (automatic, last NEW_ARRIVAL_DAYS days)
     ];
     return $p;
 }
@@ -370,6 +394,7 @@ function map_order(array $r): array
         'totalAmount'     => (float)$r['total_amount'],
         'shippingAddress' => $r['shipping_address'],
         'paymentMethod'   => $r['payment_method'],
+        'paymentDetails'  => $r['payment_details'] ?? null,
         'shippingOption'  => $r['shipping_option'] ?? null,
         'shippingFee'     => isset($r['shipping_fee']) ? (float)$r['shipping_fee'] : null,
         'voucherCode'     => $r['voucher_code'] ?? null,

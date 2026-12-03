@@ -16,6 +16,8 @@
         body { margin: 0; font-family: Segoe UI, sans-serif; color: var(--ink); }
 
         /* ---- Summary cards ---- */
+        .auto-note { margin: 0 0 18px; padding: 12px 16px; background: var(--gold-soft); border: 1px solid var(--gold-hover); border-radius: 12px; font-size: 13px; line-height: 1.5; color: var(--ink); }
+        .auto-note a { color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--gold-hover); text-underline-offset: 3px; }
         .summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0 0 18px; }
         .stat-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 18px rgba(58, 46, 25, .06); min-width: 0; }
         .stat-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; background: var(--gold-soft); color: var(--charcoal); }
@@ -90,13 +92,25 @@
             .add-btn { flex: 1 1 100%; justify-content: center; }
             th, td { padding: 12px 14px; }
         }
+
+        /* Category names stay on one line (the table scrolls sideways if it needs the room) */
+        .cat-name { overflow-wrap: normal; word-break: normal; white-space: nowrap; }
+
+        /* Phones: [ search ........ ][ + ] on one row, Add Category is just a plus */
+        @media (max-width: 700px) {
+            body.admin-shell .tools { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 10px; align-items: center; }
+            body.admin-shell .tools .search-wrap { grid-column: 1; max-width: none; min-width: 0; }
+            body.admin-shell .tools .add-btn { grid-column: 2; width: 44px; height: 44px; padding: 0 !important; font-size: 16px !important; border-radius: 10px; }
+            body.admin-shell .tools .add-btn .add-label { display: none; }
+            body.admin-shell .tools input[type="text"] { height: 44px; font-size: 16px; } /* 16px stops iOS zooming in */
+        }
     </style>
     <?php admin_head(); ?>
 </head>
 <body class="admin-shell">
     <?php admin_open('categories'); ?>
         <h1>Categories</h1>
-        <p>Organise the catalog: add, rename or delete the categories your products belong to. Click a category or any count to see those items in Products.</p>
+        <p>Organise the catalog: add, rename or delete the categories your products belong to. Click a category or any count to see those items in Products. An item in more than one category is counted in each row below, but the cards above count it once.</p>
         <div class="summary" aria-label="Category summary">
             <div class="stat-card"><div class="stat-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z"/><path d="M7.5 7.5h.01"/></svg></div><div><div class="stat-label">Categories</div><div class="stat-value" id="sumCategories">-</div></div></div>
             <div class="stat-card"><div class="stat-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></div><div><div class="stat-label">Total items</div><div class="stat-value" id="sumTotal">-</div></div></div>
@@ -104,6 +118,7 @@
             <div class="stat-card"><div class="stat-icon sold"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div><div><div class="stat-label">Sold</div><div class="stat-value" id="sumSold">-</div></div></div>
             <div class="stat-card"><div class="stat-icon draft"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg></div><div><div class="stat-label">Draft</div><div class="stat-value" id="sumDraft">-</div></div></div>
         </div>
+        <div class="auto-note"><strong>New Arrivals is not a category.</strong> Items added in the last <?= (int)(defined('NEW_ARRIVAL_DAYS') ? NEW_ARRIVAL_DAYS : 7) ?> days are shown there automatically and drop off by themselves, so there is nothing to tick. <a href="adminproducts.php?filter=new"><span id="newCount">0</span> new right now</a></div>
         <section class="panel">
             <div class="panel-head">
                 <strong id="count">Loading...</strong>
@@ -112,7 +127,7 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                         <input id="searchInput" type="text" maxlength="50" placeholder="Search categories" aria-label="Search categories" autocomplete="off">
                     </div>
-                    <button type="button" class="btn ok add-btn" id="openAddBtn"><i class="fa-solid fa-plus"></i> Add Category</button>
+                    <button type="button" class="btn ok add-btn" id="openAddBtn" aria-label="Add category" title="Add category"><i class="fa-solid fa-plus"></i><span class="add-label"> Add Category</span></button>
                 </div>
             </div>
             <div class="table-scroll">
@@ -161,6 +176,7 @@
         }
 
         let categories = [];
+        let summary = null;   // distinct product totals from the server (a product in 2 categories counts once)
         let editingId = null;
         let searchTerm = '';
 
@@ -175,7 +191,8 @@
         }
 
         function renderSummary() {
-            const sum = key => categories.reduce((t, c) => t + (Number(c[key]) || 0), 0);
+            // Count each product once. Adding up the rows would count a product in 2 categories twice.
+            const sum = key => summary ? (Number(summary[key]) || 0) : categories.reduce((t, c) => t + (Number(c[key]) || 0), 0);
             document.getElementById('sumCategories').textContent = categories.length;
             document.getElementById('sumTotal').textContent = sum('total');
             document.getElementById('sumAvailable').textContent = sum('available');
@@ -212,8 +229,21 @@
             if (editingId !== null) { const i = document.getElementById('renameInput'); if (i) { i.focus(); i.select(); } }
         }
 
+        // How many items are New Arrivals right now (same server rule the shop uses).
+        async function loadNewCount() {
+            try {
+                const res = await fetch('/api/products?filter=new');
+                const list = res.ok ? await res.json() : [];
+                document.getElementById('newCount').textContent = Array.isArray(list) ? list.length : 0;
+            } catch (_) { /* the note still reads fine without the number */ }
+        }
+
         async function load() {
-            try { categories = await api('/api/admin/categories'); render(); }
+            loadNewCount();
+            try {
+                const [cats, sm] = await Promise.all([api('/api/admin/categories'), api('/api/admin/categories/summary').catch(() => null)]);
+                categories = cats; summary = sm; render();
+            }
             catch (e) { if (e.message !== 'auth') document.getElementById('count').textContent = 'Unavailable'; if (e.message !== 'auth') document.getElementById('rows').innerHTML = '<tr><td colspan="6" class="empty">Could not load categories. Have you run the latest database update?</td></tr>'; }
         }
 

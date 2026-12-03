@@ -16,6 +16,27 @@
         .pager-btn:disabled { opacity: .35; cursor: default; }
         .pager-foot { display: none; justify-content: flex-end; padding: 10px 20px; border-top: 1px solid var(--line); background: var(--cream); }
         .pager-foot.show { display: flex; }
+
+        /* ==== Mobile only. Desktop / tablet layouts above are untouched. ==== */
+        @media (max-width: 900px) {
+            body.admin-shell .table-scroll td:first-child { white-space: nowrap; overflow-wrap: normal; word-break: keep-all; } /* timestamp stays on one line (incl. AM/PM) */
+        }
+        @media (max-width: 600px) {
+            /* Header: entry count on the left, pager on the right (one row) */
+            body.admin-shell .panel > .panel-head { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; }
+            .panel-head .pager { margin-left: 0; flex: none; }
+            .pager-info { font-size: 12px; margin-right: 2px; }
+            .pager-btn { width: 40px; height: 40px; }
+            .pager-foot { justify-content: center; padding: 8px 14px; }
+
+            /* Filters: compact 2-column grid - Search full width, Who | Table, From | To, Reset full width */
+            body.admin-shell .panel > .filter-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 14px; align-items: end; }
+            .filter-bar .f { font-size: 11px; gap: 4px; min-width: 0; }
+            .filter-bar .f-search { grid-column: 1 / -1; }
+            body.admin-shell .filter-bar input, body.admin-shell .filter-bar select { height: 44px; font-size: 16px; padding: 0 10px; min-width: 0; width: 100%; }
+            body.admin-shell .filter-bar input[type="date"] { font-size: 15px; padding: 0 8px; }
+            body.admin-shell .filter-bar .btn { grid-column: 1 / -1; height: 44px; font-size: 13px; }
+        }
     </style>
     <?php admin_head(); ?>
 </head>
@@ -136,11 +157,11 @@
                 const date = log.timestamp ? new Date(log.timestamp).toLocaleString() : '-';
                 const isAdmin = log.role === 'admin';
                 return '<tr>' +
-                    '<td>' + esc(date) + '</td>' +
-                    '<td>' + esc(log.userName || 'Unknown user') + ' <span class="uid">#' + esc(log.userId || log.adminId || '-') + '</span></td>' +
-                    '<td><span class="role ' + (isAdmin ? 'admin' : 'customer') + '">' + (isAdmin ? 'Admin' : 'Customer') + '</span></td>' +
-                    '<td><span class="tag">' + esc(log.action || '-') + '</span></td>' +
-                    '<td>' + esc(log.tableAffected || '-') + '</td>' +
+                    '<td data-label="Timestamp">' + esc(date) + '</td>' +
+                    '<td data-label="User"><span>' + esc(log.userName || 'Unknown user') + ' <span class="uid">#' + esc(log.userId || log.adminId || '-') + '</span></span></td>' +
+                    '<td data-label="Role"><span class="role ' + (isAdmin ? 'admin' : 'customer') + '">' + (isAdmin ? 'Admin' : 'Customer') + '</span></td>' +
+                    '<td data-label="Action"><span class="tag">' + esc(log.action || '-') + '</span></td>' +
+                    '<td data-label="Table">' + esc(log.tableAffected || '-') + '</td>' +
                 '</tr>';
             }).join('');
         }

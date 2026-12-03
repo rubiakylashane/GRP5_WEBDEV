@@ -364,3 +364,128 @@ body.admin-shell button:disabled, body.admin-shell .btn:disabled { opacity: .55;
 .ad-prof-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .ad-prof-actions .btn { height: 40px; padding: 0 20px; font-size: 13px; }
 @media (max-width: 520px) { .ad-prof-dialog .field-row { grid-template-columns: 1fr; } }
+
+/* Edit profile: X button (phones only) */
+.ad-prof-close { display: none; }
+@media (max-width: 600px) {
+  .ad-prof-head { position: relative; padding-right: 40px; }
+  .ad-prof-close { display: grid; place-items: center; position: absolute; top: -4px; right: -4px; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ad-ink); font-size: 18px; cursor: pointer; }
+  .ad-prof-close:hover, .ad-prof-close:focus-visible { background: var(--ad-hover); outline: none; }
+}
+
+/* ==========================================================================
+   Responsive polish (tablet + phone) - shared by every admin page
+   ========================================================================== */
+
+/* ---- Tables: keep readable columns and scroll sideways instead of crushing the text ---- */
+.table-scroll { -webkit-overflow-scrolling: touch; max-width: 100%; }
+@media (max-width: 900px) {
+  body.admin-shell .table-scroll > table { min-width: 780px; }
+  body.admin-shell th, body.admin-shell td { overflow-wrap: break-word; word-break: normal; }
+  body.admin-shell td { min-width: 84px; }
+  body.admin-shell td .row-actions, body.admin-shell td .actions { flex-wrap: nowrap; }
+  body.admin-shell td .row-actions .btn, body.admin-shell td .actions .btn { white-space: nowrap; }
+}
+
+/* ---- Toolbars, filters and panel headers ---- */
+@media (max-width: 900px) {
+  body.admin-shell .panel-head { padding: 14px 16px; }
+  .tools { justify-content: flex-start; }
+  .search-wrap { max-width: none; }
+  .filter-bar { padding: 14px 16px; }
+}
+@media (max-width: 600px) {
+  body.admin-shell .panel-head { flex-direction: column; align-items: stretch; }
+  .tools { flex-direction: column; align-items: stretch; }
+  body.admin-shell .tools > * { width: 100%; flex: 0 0 auto !important; } /* column layout: never let a flex-basis turn into a height */
+  body.admin-shell .tools select, body.admin-shell .tools input[type="date"], body.admin-shell .filter-bar select, body.admin-shell .filter-bar input { width: 100%; min-width: 0; }
+  .filter-bar { flex-direction: column; align-items: stretch; }
+  .filter-bar > * { flex: 0 0 auto !important; }
+  .filter-bar .f, .filter-bar .f input, .filter-bar .f select, .filter-bar .btn { width: 100%; min-width: 0; }
+  body.admin-shell .add-btn { width: 100%; }
+}
+
+/* ---- Summary cards: an odd last card fills the row instead of leaving a gap ---- */
+@media (max-width: 700px) {
+  .summary:not(.cols-3) > .stat-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .stat-label { font-size: 10px; }
+}
+
+/* ---- Page header + content spacing on phones ---- */
+@media (max-width: 600px) {
+  .ad-topbar { gap: 8px; }
+  .ad-topbar-left, .ad-topbar-right { gap: 10px; }
+  .ad-brand-logo { height: 30px; }
+  .ad-main { padding: 18px 12px 40px; }
+  .ad-main > h1 + p { margin-bottom: 16px !important; font-size: 13px; }
+  .summary { gap: 10px; margin-bottom: 14px; }
+  .ad-main .stats { gap: 10px; }
+  .panel-note { padding: 12px 14px; }
+  body.admin-shell .tag, body.admin-shell .status, body.admin-shell .role { padding: 3px 9px; font-size: 10px; }
+}
+
+/* ---- Dialogs: sit inside the screen, scroll if tall, stack their buttons ---- */
+@media (max-width: 600px) {
+  .ad-overlay { padding: 10px; align-items: flex-end; }
+  .ad-dialog { padding: 20px 16px; border-radius: 14px; max-height: 94vh; }
+  .ad-prof-actions, .cust-dialog-actions, .v-dialog-actions { flex-direction: column-reverse; }
+  .ad-prof-actions .btn, .cust-dialog-actions .btn, .v-dialog-actions .btn { width: 100%; height: 44px; }
+  .ad-dialog input, .ad-dialog select, .ad-dialog textarea { font-size: 16px; } /* stops iOS zooming into fields */
+  .ad-user-menu { right: -4px; }
+  .ad-user-card { min-width: 200px; }
+}
+
+/* ---- Add / Edit product: stack the field rows and the action buttons ---- */
+@media (max-width: 700px) {
+  .ad-main .form-section { padding: 20px 16px; }
+  .ad-main .upload-section, .ad-main .preview-section { padding: 16px; }
+  .ad-main .upload-box { height: 240px; }
+  .ad-main .form-row { flex-direction: column; gap: 14px; margin-bottom: 14px; }
+  .ad-main .action-row { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 24px; }
+  .ad-main .action-row .btn-submit, .ad-main .action-row button { width: 100%; }
+  .ad-main .action-row .form-group { width: 100%; }
+  .ad-main .action-buttons { width: 100%; }
+  .ad-main .action-buttons button { flex: 1; }
+  .ad-main .form-group input, .ad-main .form-group select, .ad-main .form-group textarea { font-size: 16px; }
+}
+
+/* ==========================================================================
+   Mobile responsiveness fixes (admin side)
+   ========================================================================== */
+.ad-main { overflow-x: clip; }
+.ad-main img, .ad-main svg { max-width: 100%; }
+
+@media (max-width: 900px) {
+  /* Mobile browsers: 100vh includes the hidden address bar, so use the visible height */
+  .ad-layout { min-height: calc(100dvh - var(--ad-top-h)); }
+  .ad-sidebar { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
+  .ad-nav-item { padding: 13px 14px; } /* comfortable tap targets */
+  .ad-topbar { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+}
+
+@media (max-width: 600px) {
+  .ad-main { padding: 16px 12px 36px; }
+  .ad-main h1 { font-size: 22px; }
+  .ad-brand-logo { max-width: 80px; }
+  .ad-user-pill { max-width: 96px; font-size: 11px; padding: 5px 10px; }
+  .stat-value { font-size: 20px; }
+  .panel-head { padding: 12px; }
+  .panel-note { font-size: 11.5px; }
+  .ad-main .card { padding-left: 14px; padding-right: 14px; }
+  .row-actions .btn, .actions .btn { min-height: 34px; }
+}
+
+@media (max-width: 380px) {
+  .ad-user-pill { display: none; } /* the account menu already shows the name */
+  .summary { gap: 8px; }
+  .stat-card { padding: 12px 10px; gap: 8px; }
+  .stat-icon { width: 34px; height: 34px; }
+  .stat-value { font-size: 18px; }
+}
+
+
+/* Add / Edit product: the back button sits on its own row at the top-left (compact, never stretched) */
+.ad-main .layout-container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; }
+@media (max-width: 1000px) { .ad-main .layout-container { grid-template-columns: minmax(0, 1fr); } }
+.ad-main .layout-container > .gbb { grid-column: 1 / -1; justify-self: start; width: fit-content; max-width: 100%; margin: 0 0 -8px !important; }
+.ad-main .layout-container > .gbb .gbb-icon { width: 30px; height: 30px; }

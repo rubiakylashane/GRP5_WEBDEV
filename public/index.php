@@ -215,8 +215,8 @@
        
         <form id="modalLoginForm">
             <div class="form-group">
-                <label for="modalEmail" style="display: block; font-weight: bold; font-size: 14px; margin-bottom: 5px;">EMAIL</label>
-                <input type="email" id="modalEmail" placeholder="Enter your email" required>
+                <label for="modalEmail" style="display: block; font-weight: bold; font-size: 14px; margin-bottom: 5px;">EMAIL OR USERNAME</label>
+                <input type="text" id="modalEmail" placeholder="Enter your email or username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
             </div>
             
             <div style="margin-bottom: 20px; text-align: left;">
@@ -224,6 +224,10 @@
     <input id="modalPassword" type="password" placeholder="Enter your password" style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; box-sizing: border-box;">
     
     </div>
+
+            <div style="text-align:right; margin:-10px 0 16px;">
+                <a href="./forgotpassword.php" style="font-size:12px; color:#c2410c; text-decoration:underline;">Forgot password?</a>
+            </div>
 
 <button type="submit" class="btn-login" style="width: 100%; background-color: #fbce60; color: #000; border: none; padding: 12px; font-weight: bold; font-size: 14px; cursor: pointer; margin-bottom: 30px;">
     LOG IN

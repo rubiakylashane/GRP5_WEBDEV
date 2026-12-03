@@ -15,6 +15,32 @@
         .dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
         .dlg-actions .spacer { flex: 1; }
         .dlg-actions .btn { height: 38px; padding: 0 16px; font-size: 13px; }
+
+        /* ==== Mobile only. Desktop / tablet layouts above are untouched. ==== */
+        @media (max-width: 700px) {
+            /* Search and status filter side by side on one row */
+            body.admin-shell .panel-head .tools { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 8px; }
+            body.admin-shell .panel-head .tools > .search-wrap { flex: 1 1 0 !important; width: auto; max-width: none; min-width: 0; }
+            body.admin-shell .panel-head .tools > select { flex: 0 0 38% !important; width: 38%; min-width: 0; padding: 0 8px; font-size: 13px; text-overflow: ellipsis; }
+            body.admin-shell .panel-head .tools input[type="text"], body.admin-shell .panel-head .tools select { height: 44px; }
+            body.admin-shell .panel-head .tools input[type="text"] { font-size: 13px; padding-left: 34px; }
+        }
+        @media (max-width: 600px) {
+            /* Reply dialog sits in the middle of the screen */
+            body.admin-shell #overlay { align-items: center; justify-content: center; padding: 16px; }
+            body.admin-shell #overlay .ad-dialog { max-height: 88dvh; padding: 18px 16px 16px; border-radius: 16px; }
+            .ad-dialog h3 { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+            .meta { font-size: 12.5px; margin-bottom: 12px; overflow-wrap: anywhere; }
+            .msg-body, .reply-box { font-size: 14px; padding: 10px 12px; margin-bottom: 12px; }
+            .ad-dialog textarea { min-height: 110px; }
+
+            /* Buttons: Send reply on top (full width), then pairs, Close last (full width) */
+            body.admin-shell .dlg-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+            body.admin-shell .dlg-actions .spacer { display: none; }
+            body.admin-shell .dlg-actions .btn { width: 100%; height: 44px; padding: 0 10px; font-size: 13px; white-space: nowrap; }
+            body.admin-shell .dlg-actions #dSend { grid-column: 1 / -1; font-size: 14px; }
+            body.admin-shell .dlg-actions #dClose { grid-column: 1 / -1; }
+        }
     </style>
     <?php admin_head(); ?>
 </head>

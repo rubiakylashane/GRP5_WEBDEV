@@ -13,6 +13,7 @@
       <link rel="stylesheet" href="./css/ui-consistency.css">
     <script defer src="./js/password-visibility.js"></script>
     <style>
+      .navbar .brand-logo { height: 36px; width: auto; }
       /* Filter buttons: same flat, square, uppercase style as the shop's other buttons (btn-primary / btn-dark) */
       .filter-bar { width: 100%; max-width: 1000px; margin: 22px auto 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
       .filter-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
@@ -24,9 +25,67 @@
       .filter-chip.chip-new:hover { background: #fbce60; border-color: #fbce60; color: #000; }
       .filter-chip.chip-new.active { background: #fbce60; border-color: #fbce60; color: #000; }
       .new-badge { position: absolute; top: 10px; left: 10px; z-index: 2; background: #fbce60; color: #000; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; padding: 5px 9px; pointer-events: none; }
+      .hero-search-section { margin-top: 90px; }
+
+      /* Product card overlay (desktop = shown on hover) */
+      .item-hover-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.15); opacity: 0; transition: opacity 0.3s; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; box-sizing: border-box; }
+      .ov-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      .ov-name { background: #1a1a1a; color: #fff; font-size: 10px; font-weight: 700; padding: 6px 10px; text-transform: uppercase; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ov-zoom { flex: 0 0 auto; background: #fff; width: 28px; height: 28px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 13px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+      .ov-bottom { display: grid; grid-template-columns: 1fr 1fr; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+      .ov-price { background: #1a1a1a; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 8px; }
+      .btn-add-cart-action { background: #fff; color: #000; border: 1px solid #1a1a1a; font-size: 10px; font-weight: 700; text-transform: uppercase; cursor: pointer; padding: 8px; }
+
+      /* ---------- Mobile ---------- */
+      /* Page / category title (DISCOVER, TOPS, NEW ARRIVALS...) is centered on every screen size */
+      .hero-search-section .discover { max-width: none; text-align: center; }
+
+      /* Filter button (only used on phones; desktop keeps the always-visible chips) */
+      .filter-toggle { display: none; }
       @media (max-width: 640px) {
-        .filter-row { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
-        .filter-chip { flex: 0 0 auto; padding: 11px 18px; }
+        .filter-toggle { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 44px; margin: 0 -14px 0 4px; padding: 0; border: 0; border-left: 1px solid #000; background: #fff; color: #000; font-size: 16px; cursor: pointer; }
+        .filter-toggle[aria-expanded="true"] { background: #000; color: #fff; }
+        .filter-dot { position: absolute; top: 9px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #fbce60; border: 1px solid #000; }
+        .filter-dot[hidden] { display: none; }
+        .filter-bar { display: none; }
+        .filter-bar.open { display: block; animation: filterIn .16s ease-out; }
+        @keyframes filterIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+      }
+
+      @media (max-width: 640px) {
+        /* header block sits right under the navbar (same 90px header as the homepage) */
+        .navbar .brand-logo { height: 36px; width: auto; }
+        .hero-search-section { margin-top: 90px; padding: 12px 14px 4px !important; gap: 0 !important; }
+        .hero-search-section .discover { max-width: none !important; text-align: center; font-size: 24px; line-height: 34px; padding: 0 44px !important; box-sizing: border-box; }
+        .hero-search-section #globalBackBtn { top: 12px !important; left: 8px !important; }
+        .search-bar { height: auto; max-width: 100%; margin-top: 10px; }
+        .frame2 { width: 100%; height: 44px; padding: 0 14px; flex-wrap: nowrap; box-shadow: 2px 3px 0 rgba(0,0,0,0.18); }
+        .hero-search-section .search { min-width: 0; }
+        #searchResultsMeta { margin-top: 8px !important; font-size: 12px !important; }
+        #searchResultsHint[data-kind="popular"] { display: none; }   /* the chips below already cover the categories */
+        #searchResultsHint { margin-top: 2px !important; font-size: 11px !important; }
+
+        /* category filter: wraps into a tidy 3-column grid, no sideways scrolling */
+        .filter-bar { margin-top: 12px; }
+        .filter-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .filter-chip { min-width: 0; padding: 12px 2px; font-size: 11px; letter-spacing: 0.03em; text-align: center; white-space: nowrap; transform: none !important; }
+        .filter-chip.chip-new { grid-column: span 2; }
+
+        .section-container { padding: 0; }
+
+        /* product cards: compact, always-visible info strip at the bottom */
+        .new-badge { top: 6px; left: 6px; font-size: 9px; padding: 4px 7px; }
+        .item-hover-overlay { background: transparent; padding: 0; justify-content: flex-end; }
+        .ov-top { display: block; }
+        .ov-zoom { display: none; }
+        .ov-name { font-size: 10px; padding: 6px 8px; letter-spacing: 0.02em; }
+        .ov-bottom { box-shadow: none; }
+        .ov-price { font-size: 11px; padding: 0 6px; min-height: 36px; }
+        .btn-add-cart-action { font-size: 10px; padding: 0 4px; min-height: 36px; line-height: 1.1; }
+      }
+      @media (max-width: 340px) {
+        .filter-row { gap: 6px; }
+        .filter-chip { font-size: 10px; letter-spacing: 0.01em; }
       }
 
       /* Force aligned product grid */
@@ -85,32 +144,42 @@
     </style>
 </head>
   <body>
-    <!-- Navbar -->
-    <header class="navbar" style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; z-index: 9999;">    
-        <div class="nav-left">
-            <img src="./images/logo.png" alt="Ukay Ukay" class="brand-logo" style="height: 36px; width: auto;">
+    <!-- Navbar (same header as the homepage) -->
+    <header class="navbar" style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px);">
+        <div class="nav-left" style="position: relative; display: flex; align-items: center; gap: 30px;">
+            <div class="search-container" id="searchContainer">
+                <button class="icon-btn" id="searchToggleBtn" type="button">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+                <input type="text" id="searchInputField" class="search-input" placeholder="Search items...">
+            </div>
+
+            <img src="./images/logo.png" alt="Ukay Ukay" class="brand-logo">
         </div>
         <div class="nav-right">
-            <button class="icon-btn home-trigger" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
-            <button class="icon-btn profile-trigger" onclick="window.location.href='./ordermanagement.php'"><i class="fa-regular fa-user"></i></button>
-            <button class="icon-btn cart-trigger" onclick="window.location.href='./shoppingcart.php'"><i class="fa-solid fa-bag-shopping"></i></button>
-            <a href="./contact.php" class="icon-btn contact-trigger" aria-label="Contact us"><i class="fa-regular fa-envelope"></i></a>
+            <button class="icon-btn home-trigger" aria-label="Home" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
+            <button data-nav-cart class="icon-btn cart-trigger"><i class="fa-solid fa-bag-shopping"></i></button>
+            <a data-nav-profile href="./ordermanagement.php" class="icon-btn profile-trigger" aria-label="Order Management"><i class="fa-regular fa-user"></i></a>
         </div>
     </header>      
       
     <!-- Search Section -->
-    <section class="hero-search-section" style="margin-top: 90px;">
+    <section class="hero-search-section">
       <h1 class="discover" id="discoveryTitle">DISCOVER</h1>
       <div class="search-bar">
         <div class="frame2">
           <input class="search" id="discoverySearch" placeholder="Search items..." type="text" />
           <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true" style="cursor:pointer;" onclick="runSearch()"></i>
+          <button type="button" class="filter-toggle" id="filterToggle" aria-label="Filter by category" aria-expanded="false" aria-controls="filterBar">
+            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+            <span class="filter-dot" id="filterDot" hidden></span>
+          </button>
         </div>
       </div>
             <p id="searchResultsMeta" style="margin-top:10px;text-align:center;color:#444;font-size:13px;font-family:'Inter', sans-serif;"></p>
             <p id="searchResultsHint" style="margin-top:6px;text-align:center;color:#777;font-size:12px;font-family:'Inter', sans-serif;"></p>
       <!-- Category filter chips -->
-      <div class="filter-bar">
+      <div class="filter-bar" id="filterBar">
         <div class="filter-row" id="categoryChips"></div>
       </div>
     </section>
@@ -204,6 +273,24 @@
             chipsContainer.appendChild(chip);
         });
 
+        // Filter button (phones): opens/closes the category list; dot shows a filter is applied.
+        (function () {
+            const toggle = document.getElementById('filterToggle');
+            const bar = document.getElementById('filterBar');
+            const dot = document.getElementById('filterDot');
+            if (!toggle || !bar) return;
+            if (categoryParam || isNewView) dot.hidden = false;
+            function setOpen(open) {
+                bar.classList.toggle('open', open);
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
+            toggle.addEventListener('click', function () { setOpen(!bar.classList.contains('open')); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+            document.addEventListener('click', function (e) {
+                if (!bar.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
+            });
+        })();
+
         // New arrivals = products added within the last 7 days.
         const NEW_DAYS = 7;
         function addedTime(p) { const t = p && p.dateAdded ? new Date(p.dateAdded).getTime() : 0; return isNaN(t) ? 0 : t; }
@@ -215,7 +302,8 @@
         let recentIds = new Set();
         function computeNew(list) {
             const cutoff = Date.now() - NEW_DAYS * 86400000;
-            const recent = newestFirst(list).filter(function(p) { return addedTime(p) >= cutoff; });
+            // Use the server's isNew flag (one rule for the whole site); fall back to the date only if it is missing.
+            const recent = newestFirst(list).filter(function(p) { return typeof p.isNew === 'boolean' ? p.isNew : addedTime(p) >= cutoff; });
             recentIds = new Set(recent.map(function(p) { return p.productId || p.id; }));
             return recent;
         }
@@ -248,14 +336,14 @@
                         ${recentIds.has(pid) ? '<span class="new-badge">NEW</span>' : ''}
                         <img src="${img}" alt="${name}" class="discovery-product-image" onerror="this.onerror=null;this.src='./images/item1.jpg'">
                         
-                        <div class="item-hover-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.15);opacity:0;transition:opacity 0.3s;display:flex;flex-direction:column;justify-content:space-between;padding:12px;box-sizing:border-box;">
-                            <div style="display:flex;justify-content:space-between;align-items:center;">
-                                <div style="background:#1a1a1a;color:#fff;font-size:10px;font-weight:700;padding:6px 10px;text-transform:uppercase;">${name}</div>
-                                <div style="background:#fff;width:28px;height:28px;border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,0.1);"><i class="fa-solid fa-magnifying-glass"></i></div>
+                        <div class="item-hover-overlay">
+                            <div class="ov-top">
+                                <div class="ov-name">${name}</div>
+                                <div class="ov-zoom"><i class="fa-solid fa-magnifying-glass"></i></div>
                             </div>
-                            <div style="display:grid;grid-template-columns:1fr 1fr;box-shadow:0 4px 10px rgba(0,0,0,0.15);">
-                                <div style="background:#1a1a1a;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:8px;">₱${price}</div>
-                                <button class="btn-add-cart-action" data-product-id="${pid}" data-product-name="${name}" style="background:#fff;color:#000;border:1px solid #1a1a1a;font-size:10px;font-weight:700;text-transform:uppercase;cursor:pointer;padding:8px;">ADD TO CART</button>
+                            <div class="ov-bottom">
+                                <div class="ov-price">₱${price}</div>
+                                <button class="btn-add-cart-action" data-product-id="${pid}" data-product-name="${name}">ADD TO CART</button>
                             </div>
                         </div>
                     `;
@@ -304,8 +392,10 @@
         function buildKeywords(list) {
             const counts = {};
             list.forEach(function(p) {
-                const cat = (p.category || '').trim().toLowerCase();
-                if (cat) counts[cat] = (counts[cat] || 0) + 100;            // categories first
+                (Array.isArray(p.categories) && p.categories.length ? p.categories : [p.category]).forEach(function(c) {
+                    const cat = (c || '').trim().toLowerCase();
+                    if (cat) counts[cat] = (counts[cat] || 0) + 100;        // categories first
+                });
                 (p.itemName || '').toLowerCase().split(/[^a-z0-9]+/).forEach(function(w) {
                     if (w.length >= 3 && !STOP_WORDS.has(w) && !/^\d+$/.test(w)) counts[w] = (counts[w] || 0) + 1;
                 });
@@ -319,6 +409,7 @@
             if (!hint) return;
             const words = buildKeywords(allProducts);
             hint.textContent = '';
+            hint.dataset.kind = /^no matches/i.test(prefix) ? 'nomatch' : 'popular';
             if (!words.length) return;
             hint.appendChild(document.createTextNode(prefix));
             words.forEach(function(w, i) {
@@ -349,7 +440,7 @@
             // Keywords come from item names and categories
             const filtered = allProducts.filter(function(p) {
                 return (p.itemName || '').toLowerCase().includes(query) ||
-                        (p.category || '').toLowerCase().includes(query);
+                        (Array.isArray(p.categories) && p.categories.length ? p.categories : [p.category]).some(function(c) { return (c || '').toLowerCase().includes(query); });
             });
             if (meta) {
                 const noun = filtered.length === 1 ? 'item' : 'items';
@@ -394,6 +485,28 @@
                     '<div style="text-align:center;padding:60px;color:#666;"><p>Could not load products. Please try again.</p></div>';
             });
     </script>
+    <script>
+      // Header search: same expanding search bar as the homepage
+      document.addEventListener('DOMContentLoaded', function () {
+        const toggle = document.getElementById('searchToggleBtn');
+        const box = document.getElementById('searchContainer');
+        const input = document.getElementById('searchInputField');
+        if (!toggle || !box) return;
+        function run() {
+          const q = input.value.trim();
+          if (q) window.location.href = './discoverypage.php?search=' + encodeURIComponent(q);
+        }
+        toggle.addEventListener('click', function (e) {
+          e.preventDefault();
+          if (box.classList.contains('active') && input.value.trim()) { run(); return; }
+          box.classList.toggle('active');
+          if (box.classList.contains('active')) input.focus();
+        });
+        input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+        document.addEventListener('click', function (e) { if (!box.contains(e.target)) box.classList.remove('active'); });
+      });
+    </script>
+<script src="./js/cart-badge.js"></script>
   <script src="./js/back-button.js" data-target=".hero-search-section" data-fallback="./index.php"></script>
 <script src="./js/notifications.js"></script>
 </body>

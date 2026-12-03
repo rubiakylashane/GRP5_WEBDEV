@@ -19,6 +19,58 @@ function check_password(string $p): void
     }
 }
 
+// Usernames are stored lowercase, so "Maria_01" and "maria_01" are the same account name.
+// They can never contain "@", which is how login tells a username from an email.
+const RESERVED_USERNAMES = ['admin', 'administrator', 'root', 'support', 'staff', 'moderator', 'ukayukay'];
+
+// True once database/add_username.sql has been run (schema.sql already has the column).
+function users_has_username(): bool
+{
+    static $has = null;
+    if ($has === null) {
+        $has = (bool)q("SELECT 1 FROM information_schema.COLUMNS
+                        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'username'")->fetchColumn();
+    }
+    return $has;
+}
+
+function require_username_column(): void
+{
+    if (!users_has_username()) {
+        fail(500, 'The database needs one update: run database/add_username.sql in phpMyAdmin (see README), then try again.');
+    }
+}
+
+function normalize_username(string $u): string
+{
+    require_username_column();   // every place that saves or looks up a username passes through here first
+    return strtolower(trim($u));
+}
+
+function check_username(string $u, bool $allowReserved = false): void
+{
+    if (!preg_match('/^[a-z0-9][a-z0-9._]{2,29}$/', $u)) {
+        fail(400, 'Username must be 3-30 characters: lowercase letters, numbers, dots or underscores, starting with a letter or number.');
+    }
+    if (!$allowReserved && in_array($u, RESERVED_USERNAMES, true)) {
+        fail(400, 'That username is not available.');
+    }
+}
+
+function username_taken(string $u, int $exceptUserId = 0): bool
+{
+    return (bool)q('SELECT 1 FROM users WHERE username = ? AND user_id <> ?', [$u, $exceptUserId])->fetch();
+}
+
+// Two people saving the same email/username at the same moment: the UNIQUE keys decide, answer with a clean 409.
+function rethrow_duplicate(PDOException $e): void
+{
+    if ($e->getCode() === '23000') {
+        fail(409, stripos($e->getMessage(), 'username') !== false ? 'Username is already taken.' : 'Email is already registered.');
+    }
+    throw $e;
+}
+
 function clean_text(?string $s): ?string
 {
     return $s === null ? null : trim(strip_tags($s));
@@ -42,6 +94,7 @@ function sync_default_address(int $userId, string $fullName, ?string $phone, ?st
 route('POST', '/api/auth/register', function () {
     $b = body_json();
     $email = strtolower(str_field($b, 'email', 150, true));
+    $username = normalize_username((string)str_field($b, 'username', 30, true));
     $password = (string)($b['password'] ?? '');
     $fullName = clean_text(str_field($b, 'fullName', 150));
     if (!$fullName) {
@@ -57,6 +110,7 @@ route('POST', '/api/auth/register', function () {
     if (!valid_email($email)) {
         fail(400, 'Please enter a valid email address.');
     }
+    check_username($username);
     check_password($password);
     if (isset($b['confirmPassword']) && $b['confirmPassword'] !== $password) {
         fail(400, 'Passwords do not match.');
@@ -82,10 +136,17 @@ route('POST', '/api/auth/register', function () {
     if (q('SELECT 1 FROM users WHERE email = ?', [$email])->fetch()) {
         fail(409, 'Email is already registered.');
     }
+    if (username_taken($username)) {
+        fail(409, 'Username is already taken.');
+    }
     // Laging "buyer" (customer) ang bagong account. Hindi pwedeng mag-register bilang admin dito.
-    q('INSERT INTO users (full_name, email, password_hash, contact_no, address, role, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [$fullName, $email, password_hash($password, PASSWORD_DEFAULT), $contact, $address, 'buyer', date('Y-m-d H:i:s')]);
+    try {
+        q('INSERT INTO users (full_name, username, email, password_hash, contact_no, address, role, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [$fullName, $username, $email, password_hash($password, PASSWORD_DEFAULT), $contact, $address, 'buyer', date('Y-m-d H:i:s')]);
+    } catch (PDOException $e) {
+        rethrow_duplicate($e);
+    }
     $newId = insert_id();
     // The registration address becomes the default shipping address used at checkout.
     sync_default_address($newId, $fullName, $contact, $address, $zip);
@@ -97,12 +158,19 @@ route('POST', '/api/auth/register', function () {
 
 route('POST', '/api/auth/login', function () {
     $b = body_json();
-    $email = strtolower(str_field($b, 'email', 150, true));
+    // "login" is an email OR a username ("email" is still accepted for older clients).
+    // A username can never contain "@", so there is no way to mix the two up.
+    $login = strtolower((string)str_field($b, array_key_exists('login', $b) ? 'login' : 'email', 150, true));
     $password = (string)($b['password'] ?? '');
-    $row = q('SELECT * FROM users WHERE email = ?', [$email])->fetch();
-    // Parehong error message para hindi malaman kung existing ang email.
+    if (strpos($login, '@') === false) {
+        require_username_column();
+    }
+    $row = strpos($login, '@') !== false
+        ? q('SELECT * FROM users WHERE email = ?', [$login])->fetch()
+        : q('SELECT * FROM users WHERE username = ?', [$login])->fetch();
+    // Parehong error message para hindi malaman kung existing ang email / username.
     if (!$row || !password_verify($password, $row['password_hash'])) {
-        fail(401, 'Invalid email or password.');
+        fail(401, 'Invalid email/username or password.');
     }
     if ((int)$row['is_active'] !== 1) {
         fail(403, 'This account has been deactivated. Please contact support.');
@@ -117,8 +185,19 @@ route('POST', '/api/auth/login', function () {
         'userId'   => (int)$row['user_id'],
         'role'     => $row['role'],
         'email'    => $row['email'],
+        'username' => $row['username'] ?? null,
         'fullName' => $row['full_name'],
     ];
+});
+
+// Logging out only ends the session in the browser (the token is stateless), but we record it so it shows in the audit logs.
+// An expired token is fine: the person is leaving anyway, so this never fails.
+route('POST', '/api/auth/logout', function () {
+    $u = current_user(false);
+    if ($u) {
+        audit_user((int)$u['user_id'], 'Logged out', 'users');
+    }
+    return ['loggedOut' => true];
 });
 
 // ---------- Profile ----------
@@ -138,7 +217,7 @@ route('GET', '/api/profile/(\d+)', function (int $id) {
 });
 
 route('PUT', '/api/profile/(\d+)', function (int $id) {
-    require_self($id);
+    $self = require_self($id);
     $b = body_json();
     $sets = [];
     $params = [];
@@ -170,6 +249,18 @@ route('PUT', '/api/profile/(\d+)', function (int $id) {
         $sets[] = 'email = ?';
         $params[] = $email;
     }
+    if (array_key_exists('username', $b)) {
+        $username = normalize_username((string)str_field($b, 'username', 30, true));
+        $current = q('SELECT username FROM users WHERE user_id = ?', [$id])->fetchColumn();
+        if ($username !== $current) {   // saving the same username again is not an error
+            check_username($username, $self['role'] === 'admin');   // admins may keep names like "admin"
+            if (username_taken($username, $id)) {
+                fail(409, 'Username is already taken.');
+            }
+            $sets[] = 'username = ?';
+            $params[] = $username;
+        }
+    }
     if (!empty($b['password'])) {
         check_password((string)$b['password']);
         $sets[] = 'password_hash = ?';
@@ -179,7 +270,11 @@ route('PUT', '/api/profile/(\d+)', function (int $id) {
         fail(400, 'Nothing to update.');
     }
     $params[] = $id;
-    q('UPDATE users SET ' . implode(', ', $sets) . ' WHERE user_id = ?', $params);
+    try {
+        q('UPDATE users SET ' . implode(', ', $sets) . ' WHERE user_id = ?', $params);
+    } catch (PDOException $e) {
+        rethrow_duplicate($e);
+    }
     $fresh = q('SELECT * FROM users WHERE user_id = ?', [$id])->fetch();
     audit_user($id, 'Updated profile', 'users');
     if (array_key_exists('address', $b) || array_key_exists('contactNo', $b)) {
@@ -335,4 +430,123 @@ route('PUT', '/api/notifications/(\d+)/read', function (int $id) {
         fail(404, 'Notification not found.');
     }
     return ['read' => true];
+});
+
+// ---------- Forgot / reset password ----------
+const RESET_TOKEN_TTL = 3600;     // a reset link works for 1 hour
+const RESET_MAX_PER_HOUR = 3;     // reset emails per account per hour
+const RESET_INVALID = 'This reset link is invalid or has expired. Please request a new one.';
+
+function app_base_url(): string
+{
+    if (APP_URL !== '') {
+        return rtrim(APP_URL, '/');   // set APP_URL on hosting so the link can't be changed through the Host header
+    }
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+}
+
+function send_reset_email(string $to, string $name, string $link): bool
+{
+    $name = trim(preg_replace('/[\r\n]+/', ' ', $name));
+    $subject = '=?UTF-8?B?' . base64_encode('Reset your ' . SITE_NAME . ' password') . '?=';
+    $body = "Hi $name,\r\n\r\n"
+        . "We received a request to reset your " . SITE_NAME . " password. Open this link to choose a new one (it works for 1 hour):\r\n\r\n"
+        . "$link\r\n\r\n"
+        . "If you did not ask for this, you can ignore this email - your password stays the same.\r\n";
+    $headers = 'From: ' . SITE_NAME . ' <' . MAIL_FROM . ">\r\nContent-Type: text/plain; charset=UTF-8\r\n";
+    return (bool)@mail($to, $subject, $body, $headers);
+}
+
+// The reset row for a token from a link, or a 400. One message for every kind of "not valid".
+function find_valid_reset(string $token): array
+{
+    if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+        fail(400, RESET_INVALID);
+    }
+    $row = q('SELECT * FROM password_resets WHERE token_hash = ?', [hash('sha256', $token)])->fetch();
+    if (!$row || strtotime($row['expires_at']) < time()) {
+        fail(400, RESET_INVALID);
+    }
+    return $row;
+}
+
+// Step 1: email OR username -> a reset link by email. The answer is always the same, so nobody can use this to find out who has an account.
+route('POST', '/api/auth/forgot-password', function () {
+    $b = body_json();
+    $login = strtolower((string)str_field($b, array_key_exists('login', $b) ? 'login' : 'email', 150, true));
+    $reply = ['message' => 'If an account matches, we sent a password reset link to its email. Check your inbox and spam folder - the link works for 1 hour.'];
+
+    if (strpos($login, '@') === false) {
+        require_username_column();
+    }
+    $row = strpos($login, '@') !== false
+        ? q('SELECT * FROM users WHERE email = ?', [$login])->fetch()
+        : q('SELECT * FROM users WHERE username = ?', [$login])->fetch();
+    if (!$row || (int)$row['is_active'] !== 1) {
+        return $reply;
+    }
+    $recent = (int)q('SELECT COUNT(*) FROM password_resets WHERE user_id = ? AND created_at >= ?',
+        [$row['user_id'], date('Y-m-d H:i:s', time() - 3600)])->fetchColumn();
+    if ($recent >= RESET_MAX_PER_HOUR) {
+        return $reply;   // too many requests: quietly send nothing more
+    }
+
+    q('DELETE FROM password_resets WHERE user_id = ? AND expires_at < ?', [$row['user_id'], date('Y-m-d H:i:s')]);   // tidy old rows
+    $token = bin2hex(random_bytes(32));
+    q('INSERT INTO password_resets (user_id, token_hash, expires_at, created_at) VALUES (?,?,?,?)',
+        [$row['user_id'], hash('sha256', $token), date('Y-m-d H:i:s', time() + RESET_TOKEN_TTL), date('Y-m-d H:i:s')]);
+    $link = app_base_url() . '/resetpassword.php?token=' . $token;
+
+    if (!send_reset_email($row['email'], $row['full_name'], $link)) {
+        error_log('[ukay-reset] mail() failed. Reset link for user #' . $row['user_id'] . ': ' . $link);
+    }
+    audit_user((int)$row['user_id'], 'Requested a password reset', 'users');
+
+    if (APP_DEBUG || RESET_SHOW_LINK) {
+        $reply['devResetLink'] = $link;   // demo / local testing only (RESET_SHOW_LINK=1)
+    }
+    return $reply;
+});
+
+// Lets resetpassword.php tell the person at once if the link is no good
+route('GET', '/api/auth/reset-password/check', function () {
+    find_valid_reset((string)($_GET['token'] ?? ''));
+    return ['valid' => true];
+});
+
+// Step 2: new password from the link
+route('POST', '/api/auth/reset-password', function () {
+    $b = body_json();
+    $token = (string)str_field($b, 'token', 64, true);
+    $password = (string)($b['password'] ?? '');
+    $reset = find_valid_reset($token);
+    check_password($password);
+    if (isset($b['confirmPassword']) && $b['confirmPassword'] !== $password) {
+        fail(400, 'Passwords do not match.');
+    }
+    $user = q('SELECT * FROM users WHERE user_id = ?', [$reset['user_id']])->fetch();
+    if (!$user || (int)$user['is_active'] !== 1) {
+        fail(400, RESET_INVALID);
+    }
+
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        // The link works once: whoever deletes the row first wins
+        if (!q('DELETE FROM password_resets WHERE reset_id = ?', [$reset['reset_id']])->rowCount()) {
+            fail(400, RESET_INVALID);
+        }
+        q('UPDATE users SET password_hash = ? WHERE user_id = ?', [password_hash($password, PASSWORD_DEFAULT), $user['user_id']]);
+        q('DELETE FROM password_resets WHERE user_id = ?', [$user['user_id']]);   // every other link for this account stops working too
+        notify((int)$user['user_id'], 'Password changed', 'Your password was just changed. If this was not you, please contact support.');
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+    audit_user((int)$user['user_id'], 'Reset password with an emailed link', 'users');
+    return ['message' => 'Your password has been changed. You can now log in.'];
 });

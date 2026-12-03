@@ -115,7 +115,7 @@
         document.getElementById('productBrand').textContent = product.style || product.category || 'Fashion';
         document.getElementById('productPrice').textContent = formatPrice(product.price);
         document.getElementById('productCurrency').textContent = 'PHP';
-        document.getElementById('productCategory').textContent = `Category: ${product.category || 'N/A'}`;
+        document.getElementById('productCategory').textContent = `Category: ${((Array.isArray(product.categories) && product.categories.length) ? product.categories : [product.category]).filter(Boolean).join(', ') || 'N/A'}`;
         document.getElementById('productCondition').textContent = `Condition: ${product.itemCondition || 'N/A'}`;
         document.getElementById('productSize').textContent = `Size: ${product.size || 'N/A'}`;
         document.getElementById('productDescription').textContent = product.description || 'No description available for this item.';
@@ -162,43 +162,20 @@
         }
 
         if (checkoutButton) {
-          // CHECKOUT here means "buy this item": only this item goes to the placing-order page,
-          // whatever else is sitting in the cart.
+          // CHECKOUT = "buy this item now": go straight to the placing-order page with only this item.
+          // Nothing is added to the cart; the cart is left exactly as it was.
           checkoutButton.addEventListener('click', function (event) {
             const productId = (addToCartButton && addToCartButton.dataset.productId) ||
               new URLSearchParams(window.location.search).get('productId');
             const userId = sessionStorage.getItem('currentUserId');
-            const token = sessionStorage.getItem('authToken');
 
             if (!productId || !userId) {
               return window.location.href = './login.php';
             }
             event.stopPropagation();   // the page-wide handler would send the whole cart to checkout
 
-            const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
-            checkoutButton.disabled = true;
-
-            // Use the cart row if this item is already in the cart (no extra quantity), otherwise add it
-            fetch('/api/cart/user/' + encodeURIComponent(userId), { headers: headers })
-              .then(response => response.ok ? response.json() : [])
-              .then(rows => {
-                const mine = (rows || []).find(r => String((r.product && r.product.productId) || r.productId) === String(productId));
-                if (mine) return Number(mine.cartId);
-                return fetch(`/api/cart/add?userId=${encodeURIComponent(userId)}&productId=${encodeURIComponent(productId)}`, { method: 'POST', headers: headers })
-                  .then(response => {
-                    if (!response.ok) return response.text().then(text => { throw new Error(text || 'Unable to check out this item'); });
-                    return response.json();
-                  })
-                  .then(data => Number(data.cartId));
-              })
-              .then(cartId => {
-                sessionStorage.setItem('checkoutCartIds', JSON.stringify([cartId]));
-                window.location.href = './checkout.php';
-              })
-              .catch(error => {
-                checkoutButton.disabled = false;
-                ukayToast(error.message || 'Unable to check out this item.', { type: 'error' });
-              });
+            sessionStorage.removeItem('checkoutCartIds');   // no leftover cart selection
+            window.location.href = './checkout.php?buyNow=' + encodeURIComponent(productId);
           });
         }
       }

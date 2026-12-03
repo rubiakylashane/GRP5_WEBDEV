@@ -82,6 +82,8 @@ route('POST', '/api/admin/users', function () {
     if (!valid_email($email)) {
         fail(400, 'Please enter a valid email address.');
     }
+    $username = normalize_username((string)str_field($b, 'username', 30, true));
+    check_username($username, true);   // admins may hand out names that are reserved for customers
     check_password((string)($b['password'] ?? ''));
     $contact = clean_text(str_field($b, 'contactNo', 30));
     if ($contact && !preg_match('/^[0-9+\-\s()]{7,20}$/', $contact)) {
@@ -91,9 +93,16 @@ route('POST', '/api/admin/users', function () {
     if (q('SELECT 1 FROM users WHERE email = ?', [$email])->fetch()) {
         fail(409, 'Email is already registered.');
     }
-    q('INSERT INTO users (full_name, email, password_hash, contact_no, address, role, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [$fullName, $email, password_hash((string)$b['password'], PASSWORD_DEFAULT), $contact ?: null, $address ?: null, $newRole, date('Y-m-d H:i:s')]);
+    if (username_taken($username)) {
+        fail(409, 'Username is already taken.');
+    }
+    try {
+        q('INSERT INTO users (full_name, username, email, password_hash, contact_no, address, role, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [$fullName, $username, $email, password_hash((string)$b['password'], PASSWORD_DEFAULT), $contact ?: null, $address ?: null, $newRole, date('Y-m-d H:i:s')]);
+    } catch (PDOException $e) {
+        rethrow_duplicate($e);
+    }
     $newId = insert_id();
     sync_default_address($newId, $fullName, $contact ?: null, $address ?: null);
     audit($aid, 'Created ' . ($newRole === 'admin' ? 'admin' : 'customer') . " account #$newId", 'users');
@@ -115,13 +124,24 @@ route('PUT', '/api/admin/users/(\d+)', function (int $id) {
     if (q('SELECT 1 FROM users WHERE email = ? AND user_id <> ?', [$email, $id])->fetch()) {
         fail(409, 'Email is already registered.');
     }
+    $username = normalize_username((string)str_field($b, 'username', 30, true));
+    if ($username !== q('SELECT username FROM users WHERE user_id = ?', [$id])->fetchColumn()) {
+        check_username($username, true);
+        if (username_taken($username, $id)) {
+            fail(409, 'Username is already taken.');
+        }
+    }
     $contact = clean_text(str_field($b, 'contactNo', 30));
     if ($contact && !preg_match('/^[0-9+\-\s()]{7,20}$/', $contact)) {
         fail(400, 'Please enter a valid contact number.');
     }
     $address = clean_text(str_field($b, 'address', 255));
-    q('UPDATE users SET full_name = ?, email = ?, contact_no = ?, address = ? WHERE user_id = ?',
-        [$fullName, $email, $contact ?: null, $address ?: null, $id]);
+    try {
+        q('UPDATE users SET full_name = ?, username = ?, email = ?, contact_no = ?, address = ? WHERE user_id = ?',
+            [$fullName, $username, $email, $contact ?: null, $address ?: null, $id]);
+    } catch (PDOException $e) {
+        rethrow_duplicate($e);
+    }
     if ($address) {
         sync_default_address($id, $fullName, $contact ?: null, $address);
     }
@@ -193,7 +213,7 @@ function category_rows(?int $id = null): array
                    COUNT(p.product_id) AS total,
                    COALESCE(SUM(CASE WHEN p.status = 'AVAILABLE' THEN 1 ELSE 0 END), 0) AS available,
                    COALESCE(SUM(CASE WHEN p.status = 'SOLD' THEN 1 ELSE 0 END), 0) AS sold
-            FROM categories c LEFT JOIN products p ON p.category = c.name AND p.status <> 'DELETED'"
+            FROM categories c LEFT JOIN products p ON p.status <> 'DELETED' AND " . in_category_sql('p', 'c.name')
         . ($id !== null ? ' WHERE c.category_id = ?' : '')
         . ' GROUP BY c.category_id, c.name ORDER BY c.category_id';
     return array_map(function ($r) {
@@ -234,6 +254,20 @@ route('GET', '/api/admin/categories', function () {
     return category_rows();
 });
 
+// Totals for the cards on the Categories page. Each product is counted ONCE, even when it is in several
+// categories (adding up the category rows would count it in every category it belongs to).
+route('GET', '/api/admin/categories/summary', function () {
+    admin_id();
+    $r = q("SELECT COUNT(*) AS total,
+                   COALESCE(SUM(CASE WHEN status = 'AVAILABLE' THEN 1 ELSE 0 END), 0) AS available,
+                   COALESCE(SUM(CASE WHEN status = 'SOLD' THEN 1 ELSE 0 END), 0) AS sold
+            FROM products WHERE status <> 'DELETED'")->fetch();
+    $total = (int)$r['total'];
+    $available = (int)$r['available'];
+    $sold = (int)$r['sold'];
+    return ['total' => $total, 'available' => $available, 'sold' => $sold, 'hidden' => max(0, $total - $available - $sold)];
+});
+
 route('POST', '/api/admin/categories', function () {
     $aid = admin_id();
     $name = category_name_from_body();
@@ -260,6 +294,9 @@ route('PUT', '/api/admin/categories/(\d+)', function (int $id) {
     try {
         q('UPDATE categories SET name = ? WHERE category_id = ?', [$name, $id]);
         q('UPDATE products SET category = ? WHERE category = ?', [$name, $old['name']]);
+        if (extra_categories_ready()) {
+            q('UPDATE product_extra_categories SET category = ? WHERE category = ?', [$name, $old['name']]);
+        }
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
@@ -274,10 +311,13 @@ route('PUT', '/api/admin/categories/(\d+)', function (int $id) {
 route('DELETE', '/api/admin/categories/(\d+)', function (int $id) {
     $aid = admin_id();
     $cat = find_category($id);
-    $used = (int)q("SELECT COUNT(*) FROM products WHERE category = ? AND status <> 'DELETED'", [$cat['name']])->fetchColumn();
+    $used = (int)q("SELECT COUNT(*) FROM products p WHERE p.status <> 'DELETED' AND " . in_category_sql('p', '?'), in_category_params($cat['name']))->fetchColumn();
     if ($used > 0) {
         fail(409, '"' . $cat['name'] . '" still has ' . $used . ($used === 1 ? ' item' : ' items')
             . '. Move them to another category (or delete them) first.');
+    }
+    if (extra_categories_ready()) {
+        q('DELETE FROM product_extra_categories WHERE category = ?', [$cat['name']]);   // only products in the Deleted list can still have it
     }
     q('DELETE FROM categories WHERE category_id = ?', [$id]);
     audit($aid, "Deleted category #$id ({$cat['name']})", 'categories');

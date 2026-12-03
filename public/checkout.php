@@ -61,6 +61,22 @@
         .payment-option { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid #e5e5e5; border-radius:4px; cursor:pointer; margin-bottom:8px; }
         .payment-option input[type=radio] { accent-color:#fbce60; }
         .payment-name { flex:1; font-size:14px; font-weight:600; }
+        .payment-option.selected { border-color:#fbce60; background:#fffaf0; }
+        .pay-panel { display:grid; gap:14px; margin:-2px 0 12px; padding:16px; border:1px solid #fbce60; border-radius:4px; background:#fffdf7; }
+        .pay-panel[hidden] { display:none; }
+        .pay-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .pay-field { min-width:0; }
+        .pay-field label { display:block; font-size:12px; font-weight:700; margin-bottom:6px; }
+        .pay-field input { width:100%; padding:11px 12px; border:1px solid #ddd; border-radius:4px; font-family:'Inter'; font-size:14px; background:#fff; }
+        .pay-field input:focus { outline:none; border-color:#fbce60; box-shadow:0 0 0 3px rgba(251,206,96,.35); }
+        .pay-field.invalid input { border-color:#c0392b; box-shadow:0 0 0 3px rgba(192,57,43,.12); }
+        .field-error { font-size:12px; color:#c0392b; margin-top:6px; }
+        .field-error:empty { display:none; }
+        .card-input-wrap { position:relative; }
+        .card-input-wrap input { padding-right:84px; }
+        .card-brand { position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:11px; font-weight:800; letter-spacing:.05em; color:#555; pointer-events:none; }
+        .pay-hint { font-size:12px; color:#666; line-height:1.5; }
+        .pay-hint i { margin-right:4px; }
 
         /* Summary */
         .summary-line { display:flex; justify-content:space-between; font-size:14px; margin-bottom:12px; }
@@ -97,6 +113,59 @@
         #orderSuccessDialog .order-success-link { display:block; padding:14px 10px; margin-top:10px; border:1px solid #171717; border-radius:4px; font-size:13px; font-weight:700; text-decoration:none; color:#171717; }
         #orderSuccessDialog .order-success-primary { background:#171717; color:white; }
         #orderSuccessDialog .order-success-link:focus-visible { outline:3px solid #b58100; outline-offset:3px; }
+
+        /* ---------- RESPONSIVE ---------- */
+        .checkout-left, .checkout-right, .item-meta, .address-info, .shipping-label { min-width:0; }
+        .item-name, .address-full, .address-name { overflow-wrap:anywhere; }
+        .address-form input, .address-select { width:100%; }
+
+        /* Tablet: stack the form sections and the order summary */
+        @media (max-width: 900px) {
+            .checkout-wrap { flex-direction:column; align-items:stretch; gap:20px; margin:24px auto; }
+            .checkout-left { flex:none; width:100%; }
+            .checkout-right { flex:none; width:100%; position:static; }
+        }
+
+        /* Mobile */
+        @media (max-width: 600px) {
+            body { padding-top:64px; }
+            header { height:64px; padding:0 16px; }
+            header > div { gap:14px !important; }
+            header img { height:28px !important; }
+            .nav-btn { font-size:18px; }
+
+            .checkout-wrap { margin:16px auto 24px; padding:0 12px; gap:16px; }
+            .checkout-left { gap:16px; }
+            .section-card { padding:16px; }
+            .section-title { font-size:13px; margin-bottom:12px; }
+
+            .item-row { gap:12px; padding:12px 0; }
+            .item-row img { width:72px; height:72px; }
+            .item-name { font-size:13px; }
+            .item-price { margin-top:6px; }
+
+            .shipping-option, .payment-option { padding:12px 10px; gap:10px; }
+            .shipping-label, .payment-name { font-size:13px; }
+
+            /* 16px inputs stop iOS from zooming the page when a field is tapped */
+            .address-form input, .address-select, .voucher-form input, .pay-field input { font-size:16px; }
+            .pay-panel { padding:14px 12px; }
+            .address-form > div { flex-wrap:wrap; }
+            .btn-sm { padding:10px 16px; }
+
+            .summary-total { font-size:15px; }
+            .btn-place-order { padding:16px; font-size:13px; }
+        }
+
+        /* Small phones */
+        @media (max-width: 360px) {
+            .checkout-wrap { padding:0 8px; }
+            .section-card { padding:14px 12px; }
+            .item-row img { width:60px; height:60px; }
+            .voucher-form { flex-direction:column; }
+            .voucher-form .btn-sm { width:100%; }
+            .voucher-applied { flex-wrap:wrap; }
+        }
     </style>
     <link rel="stylesheet" href="./css/ui-consistency.css">
     <script defer src="./js/password-visibility.js"></script>
@@ -176,16 +245,48 @@
                     <span class="payment-name">GCash</span>
                     <i class="fa-solid fa-mobile-screen" style="font-size:18px;color:#007aff;"></i>
                 </label>
-                <label class="payment-option">
-                    <input type="radio" name="payment" value="PayMaya" id="payMaya">
-                    <span class="payment-name">PayMaya</span>
-                    <i class="fa-solid fa-wallet" style="font-size:18px;color:#00a650;"></i>
-                </label>
+                <div class="pay-panel" id="gcashPanel" hidden>
+                    <div class="pay-field" data-field="gcash">
+                        <label for="gcashNumber">GCash mobile number</label>
+                        <input type="tel" id="gcashNumber" inputmode="numeric" autocomplete="tel-national" placeholder="0917 123 4567" maxlength="16" aria-describedby="gcashNumberErr">
+                        <div class="field-error" id="gcashNumberErr" role="alert"></div>
+                    </div>
+                    <p class="pay-hint"><i class="fa-solid fa-circle-info"></i> Use the mobile number linked to your GCash account.</p>
+                </div>
+
                 <label class="payment-option">
                     <input type="radio" name="payment" value="Card" id="payCard">
                     <span class="payment-name">Credit / Debit Card</span>
                     <i class="fa-solid fa-credit-card" style="font-size:18px;color:#555;"></i>
                 </label>
+                <div class="pay-panel" id="cardPanel" hidden>
+                    <div class="pay-field" data-field="cardNumber">
+                        <label for="cardNumber">Card number</label>
+                        <div class="card-input-wrap">
+                            <input type="text" id="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="23" aria-describedby="cardNumberErr">
+                            <span class="card-brand" id="cardBrandBadge" aria-live="polite"></span>
+                        </div>
+                        <div class="field-error" id="cardNumberErr" role="alert"></div>
+                    </div>
+                    <div class="pay-field" data-field="cardName">
+                        <label for="cardName">Name on card</label>
+                        <input type="text" id="cardName" autocomplete="cc-name" placeholder="JUAN DELA CRUZ" maxlength="60" aria-describedby="cardNameErr">
+                        <div class="field-error" id="cardNameErr" role="alert"></div>
+                    </div>
+                    <div class="pay-row">
+                        <div class="pay-field" data-field="cardExpiry">
+                            <label for="cardExpiry">Expiry (MM/YY)</label>
+                            <input type="text" id="cardExpiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5" aria-describedby="cardExpiryErr">
+                            <div class="field-error" id="cardExpiryErr" role="alert"></div>
+                        </div>
+                        <div class="pay-field" data-field="cardCvv">
+                            <label for="cardCvv">CVV</label>
+                            <input type="password" id="cardCvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" aria-describedby="cardCvvErr">
+                            <div class="field-error" id="cardCvvErr" role="alert"></div>
+                        </div>
+                    </div>
+                    <p class="pay-hint"><i class="fa-solid fa-lock"></i> Your card number and CVV are only checked on this device. They are never saved or sent to our server.</p>
+                </div>
                 <label class="payment-option">
                     <input type="radio" name="payment" value="Cash on Delivery" id="payCod" checked>
                     <span class="payment-name">Cash on Delivery</span>
@@ -254,6 +355,14 @@
 
         function authHeader() { return token ? { 'Authorization': 'Bearer ' + token } : {}; }
 
+        // Direct checkout (CHECKOUT on the item page): ?buyNow=<productId>. Only that one item is ordered and
+        // nothing is added to the cart. Without it, this page works on the cart as before.
+        const buyNowProductId = parseInt(new URLSearchParams(window.location.search).get('buyNow'), 10) || 0;
+        function selectionPayload() {
+            return buyNowProductId ? { buyNow: { productId: buyNowProductId } }
+                                   : { cartIds: cartItems.map(i => Number(i.cartId)) };
+        }
+
         let cartItems = [];
         let addresses = [];
         let selectedAddressId = null;
@@ -294,7 +403,7 @@
             return fetch('/api/vouchers/validate', {
                 method: 'POST',
                 headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
-                body: JSON.stringify({ code: code, cartIds: cartItems.map(i => Number(i.cartId)) })
+                body: JSON.stringify(Object.assign({ code: code }, selectionPayload()))
             }).then(r => r.ok ? r.json() : r.text().then(t => { throw new Error(t || 'Could not apply this voucher.'); }));
         }
 
@@ -420,25 +529,44 @@
             .catch(() => alert('Could not save address. Please try again.'));
         }
 
-        // Load cart items
-        fetch('/api/cart/user/' + userId, { headers: authHeader() })
-            .then(r => r.ok ? r.json() : [])
-            .then(data => {
-                cartItems = data || [];
-                // Only the items ticked in the cart (if the user came from there)
-                try {
-                    const picked = JSON.parse(sessionStorage.getItem('checkoutCartIds') || 'null');
-                    if (Array.isArray(picked)) {
-                        const keep = new Set(picked.map(Number));
-                        cartItems = cartItems.filter(i => keep.has(Number(i.cartId)));
+        // Load the items to check out: the single "buy now" product, or the cart
+        if (buyNowProductId) {
+            fetch('/api/products/' + buyNowProductId)
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(product => {
+                    if (!product || product.status !== 'AVAILABLE' || Number(product.stockQuantity) < 1) {
+                        document.getElementById('checkoutItems').innerHTML = '<div class="empty-cart">This item is no longer available. <a href="./index.php">Continue shopping</a></div>';
+                        document.getElementById('placeOrderBtn').disabled = true;
+                        return;
                     }
-                } catch (e) {}
-                renderCheckoutItems();
-                updateSummary();
-            })
-            .catch(() => {
-                document.getElementById('checkoutItems').innerHTML = '<div class="empty-cart">Could not load cart items.</div>';
-            });
+                    cartItems = [{ cartId: null, quantity: 1, product: product }];
+                    renderCheckoutItems();
+                    updateSummary();
+                })
+                .catch(() => {
+                    document.getElementById('checkoutItems').innerHTML = '<div class="empty-cart">Could not load this item.</div>';
+                    document.getElementById('placeOrderBtn').disabled = true;
+                });
+        } else {
+            fetch('/api/cart/user/' + userId, { headers: authHeader() })
+                .then(r => r.ok ? r.json() : [])
+                .then(data => {
+                    cartItems = data || [];
+                    // Only the items ticked in the cart (if the user came from there)
+                    try {
+                        const picked = JSON.parse(sessionStorage.getItem('checkoutCartIds') || 'null');
+                        if (Array.isArray(picked)) {
+                            const keep = new Set(picked.map(Number));
+                            cartItems = cartItems.filter(i => keep.has(Number(i.cartId)));
+                        }
+                    } catch (e) {}
+                    renderCheckoutItems();
+                    updateSummary();
+                })
+                .catch(() => {
+                    document.getElementById('checkoutItems').innerHTML = '<div class="empty-cart">Could not load cart items.</div>';
+                });
+        }
 
         function renderCheckoutItems() {
             const container = document.getElementById('checkoutItems');
@@ -491,11 +619,187 @@
             });
         }
 
+        // ================= Payment: GCash + card =================
+        // The card number / CVV are validated here in the browser only. The server only ever receives
+        // the card type, last 4 digits and expiry; GCash sends the mobile number.
+        const $id = function (x) { return document.getElementById(x); };
+        const onlyDigits = function (s) { return String(s || '').replace(/\D/g, ''); };
+
+        function cardBrandOf(num) {
+            if (/^4/.test(num)) return { name: 'Visa', label: 'VISA', lengths: [13, 16, 19], cvv: 3 };
+            if (/^(5[1-5]|222[1-9]|22[3-9]\d|2[3-6]\d\d|27[01]\d|2720)/.test(num)) return { name: 'Mastercard', label: 'MASTERCARD', lengths: [16], cvv: 3 };
+            if (/^3[47]/.test(num)) return { name: 'American Express', label: 'AMEX', lengths: [15], cvv: 4 };
+            if (/^35(2[89]|[3-8]\d)/.test(num)) return { name: 'JCB', label: 'JCB', lengths: [16, 17, 18, 19], cvv: 3 };
+            return null;
+        }
+        function luhnOk(num) {
+            let sum = 0, dbl = false;
+            for (let i = num.length - 1; i >= 0; i--) {
+                let d = num.charCodeAt(i) - 48;
+                if (dbl) { d *= 2; if (d > 9) d -= 9; }
+                sum += d; dbl = !dbl;
+            }
+            return sum % 10 === 0;
+        }
+        function normalizeGcash(raw) {
+            let d = onlyDigits(raw);
+            if (d.startsWith('63') && d.length === 12) d = '0' + d.slice(2);   // +63 917 ... -> 0917 ...
+            return d;
+        }
+
+        // Each validator returns an error message, or '' when the value is fine.
+        const validators = {
+            gcash: function () {
+                const v = $id('gcashNumber').value.trim();
+                if (!v) return 'Enter your GCash mobile number.';
+                if (!/^09\d{9}$/.test(normalizeGcash(v))) return 'Enter a valid 11-digit mobile number, e.g. 0917 123 4567.';
+                return '';
+            },
+            cardNumber: function () {
+                const num = onlyDigits($id('cardNumber').value);
+                if (!num) return 'Enter your card number.';
+                const b = cardBrandOf(num);
+                if (!b) return 'We accept Visa, Mastercard, American Express and JCB cards.';
+                if (b.lengths.indexOf(num.length) === -1) return b.name + ' card numbers have ' + b.lengths.join(' or ') + ' digits.';
+                if (!luhnOk(num)) return 'This card number is not valid. Please check for typos.';
+                return '';
+            },
+            cardName: function () {
+                const v = $id('cardName').value.trim();
+                if (!v) return 'Enter the name shown on your card.';
+                if (!/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .'\-]+$/.test(v) || v.replace(/[^A-Za-zÀ-ÿ]/g, '').length < 2) return 'Use letters only (no numbers or symbols).';
+                return '';
+            },
+            cardExpiry: function () {
+                const v = $id('cardExpiry').value.trim();
+                const m = /^(\d{2})\/(\d{2})$/.exec(v);
+                if (!v) return 'Enter the expiry date.';
+                if (!m) return 'Enter the expiry as MM/YY.';
+                const month = Number(m[1]), year = 2000 + Number(m[2]);
+                if (month < 1 || month > 12) return 'Month must be between 01 and 12.';
+                const now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1;
+                if (year < cy || (year === cy && month < cm)) return 'This card has expired.';
+                if (year > cy + 20) return 'This expiry year looks too far ahead.';
+                return '';
+            },
+            cardCvv: function () {
+                const v = $id('cardCvv').value;
+                const b = cardBrandOf(onlyDigits($id('cardNumber').value));
+                const need = b ? b.cvv : 0;
+                if (!v) return 'Enter the CVV.';
+                if (!/^\d+$/.test(v)) return 'The CVV is digits only.';
+                if (need ? v.length !== need : (v.length < 3 || v.length > 4)) return 'The CVV should be ' + (need || '3 or 4') + ' digits.';
+                return '';
+            }
+        };
+        const fieldInputs = { gcash: 'gcashNumber', cardNumber: 'cardNumber', cardName: 'cardName', cardExpiry: 'cardExpiry', cardCvv: 'cardCvv' };
+        const touched = {};
+
+        function showFieldError(key, msg) {
+            const input = $id(fieldInputs[key]);
+            const wrap = input.closest('.pay-field');
+            wrap.classList.toggle('invalid', !!msg);
+            input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+            $id(fieldInputs[key] + 'Err').textContent = msg;
+        }
+        function checkField(key) { const msg = validators[key](); showFieldError(key, msg); return msg === ''; }
+
+        // Keeps the caret in the right place while the text gets re-formatted
+        function reformat(input, formatter) {
+            const before = input.value, pos = input.selectionStart;
+            const digitsBeforeCaret = onlyDigits(before.slice(0, pos)).length;
+            input.value = formatter(before);
+            if (document.activeElement !== input) return;
+            let seen = 0, newPos = 0;
+            while (newPos < input.value.length && seen < digitsBeforeCaret) { if (/\d/.test(input.value[newPos])) seen++; newPos++; }
+            input.setSelectionRange(newPos, newPos);
+        }
+        function formatCard(v) {
+            const d = onlyDigits(v).slice(0, 19);
+            if (/^3[47]/.test(d)) return [d.slice(0, 4), d.slice(4, 10), d.slice(10, 15)].filter(Boolean).join(' ');   // Amex: 4-6-5
+            return (d.match(/.{1,4}/g) || []).join(' ');
+        }
+        function formatExpiry(v) {
+            let d = onlyDigits(v).slice(0, 4);
+            if (d.length === 1 && d > '1') d = '0' + d;                      // 4 -> 04
+            return d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+        }
+        function formatGcash(v) {
+            let d = onlyDigits(v);
+            if (d.startsWith('63') && d.length > 11) d = '0' + d.slice(2);
+            d = d.slice(0, 11);
+            return [d.slice(0, 4), d.slice(4, 7), d.slice(7, 11)].filter(Boolean).join(' ');
+        }
+
+        function updatePaymentUI() {
+            const method = document.querySelector('input[name="payment"]:checked')?.value;
+            $id('gcashPanel').hidden = method !== 'GCash';
+            $id('cardPanel').hidden = method !== 'Card';
+            document.querySelectorAll('.payment-option').forEach(function (l) {
+                l.classList.toggle('selected', l.querySelector('input').checked);
+            });
+        }
+
+        (function initPayment() {
+            document.querySelectorAll('input[name="payment"]').forEach(function (r) { r.addEventListener('change', updatePaymentUI); });
+            updatePaymentUI();
+
+            const formatters = { gcashNumber: formatGcash, cardNumber: formatCard, cardExpiry: formatExpiry };
+            Object.keys(fieldInputs).forEach(function (key) {
+                const input = $id(fieldInputs[key]);
+                input.addEventListener('input', function () {
+                    if (formatters[input.id]) reformat(input, formatters[input.id]);
+                    if (input.id === 'cardCvv') input.value = onlyDigits(input.value).slice(0, 4);
+                    if (input.id === 'cardNumber') {
+                        const b = cardBrandOf(onlyDigits(input.value));
+                        $id('cardBrandBadge').textContent = b ? b.label : '';
+                        if (touched.cardCvv) checkField('cardCvv');   // the CVV length depends on the card type
+                    }
+                    if (touched[key]) checkField(key);
+                });
+                input.addEventListener('blur', function () { if (input.value !== '') { touched[key] = true; checkField(key); } });
+            });
+        })();
+
+        // Validates the chosen payment method. Returns { method, label, extra } or null (and focuses the first bad field).
+        function collectPayment() {
+            const method = document.querySelector('input[name="payment"]:checked')?.value || 'Cash on Delivery';
+            let keys = [];
+            if (method === 'GCash') keys = ['gcash'];
+            if (method === 'Card') keys = ['cardNumber', 'cardName', 'cardExpiry', 'cardCvv'];
+
+            let firstBad = null;
+            keys.forEach(function (k) { touched[k] = true; if (!checkField(k) && !firstBad) firstBad = k; });
+            if (firstBad) {
+                const el = $id(fieldInputs[firstBad]);
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.focus({ preventScroll: true });
+                ukayToast('Please fix the highlighted payment details.', { type: 'error' });
+                return null;
+            }
+
+            if (method === 'GCash') {
+                const mobile = normalizeGcash($id('gcashNumber').value);
+                return { method: method, label: 'GCash (' + mobile.slice(0, 4) + ' *** ' + mobile.slice(-4) + ')', extra: { gcashNumber: mobile } };
+            }
+            if (method === 'Card') {
+                const num = onlyDigits($id('cardNumber').value), b = cardBrandOf(num), exp = $id('cardExpiry').value.split('/');
+                return {
+                    method: method,
+                    label: b.name + ' card ending ' + num.slice(-4),
+                    extra: { cardBrand: b.name, cardLast4: num.slice(-4), cardExpMonth: Number(exp[0]), cardExpYear: 2000 + Number(exp[1]) }
+                };
+            }
+            return { method: method, label: method, extra: {} };
+        }
+
         // Place order
         function placeOrder() {
             if (!cartItems || cartItems.length === 0) { alert('Your cart is empty.'); return; }
 
-            const paymentMethod = document.querySelector('input[name="payment"]:checked')?.value || 'Cash on Delivery';
+            const pay = collectPayment();
+            if (!pay) return;
+            const paymentMethod = pay.method;
             const shippingOption = document.querySelector('input[name="shipping"]:checked')?.value || 'standard';
 
             let shippingAddress = '';
@@ -516,16 +820,16 @@
                 }
             }
 
-            ukayConfirm('Your order will be placed with ' + paymentMethod + '. Do you want to continue?', {
+            ukayConfirm('Your order will be placed with ' + pay.label + '. Do you want to continue?', {
                 title: 'Place order?',
                 confirmText: 'PLACE ORDER',
                 cancelText: 'REVIEW ORDER'
             }).then(function (yes) {
-                if (yes) submitOrder(shippingAddress, paymentMethod, shippingOption);
+                if (yes) submitOrder(shippingAddress, paymentMethod, shippingOption, pay.extra);
             });
         }
 
-        function submitOrder(shippingAddress, paymentMethod, shippingOption) {
+        function submitOrder(shippingAddress, paymentMethod, shippingOption, paymentExtra) {
             const btn = document.getElementById('placeOrderBtn');
             btn.disabled = true;
             btn.textContent = 'Placing Order...';
@@ -534,8 +838,9 @@
                 shippingAddress: shippingAddress,
                 paymentMethod: paymentMethod,
                 shippingOption: shippingOption,
-                cartIds: cartItems.map(i => Number(i.cartId))   // order exactly what is shown here
             };
+            Object.assign(payload, selectionPayload());         // order exactly what is shown here (the buy-now item, or the cart rows)
+            Object.assign(payload, paymentExtra || {});         // GCash number, or card type / last 4 / expiry (never the full card)
             if (appliedVoucher) payload.voucherCode = appliedVoucher.code;   // the server re-checks it and works out the discount
 
             fetch('/api/orders/checkout/' + userId, {
@@ -549,6 +854,7 @@
             })
             .then(order => {
                 sessionStorage.removeItem('checkoutCartIds');
+                ['cardNumber', 'cardName', 'cardExpiry', 'cardCvv'].forEach(function (id) { $id(id).value = ''; });   // wipe card details
                 btn.textContent = 'ORDER PLACED';
                 const orderNumber = order.orderId || order.id;
                 document.getElementById('orderSuccessNumber').textContent = orderNumber ? '#' + orderNumber : 'See My Orders';

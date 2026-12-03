@@ -86,6 +86,38 @@
             .action-buttons { width: 100%; }
             .action-buttons button { flex: 1; }
         }
+
+        /* ---- Right-sized text + spacing (these win over the shared admin styles) ---- */
+        .ad-main .form-section h3 { font-size: 18px; font-weight: 700; }
+        .ad-main .form-group label { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #333; }
+        .ad-main .form-section .form-group input[type="text"], .ad-main .form-section .form-group textarea, .ad-main .form-section .form-group select { font-size: 14px; padding: 10px 12px; line-height: 1.4; }
+        .ad-main .preview-note { font-size: 12px; line-height: 1.5; }
+        .ad-main .status-line { font-size: 12.5px; }
+        @media (max-width: 700px) {
+            .ad-main .layout-container { gap: 16px; }
+            .ad-main .preview-section { padding: 14px; }
+            .ad-main .preview-box { height: 240px; margin-bottom: 10px; }
+            .ad-main .form-section { padding: 18px 14px; }
+            .ad-main .form-section h3 { font-size: 16px; margin-bottom: 14px; padding-bottom: 8px; }
+            .ad-main .form-group label { font-size: 12.5px; }
+            .ad-main .form-section .form-group input[type="text"], .ad-main .form-section .form-group textarea, .ad-main .form-section .form-group select { font-size: 15px; padding: 10px 12px; }
+            .pill-group { gap: 8px; }
+            .pill-text { padding: 7px 13px; font-size: 13px; }
+            .color-group { gap: 10px; }
+            .color-swatch { width: 28px; height: 28px; }
+            .btn-tag-add { padding: 10px 12px; font-size: 12px; white-space: nowrap; }
+            .tag-chip { font-size: 12px; padding: 5px 10px; }
+            .ad-main .action-row { margin-top: 20px; padding-top: 16px; gap: 14px; }
+            .ad-main .action-row .form-group { max-width: none !important; }
+            .ad-main .action-buttons { flex-wrap: wrap; gap: 10px; }
+            .ad-main .action-buttons button { flex: 1 1 140px; padding: 12px 14px; font-size: 13px; letter-spacing: .02em; }
+        }
+        /* iPhones zoom into any field under 16px, so only they get 16px fields */
+        @supports (-webkit-touch-callout: none) {
+            @media (max-width: 700px) {
+                .ad-main .form-section .form-group input[type="text"], .ad-main .form-section .form-group textarea, .ad-main .form-section .form-group select { font-size: 16px; }
+            }
+        }
     </style>
     <?php admin_head(); ?>
 </head>
@@ -122,9 +154,9 @@
             </div>
 
             <div class="form-group" style="margin-bottom: 20px;">
-                <label>Category</label>
+                <label>Category <span style="font-weight:400;font-size:12px;color:#888;">(choose one or more)</span></label>
                 <div class="pill-group" id="categoryPills"><span style="color:#888;font-size:13px;">Loading categories...</span></div>
-                <div style="margin-top:8px;font-size:12px;color:#888;">Need another one? <a href="admincategories.php" style="color:inherit;">Manage categories</a></div>
+                <div style="margin-top:8px;font-size:12px;color:#888;">Pick up to 3 categories. Need another one? <a href="admincategories.php" style="color:inherit;">Manage categories</a></div>
             </div>
 
             <div class="form-group" style="margin-bottom: 20px;">
@@ -242,7 +274,7 @@
 
         // Categories come from the Categories page (database). If this product still carries a category
         // that no longer exists, it is shown too so saving does not silently move the product.
-        async function loadCategories(current) {
+        async function loadCategories(currentList) {
             const box = document.getElementById('categoryPills');
             const names = [];
             try {
@@ -253,7 +285,9 @@
             } catch (error) {
                 console.error(error);
             }
-            if (current && !names.some(n => n.toLowerCase() === String(current).toLowerCase())) names.push(current);
+            (Array.isArray(currentList) ? currentList : [currentList]).forEach(current => {
+                if (current && !names.some(n => n.toLowerCase() === String(current).toLowerCase())) names.push(current);
+            });
             box.innerHTML = '';
             if (!names.length) {
                 box.innerHTML = '<span style="color:#888;font-size:13px;">No categories yet.</span>';
@@ -263,7 +297,7 @@
                 const label = document.createElement('label');
                 label.className = 'pill-label';
                 const input = document.createElement('input');
-                input.type = 'radio'; input.name = 'category'; input.value = name;
+                input.type = 'checkbox'; input.name = 'category'; input.value = name;
                 const text = document.createElement('span');
                 text.className = 'pill-text'; text.textContent = name;
                 label.append(input, text);
@@ -284,6 +318,29 @@
                 radios[0].checked = true;
             }
         }
+
+        // A product can be in several categories; the first one ticked (in list order) is saved as its main category.
+        function setCategoryChecks(list) {
+            const wanted = (Array.isArray(list) ? list : [list]).map(v => String(v || '').toLowerCase());
+            document.querySelectorAll('input[name="category"]').forEach(box => { box.checked = wanted.includes(box.value.toLowerCase()); });
+            applyCategoryLimit();
+        }
+
+        function getCheckedCategories() {
+            return Array.from(document.querySelectorAll('input[name="category"]:checked')).map(node => node.value);
+        }
+
+        // A product can be in at most MAX_CATEGORIES categories: once that many are ticked, the rest are greyed out.
+        const MAX_CATEGORIES = 3;
+        function applyCategoryLimit() {
+            const boxes = Array.from(document.querySelectorAll('input[name="category"]'));
+            const full = boxes.filter(b => b.checked).length >= MAX_CATEGORIES;
+            boxes.forEach(b => {
+                b.disabled = full && !b.checked;
+                if (b.parentElement) b.parentElement.style.opacity = b.disabled ? '.45' : '';
+            });
+        }
+        document.getElementById('categoryPills').addEventListener('change', applyCategoryLimit);
 
         function getCheckedValue(name, fallback) {
             const selected = document.querySelector(`input[name="${name}"]:checked`);
@@ -418,8 +475,9 @@
                 productTags = split.tags;
                 renderTags();
 
-                await loadCategories(loadedProduct.category);
-                setRadioValue('category', loadedProduct.category, '');
+                const productCategories = (Array.isArray(loadedProduct.categories) && loadedProduct.categories.length) ? loadedProduct.categories : [loadedProduct.category];
+                await loadCategories(productCategories);
+                setCategoryChecks(productCategories);
                 setRadioValue('size', loadedProduct.size, 'M');
                 setRadioValue('condition', loadedProduct.itemCondition, 'Like New');
 
@@ -503,7 +561,8 @@
                 itemName: name,
                 price,
                 style: productBrandInput.value.trim(),
-                category: getCheckedValue('category', loadedProduct.category),
+                category: (getCheckedCategories()[0] || loadedProduct.category),
+                categories: (getCheckedCategories().length ? getCheckedCategories() : [loadedProduct.category]),
                 size: getCheckedValue('size', 'M'),
                 itemCondition: getCheckedValue('condition', 'Like New'),
                 color: selectedColor,

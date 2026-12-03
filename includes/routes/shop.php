@@ -1,7 +1,7 @@
 <?php
 // Cart, orders, shipments
 
-const PAYMENT_METHODS = ['GCash', 'PayMaya', 'Card', 'Cash on Delivery'];
+const PAYMENT_METHODS = ['GCash', 'Card', 'Cash on Delivery'];
 const ORDER_FLOW = ['PENDING', 'PACKED', 'SHIPPED', 'DELIVERED'];
 
 // ---------- Cart ----------
@@ -60,6 +60,51 @@ route('DELETE', '/api/cart/(\d+)', function (int $cartId) {
     return ['deleted' => true];
 });
 
+// ---------- Payment details ----------
+// Only a masked summary is ever stored (never a full card number, CVV or card holder name).
+const CARD_BRANDS = ['Visa', 'Mastercard', 'American Express', 'JCB'];
+
+// True once database/add_payment_details.sql has been run; until then checkout keeps working without the column.
+function orders_has_payment_details(): bool
+{
+    static $has = null;
+    if ($has === null) {
+        $has = (bool)q("SELECT 1 FROM information_schema.COLUMNS
+                        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'payment_details'")->fetchColumn();
+    }
+    return $has;
+}
+
+// Validates what the checkout page sent for the chosen payment method.
+// Returns the masked summary to store (e.g. "GCash 0917***4567", "Visa ending 4242"), or null for Cash on Delivery.
+function payment_details_from_body(string $payment, array $b): ?string
+{
+    if ($payment === 'GCash') {
+        $mobile = preg_replace('/[\s\-]/', '', (string)($b['gcashNumber'] ?? ''));
+        if (preg_match('/^(?:\+?63)(9\d{9})$/', $mobile, $m)) {
+            $mobile = '0' . $m[1];
+        }
+        if (!preg_match('/^09\d{9}$/', $mobile)) {
+            fail(400, 'Please enter a valid GCash mobile number (e.g. 0917 123 4567).');
+        }
+        return 'GCash ' . substr($mobile, 0, 4) . '***' . substr($mobile, -4);
+    }
+    if ($payment === 'Card') {
+        $brand = (string)($b['cardBrand'] ?? '');
+        $last4 = (string)($b['cardLast4'] ?? '');
+        $month = (int)($b['cardExpMonth'] ?? 0);
+        $year  = (int)($b['cardExpYear'] ?? 0);
+        if (!in_array($brand, CARD_BRANDS, true) || !preg_match('/^\d{4}$/', $last4)) {
+            fail(400, 'Please enter valid card details.');
+        }
+        if ($month < 1 || $month > 12 || $year < (int)date('Y') || ($year === (int)date('Y') && $month < (int)date('n'))) {
+            fail(400, 'This card has expired or the expiry date is invalid.');
+        }
+        return $brand . ' ending ' . $last4;
+    }
+    return null;
+}
+
 // ---------- Checkout ----------
 // Shipping fees in pesos. The server is the source of truth: the checkout page only displays these.
 const SHIPPING_RATES = ['standard' => 49.00, 'express' => 99.00];
@@ -72,6 +117,7 @@ route('POST', '/api/orders/checkout/(\d+)', function (int $uid) {
     if (!in_array($payment, PAYMENT_METHODS, true)) {
         fail(400, 'Invalid payment method.');
     }
+    $paymentDetails = payment_details_from_body($payment, $b);   // masked summary, or a 400 if the details are wrong
     $shippingOption = $b['shippingOption'] ?? '';
     if (!is_string($shippingOption) || !array_key_exists($shippingOption, SHIPPING_RATES)) {
         fail(400, 'Invalid shipping option.');
@@ -79,21 +125,34 @@ route('POST', '/api/orders/checkout/(\d+)', function (int $uid) {
     $shippingFee = SHIPPING_RATES[$shippingOption];
     $voucherCode = voucher_normalize_code($b['voucherCode'] ?? '');   // optional
 
-    // Optional: check out only the selected cart rows (cartIds). Without it, the whole cart is used.
-    $sql = 'SELECT c.cart_id, c.quantity, p.product_id, p.item_name, p.price
-            FROM cart_items c JOIN products p ON p.product_id = c.product_id WHERE c.user_id = ?';
-    $params = [$uid];
-    if (array_key_exists('cartIds', $b)) {
-        $ids = is_array($b['cartIds']) ? array_values(array_unique(array_filter(array_map('intval', $b['cartIds']), fn($v) => $v > 0))) : [];
-        if (!$ids) {
-            fail(400, 'No items selected for checkout.');
+    // Direct checkout ("buy now"): one product, nothing is read from or written to the cart.
+    // Otherwise: optionally only the selected cart rows (cartIds); without it, the whole cart is used.
+    if (isset($b['buyNow']) && is_array($b['buyNow'])) {
+        $pid = (int)($b['buyNow']['productId'] ?? 0);
+        if ($pid < 1) {
+            fail(400, 'No item selected for checkout.');
         }
-        $sql .= ' AND c.cart_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
-        $params = array_merge($params, $ids);
-    }
-    $items = q($sql, $params)->fetchAll();
-    if (!$items) {
-        fail(400, 'Your cart is empty.');
+        $items = q('SELECT NULL AS cart_id, 1 AS quantity, p.product_id, p.item_name, p.price
+                    FROM products p WHERE p.product_id = ? AND p.status = \'AVAILABLE\'', [$pid])->fetchAll();
+        if (!$items) {
+            fail(404, 'This item is no longer available.');
+        }
+    } else {
+        $sql = 'SELECT c.cart_id, c.quantity, p.product_id, p.item_name, p.price
+                FROM cart_items c JOIN products p ON p.product_id = c.product_id WHERE c.user_id = ?';
+        $params = [$uid];
+        if (array_key_exists('cartIds', $b)) {
+            $ids = is_array($b['cartIds']) ? array_values(array_unique(array_filter(array_map('intval', $b['cartIds']), fn($v) => $v > 0))) : [];
+            if (!$ids) {
+                fail(400, 'No items selected for checkout.');
+            }
+            $sql .= ' AND c.cart_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+            $params = array_merge($params, $ids);
+        }
+        $items = q($sql, $params)->fetchAll();
+        if (!$items) {
+            fail(400, 'Your cart is empty.');
+        }
     }
 
     $pdo = db();
@@ -123,6 +182,9 @@ route('POST', '/api/orders/checkout/(\d+)', function (int $uid) {
             [$uid, 'PENDING', round($total - $discount + $shippingFee, 2), $address, $payment, $shippingOption, $shippingFee,
              $voucher ? $voucher['code'] : null, $voucher ? $discount : null, date('Y-m-d H:i:s')]);
         $orderId = insert_id();
+        if ($paymentDetails !== null && orders_has_payment_details()) {
+            q('UPDATE orders SET payment_details = ? WHERE order_id = ?', [$paymentDetails, $orderId]);
+        }
         if ($voucher) {
             voucher_record($voucher, $uid, $orderId, $discount);
         }
@@ -132,10 +194,12 @@ route('POST', '/api/orders/checkout/(\d+)', function (int $uid) {
         }
         q('INSERT INTO shipments (order_id, status, tracking_number, courier_company, estimated_delivery_date) VALUES (?,?,?,?,?)',
             [$orderId, 'PENDING', 'UKY' . date('ymd') . strtoupper(bin2hex(random_bytes(3))), 'Ukay Express', date('Y-m-d', strtotime('+5 days'))]);
-        // Only the items that were just ordered leave the cart
-        $orderedCartIds = array_map('intval', array_column($items, 'cart_id'));
-        q('DELETE FROM cart_items WHERE user_id = ? AND cart_id IN (' . implode(',', array_fill(0, count($orderedCartIds), '?')) . ')',
-            array_merge([$uid], $orderedCartIds));
+        // Only the cart items that were just ordered leave the cart (a direct "buy now" order never touched it)
+        $orderedCartIds = array_values(array_filter(array_map('intval', array_column($items, 'cart_id'))));
+        if ($orderedCartIds) {
+            q('DELETE FROM cart_items WHERE user_id = ? AND cart_id IN (' . implode(',', array_fill(0, count($orderedCartIds), '?')) . ')',
+                array_merge([$uid], $orderedCartIds));
+        }
 
         notify($uid, 'Order placed', "Your order #$orderId has been placed.", $orderId);
         notify_admins('New order', "New order #$orderId is waiting to be prepared.", $orderId);

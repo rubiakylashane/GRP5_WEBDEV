@@ -8,3 +8,8 @@ define('DB_USER', 'root');
 define('DB_PASS', '');
 
 define('JWT_SECRET', 'PALITAN-MO-ITO-NG-RANDOM-64-CHARACTERS');
+
+// Forgot password
+// define('APP_URL', 'https://yourshop.example');        // public address used in reset links
+// define('MAIL_FROM', 'no-reply@yourshop.example');
+// define('RESET_SHOW_LINK', true);                       // demo only: show the reset link on screen when email can't be sent

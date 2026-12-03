@@ -71,7 +71,7 @@
 </section>
 <section class="faq-section" data-cat="pay">
 <div class="faq-section-title"><i class="fa-solid fa-truck"></i> PAYMENT &AMP; SHIPPING</div>
-<div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">What payment methods are accepted?</button><div class="faq-a">GCash, PayMaya, Credit / Debit Card, and Cash on Delivery. Cash on Delivery is selected by default at checkout.</div></div>
+<div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">What payment methods are accepted?</button><div class="faq-a">GCash, Credit / Debit Card, and Cash on Delivery. Cash on Delivery is selected by default at checkout.</div></div>
 <div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">How much is shipping and how long does it take?</button><div class="faq-a"><strong>Standard Shipping</strong> is &#8369;49.00 and ships within 1&ndash;2 days. <strong>Express Shipping</strong> is &#8369;99.00 and ships the same day. The shipping fee is added to your total at checkout.</div></div>
 <div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">Can I save my shipping address?</button><div class="faq-a">Yes. Addresses you add at checkout are saved to your account, and your first one becomes your default, so you don&rsquo;t have to retype it next time.</div></div>
 </section>

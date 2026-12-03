@@ -23,6 +23,15 @@
         .cat-note { padding: 12px 20px 16px; font-size: 12.5px; color: var(--muted); }
         .filter-chip { display: inline-block; margin-left: 10px; padding: 3px 11px; border-radius: 999px; background: var(--gold-soft); border: 1px solid #f3e2ac; font-size: 12px; font-weight: 700; color: #000; }
         @media (max-width: 640px) { .chart-wrap { height: 250px; } .sales-total { font-size: 25px; } }
+
+        /* Phones: each filter stays on ONE line (selects side by side); the CSV button sits beside its filter as an icon */
+        @media (max-width: 700px) {
+            body.admin-shell .panel-head .tools { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 8px; }
+            body.admin-shell .panel-head .tools > select { flex: 1 1 0 !important; width: auto; min-width: 0; height: 42px; padding: 0 6px; font-size: 13px; text-overflow: ellipsis; }
+            body.admin-shell .panel-head .tools > .csv-btn { flex: 0 0 auto !important; width: 44px; height: 42px; padding: 0; font-size: 16px; border-radius: 10px; }
+            body.admin-shell .panel-head .tools > select:first-child { flex-grow: 1.6 !important; }
+            .csv-btn .csv-label { display: none; }
+        }
     </style>
     <?php admin_head(); ?>
 </head>
@@ -73,7 +82,7 @@
                     </select>
                     <select id="catMonth" class="is-hidden" aria-label="Month"></select>
                     <select id="catYear" class="is-hidden" aria-label="Year"></select>
-                    <button type="button" class="btn main csv-btn" id="catCsv"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Download CSV</button>
+                    <button type="button" class="btn main csv-btn" id="catCsv" aria-label="Download CSV" title="Download CSV"><i class="fa-solid fa-file-csv" aria-hidden="true"></i><span class="csv-label">Download CSV</span></button>
                 </div>
             </div>
             <div class="table-scroll">

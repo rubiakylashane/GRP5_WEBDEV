@@ -124,20 +124,28 @@ route('POST', '/api/vouchers/validate', function () {
         fail(400, 'Please enter a voucher code.');
     }
 
-    // Same cart rows the checkout page is about to order (selected cartIds, or the whole cart)
-    $sql = 'SELECT COALESCE(SUM(c.quantity * p.price), 0) FROM cart_items c JOIN products p ON p.product_id = c.product_id WHERE c.user_id = ?';
-    $params = [$uid];
-    if (array_key_exists('cartIds', $b)) {
-        $ids = is_array($b['cartIds']) ? array_values(array_unique(array_filter(array_map('intval', $b['cartIds']), fn($n) => $n > 0))) : [];
-        if (!$ids) {
-            fail(400, 'No items selected for checkout.');
+    // Same items the checkout page is about to order: one "buy now" product, or the selected cart rows / whole cart
+    if (isset($b['buyNow']) && is_array($b['buyNow'])) {
+        $pid = (int)($b['buyNow']['productId'] ?? 0);
+        $subtotal = (float)q("SELECT COALESCE(SUM(price), 0) FROM products WHERE product_id = ? AND status = 'AVAILABLE'", [$pid])->fetchColumn();
+        if ($subtotal <= 0) {
+            fail(400, 'This item is no longer available.');
         }
-        $sql .= ' AND c.cart_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
-        $params = array_merge($params, $ids);
-    }
-    $subtotal = (float)q($sql, $params)->fetchColumn();
-    if ($subtotal <= 0) {
-        fail(400, 'Your cart is empty.');
+    } else {
+        $sql = 'SELECT COALESCE(SUM(c.quantity * p.price), 0) FROM cart_items c JOIN products p ON p.product_id = c.product_id WHERE c.user_id = ?';
+        $params = [$uid];
+        if (array_key_exists('cartIds', $b)) {
+            $ids = is_array($b['cartIds']) ? array_values(array_unique(array_filter(array_map('intval', $b['cartIds']), fn($n) => $n > 0))) : [];
+            if (!$ids) {
+                fail(400, 'No items selected for checkout.');
+            }
+            $sql .= ' AND c.cart_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+            $params = array_merge($params, $ids);
+        }
+        $subtotal = (float)q($sql, $params)->fetchColumn();
+        if ($subtotal <= 0) {
+            fail(400, 'Your cart is empty.');
+        }
     }
 
     $v = voucher_find($code);

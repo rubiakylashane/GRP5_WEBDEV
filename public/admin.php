@@ -15,6 +15,9 @@
         a.box { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
         a.box:hover, a.box:focus-visible { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(58,46,25,.14); border-color: #f2b73a; outline: none; }
         a.box:hover .go-arrow, a.box:focus-visible .go-arrow { transform: translateX(3px); color: #000; }
+        /* Top number boxes are links (same hover as the other dashboard boxes) */
+        a.stat-link { color: inherit; text-decoration: none; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+        a.stat-link:hover, a.stat-link:focus-visible { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(58,46,25,.14); border-color: #f2b73a; outline: none; }
         .go-arrow { margin-left: auto; color: #b3ab95; transition: transform .15s, color .15s; font-size: 14px; }
 
         /* Sales overview */
@@ -60,11 +63,31 @@
             .sales-side { border-left: 0; border-top: 1px solid var(--ad-line); }
         }
         @media (max-width: 640px) {
-            .dash { gap: 20px; }
-            .cards { gap: 16px; }
+            .dash { gap: 14px; }
             .chart-wrap { height: 240px; }
-            .cards { grid-template-columns: 1fr; }
             .sales-total { font-size: 25px; }
+            .sales-main, .sales-side { padding: 18px 16px; }
+
+            /* Last 6 boxes: two columns on phones */
+            .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .ov { padding: 14px 12px; min-height: 0; }
+            .ov-top { gap: 8px; align-items: flex-start; }
+            .ov-ico { flex: 0 0 30px; height: 30px; border-radius: 9px; }
+            .ov-ico svg { width: 16px; height: 16px; }
+            .ov-title { font-size: 14px; overflow-wrap: anywhere; }
+            .ov-sub { font-size: 11px; line-height: 1.3; }
+            .ov .go-arrow { display: none; }
+            .ov-main { margin: 12px 0 10px; flex-wrap: wrap; gap: 2px 6px; }
+            .ov-num { font-size: 26px; }
+            .ov-lbl { font-size: 12px; }
+            .ov-stats { gap: 6px; }
+            .pill { padding: 3px 8px; font-size: 11px; gap: 4px; }
+            .ov-note { font-size: 11.5px; }
+        }
+        @media (max-width: 360px) {
+            .cards { gap: 8px; }
+            .ov { padding: 12px 10px; }
+            .ov-num { font-size: 22px; }
         }
         @media (prefers-reduced-motion: reduce) { a.box, .cat-bar i { transition: none; } }
     </style>
@@ -76,10 +99,10 @@
         <p>A quick look at how the store is doing. Click any box to open it.</p>
     <div class="dash">
         <section class="summary cols-4" aria-label="Key numbers">
-            <div class="stat-card"><div class="stat-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11H4"/><path d="M20 7H4"/><path d="M7 21V4a1 1 0 0 1 1-1h4a1 1 0 0 1 0 12H7"/></svg></div><div><div class="stat-label">Total Revenue</div><div class="stat-value" id="kRevenue">-</div></div></div>
-            <div class="stat-card"><div class="stat-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg></div><div><div class="stat-label">Total Orders</div><div class="stat-value" id="kOrders">-</div></div></div>
-            <div class="stat-card"><div class="stat-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div><div><div class="stat-label">Items Sold</div><div class="stat-value" id="kSold">-</div></div></div>
-            <div class="stat-card"><div class="stat-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div><div class="stat-label">Customers</div><div class="stat-value" id="kCustomers">-</div></div></div>
+            <a class="stat-card stat-link" href="revenue.php" aria-label="Total Revenue - open analytics"><div class="stat-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11H4"/><path d="M20 7H4"/><path d="M7 21V4a1 1 0 0 1 1-1h4a1 1 0 0 1 0 12H7"/></svg></div><div><div class="stat-label">Total Revenue</div><div class="stat-value" id="kRevenue">-</div></div></a>
+            <a class="stat-card stat-link" href="adminorders.php" aria-label="Total Orders - open orders"><div class="stat-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg></div><div><div class="stat-label">Total Orders</div><div class="stat-value" id="kOrders">-</div></div></a>
+            <a class="stat-card stat-link" href="adminproducts.php?status=SOLD" aria-label="Items Sold - open sold products"><div class="stat-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div><div><div class="stat-label">Items Sold</div><div class="stat-value" id="kSold">-</div></div></a>
+            <a class="stat-card stat-link" href="admincustomers.php" aria-label="Customers - open user records"><div class="stat-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div><div class="stat-label">Customers</div><div class="stat-value" id="kCustomers">-</div></div></a>
         </section>
 
         <a class="box sales" href="revenue.php" aria-label="Sales overview - open analytics">
