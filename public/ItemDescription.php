@@ -2,9 +2,10 @@
   <!DOCTYPE html>
   <html lang="en">
   <head>
+    <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Item Description</title>
+    <title>Product Details | Ukay Ukay</title>
     <link rel="stylesheet" href="./css/ItemDescription.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" defer></script>
       <link rel="stylesheet" href="./css/ui-consistency.css">
@@ -129,6 +130,7 @@
           addToCartButton.dataset.productName = product.itemName || 'item';
         }
       }
+
 
       function showProductError(message) {
         const description = document.getElementById('productDescription');

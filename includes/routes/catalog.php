@@ -105,7 +105,7 @@ function product_category_list(array $b): array
         fail(400, 'Please choose at most ' . PRODUCT_MAX_CATEGORIES . ' categories.');
     }
     if (count($names) > 1 && !extra_categories_ready()) {
-        fail(500, 'The database needs one update: run database/add_product_categories.sql in phpMyAdmin (see README), then try again.');
+        fail(500, 'The database is out of date: import database/schema.sql in phpMyAdmin (see README), then try again.');
     }
     return $names;
 }
@@ -387,50 +387,348 @@ route('DELETE', '/api/products/(\d+)', function (int $id) {
 });
 
 // ---------- Reviews ----------
-function map_review(array $r): array
+// Rules (all enforced here on the server, the pages only display them):
+//  * Only a customer whose order with the product is DELIVERED can review it ("verified purchase"), one review per product.
+//  * The author can edit rating + comment for REVIEW_EDIT_DAYS days after posting. After that it is locked.
+//  * Anyone can read PUBLISHED reviews. The author also sees their own PENDING / HIDDEN review. Admins see everything.
+//  * A review with bad words, links or phone numbers / emails is held as PENDING until an admin approves it.
+//  * Customers can report other people's reviews; admins hide / approve / keep / delete them on adminreviews.php.
+const REVIEW_EDIT_DAYS = 7;
+const REVIEW_COMMENT_MIN = 5;
+const REVIEW_COMMENT_MAX = 1000;
+const REVIEW_REPORT_REASONS = [
+    'OFFENSIVE'     => 'Offensive or abusive language',
+    'SPAM'          => 'Spam or advertising',
+    'OFF_TOPIC'     => 'Not about this product',
+    'PERSONAL_INFO' => 'Shares personal information',
+    'FAKE'          => 'Fake or misleading',
+    'OTHER'         => 'Something else',
+];
+
+// Terms are matched as whole words after lower-casing, de-leeting and collapsing repeated letters ("fuuuck" -> "fuck").
+// Add words here as needed. A match only HOLDS the review for an admin (PENDING); it is never rejected outright.
+const REVIEW_BLOCKED_WORDS = [
+    'fuck', 'fucking', 'fucker', 'shit', 'bitch', 'asshole', 'bastard', 'dick', 'pussy', 'cunt', 'slut', 'whore',
+    'nigger', 'faggot', 'retard',
+    'putangina', 'putang ina', 'tangina', 'tang ina', 'gago', 'gaga', 'ulol', 'bobo', 'tanga', 'tarantado',
+    'pakyu', 'pakshet', 'lintik', 'puki', 'burat', 'kantot', 'iyot',
+];
+
+function review_collapse(string $t): string
 {
-    return [
+    $t = mb_strtolower($t);
+    $t = strtr($t, ['@' => 'a', '$' => 's', '0' => 'o', '1' => 'i', '3' => 'e', '!' => 'i']);
+    return (string)preg_replace('/(.)\1+/u', '$1', $t);
+}
+
+// Returns why a review should be held for admin approval, or null when it looks fine.
+function review_auto_flag(?string $text): ?string
+{
+    if ($text === null || trim($text) === '') {
+        return null;
+    }
+    if (preg_match('~https?://|www\.|\b[a-z0-9-]+\.(?:com|net|org|ph|xyz|ru|cn|info|shop|store)\b~i', $text)) {
+        return 'Contains a link';
+    }
+    if (preg_match('/[\w.+-]+@[\w-]+\.[\w.]+/', $text) || preg_match('/(?<!\d)(?:\+?63|0)9\d{9}(?!\d)/', $text)) {
+        return 'Contains contact details';
+    }
+    $norm = review_collapse($text);
+    foreach (REVIEW_BLOCKED_WORDS as $w) {
+        if (preg_match('/(?<![a-z])' . preg_quote(review_collapse($w), '/') . '(?![a-z])/u', $norm)) {
+            return 'Possible offensive language';
+        }
+    }
+    return null;
+}
+
+// Public name of a reviewer = their USERNAME. The reviewer decides (show_username) whether it is shown as is
+// ("maria_s") or masked with asterisks ("m****s"). Real names and emails are never sent to the public.
+function review_mask_username(?string $username): string
+{
+    $u = trim((string)$username);
+    $len = mb_strlen($u);
+    if ($len === 0) {
+        return 'Customer';
+    }
+    if ($len <= 2) {
+        return mb_substr($u, 0, 1) . '*';
+    }
+    return mb_substr($u, 0, 1) . str_repeat('*', min($len - 2, 6)) . mb_substr($u, -1);
+}
+
+function review_public_name(?string $username, bool $show): string
+{
+    $u = trim((string)$username);
+    if ($u === '') {
+        return 'Customer';
+    }
+    return $show ? $u : review_mask_username($u);
+}
+
+function review_deadline(array $r): int
+{
+    return strtotime($r['created_at']) + REVIEW_EDIT_DAYS * 86400;
+}
+
+function map_review(array $r, ?int $viewerId = null, bool $isAdmin = false): array
+{
+    $own = $viewerId !== null && (int)$r['user_id'] === $viewerId;
+    $showUsername = !empty($r['show_username']);
+    $deadline = review_deadline($r);
+    $out = [
         'reviewId'  => (int)$r['review_id'],
         'productId' => (int)$r['product_id'],
         'userId'    => (int)$r['user_id'],
-        'reviewer'  => $r['full_name'] ?? null,
+        // The author and admins see the real username; everyone else sees it shown or masked as the author chose.
+        'reviewer'  => ($own || $isAdmin) ? (($r['username'] ?? '') !== '' ? $r['username'] : ($r['full_name'] ?? 'Customer'))
+                                          : review_public_name($r['username'] ?? null, $showUsername),
+        'showUsername' => $showUsername,
+        'publicName'   => review_public_name($r['username'] ?? null, $showUsername),   // exactly what the public sees
         'rating'    => (int)$r['rating'],
         'comment'   => $r['comment'],
         'createdAt' => iso($r['created_at']),
+        'editedAt'  => iso($r['edited_at'] ?? null),
+        'verified'  => true,
+        'isMine'    => $own,
+        'status'    => $r['status'] ?? 'PUBLISHED',
     ];
+    if ($own) {
+        $out['canEdit'] = time() <= $deadline;
+        $out['editableUntil'] = iso(date('Y-m-d H:i:s', $deadline));
+    }
+    if ($own || $isAdmin) {
+        $out['moderationReason'] = $r['moderation_reason'] ?? null;
+    }
+    return $out;
+}
+
+function review_row(int $id): array
+{
+    $row = q('SELECT r.*, u.full_name, u.username FROM reviews r JOIN users u ON u.user_id = r.user_id WHERE r.review_id = ?', [$id])->fetch();
+    if (!$row) {
+        fail(404, 'Review not found.');
+    }
+    return $row;
+}
+
+// The customer's DELIVERED order that contains this product (null = not eligible).
+function review_delivered_order(int $uid, int $pid): ?int
+{
+    $row = q("SELECT o.order_id FROM orders o JOIN order_items oi ON oi.order_id = o.order_id
+              WHERE o.buyer_id = ? AND oi.product_id = ? AND o.order_status = 'DELIVERED'
+              ORDER BY o.order_id DESC LIMIT 1", [$uid, $pid])->fetch();
+    return $row ? (int)$row['order_id'] : null;
+}
+
+function review_input(array $b): array
+{
+    $rating = $b['rating'] ?? null;
+    if (!is_numeric($rating) || (int)$rating < 1 || (int)$rating > 5) {
+        fail(400, 'Rating must be from 1 to 5.');
+    }
+    $comment = clean_text(str_field($b, 'comment', REVIEW_COMMENT_MAX, true));
+    if (mb_strlen($comment) < REVIEW_COMMENT_MIN) {
+        fail(400, 'Please write at least ' . REVIEW_COMMENT_MIN . ' characters in your review.');
+    }
+    // Reviewer's choice: show their username (true) or hide it behind asterisks (false, the default).
+    $show = $b['showUsername'] ?? false;
+    $show = $show === true || $show === 1 || $show === '1' || $show === 'true';
+    return [(int)$rating, $comment, $show];
 }
 
 route('POST', '/api/reviews', function () {
-    $u = current_user();
+    $u = require_role('buyer');
     $b = body_json();
     $pid = (int)($b['productId'] ?? 0);
     $uid = (int)($b['userId'] ?? ($b['buyerId'] ?? $u['user_id']));
     if ($uid !== (int)$u['user_id']) {
         fail(403, 'You can only review as yourself.');
     }
-    $rating = $b['rating'] ?? null;
-    if (!is_numeric($rating) || (int)$rating < 1 || (int)$rating > 5) {
-        fail(400, 'Rating must be from 1 to 5.');
-    }
-    $comment = clean_text(str_field($b, 'comment', 1000));
-    find_product($pid);
-    $bought = q("SELECT o.order_id FROM orders o JOIN order_items oi ON oi.order_id = o.order_id
-                 WHERE o.buyer_id = ? AND oi.product_id = ? AND o.order_status <> 'CANCELLED' LIMIT 1", [$uid, $pid])->fetch();
-    if (!$bought) {
-        fail(403, 'You can only review products you have purchased.');
+    [$rating, $comment, $show] = review_input($b);
+    $product = find_product($pid);
+    $orderId = review_delivered_order($uid, $pid);
+    if ($orderId === null) {
+        fail(403, 'You can review a product once your order with it has been delivered.');
     }
     if (q('SELECT 1 FROM reviews WHERE user_id = ? AND product_id = ?', [$uid, $pid])->fetch()) {
-        fail(409, 'You already reviewed this product.');
+        fail(409, 'You already reviewed this product. You can edit your review for ' . REVIEW_EDIT_DAYS . ' days after posting it.');
     }
-    q('INSERT INTO reviews (product_id, user_id, order_id, rating, comment, created_at) VALUES (?,?,?,?,?,?)',
-        [$pid, $uid, (int)$bought['order_id'], (int)$rating, $comment ?: null, date('Y-m-d H:i:s')]);
-    $row = q('SELECT r.*, u.full_name FROM reviews r JOIN users u ON u.user_id = r.user_id WHERE r.review_id = ?', [insert_id()])->fetch();
+    $flag = review_auto_flag($comment);
+    $status = $flag ? 'PENDING' : 'PUBLISHED';
+    q('INSERT INTO reviews (product_id, user_id, order_id, rating, comment, show_username, status, moderation_reason, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
+        [$pid, $uid, $orderId, $rating, $comment, $show ? 1 : 0, $status, $flag, date('Y-m-d H:i:s')]);
+    $id = insert_id();
     audit_user($uid, "Reviewed product #$pid", 'reviews');
-    return map_review($row);
+    if ($flag) {
+        notify_admins('Review needs approval', mb_substr($u['full_name'] . "'s review of " . $product['item_name'] . ' was held: ' . $flag . '.', 0, 500));
+    }
+    $out = map_review(review_row($id), $uid);
+    $out['notice'] = $flag
+        ? 'Thanks! Your review is being checked by our team and will appear once it is approved.'
+        : 'Thank you! Your review is now live.';
+    return $out;
+});
+
+route('PUT', '/api/reviews/(\d+)', function (int $id) {
+    $u = require_role('buyer');
+    $uid = (int)$u['user_id'];
+    $r = review_row($id);
+    if ((int)$r['user_id'] !== $uid) {
+        fail(403, 'You can only edit your own review.');
+    }
+    if (time() > review_deadline($r)) {
+        fail(403, 'You can only edit a review within ' . REVIEW_EDIT_DAYS . ' days of posting it. This review is now locked.');
+    }
+    [$rating, $comment, $show] = review_input(body_json());
+    if ($rating === (int)$r['rating'] && $comment === (string)$r['comment'] && $show === !empty($r['show_username'])) {
+        $out = map_review($r, $uid);
+        $out['notice'] = 'No changes to save.';
+        return $out;
+    }
+    $status = $r['status'];
+    $reason = $r['moderation_reason'];
+    $flag = review_auto_flag($comment);
+    if ($status !== 'HIDDEN') {          // a review an admin hid stays hidden until an admin restores it
+        if ($flag) {
+            $status = 'PENDING';
+            $reason = $flag;
+        } elseif ($status === 'PENDING') {
+            $status = 'PUBLISHED';       // it was only held by the automatic check and is clean now
+            $reason = null;
+        }
+    }
+    q('UPDATE reviews SET rating = ?, comment = ?, show_username = ?, status = ?, moderation_reason = ?, edited_at = ? WHERE review_id = ?',
+        [$rating, $comment, $show ? 1 : 0, $status, $reason, date('Y-m-d H:i:s'), $id]);
+    audit_user($uid, 'Edited review #' . $id . ' (product #' . $r['product_id'] . ')', 'reviews');
+    if ($status !== 'PUBLISHED') {
+        notify_admins('Edited review needs a look', mb_substr($u['full_name'] . ' edited review #' . $id . ' (' . ($status === 'HIDDEN' ? 'hidden' : 'held') . ').', 0, 500));
+    }
+    $out = map_review(review_row($id), $uid);
+    $out['notice'] = $status === 'PUBLISHED' ? 'Your review was updated.'
+        : ($status === 'HIDDEN' ? 'Your review was updated, but it stays hidden until our team restores it.'
+        : 'Your review was updated and is being checked by our team.');
+    return $out;
 });
 
 route('GET', '/api/reviews/product/(\d+)', function (int $pid) {
-    $rows = q('SELECT r.*, u.full_name FROM reviews r JOIN users u ON u.user_id = r.user_id
-               WHERE r.product_id = ? ORDER BY r.review_id DESC', [$pid])->fetchAll();
-    return array_map('map_review', $rows);
+    $u = current_user(false);
+    $uid = $u ? (int)$u['user_id'] : null;
+    $isAdmin = $u && $u['role'] === 'admin';
+    $product = find_product($pid);
+    if (!$isAdmin && $product['status'] === 'DELETED') {
+        fail(404, 'Product not found.');
+    }
+    $rows = q("SELECT r.*, u.full_name, u.username FROM reviews r JOIN users u ON u.user_id = r.user_id
+               WHERE r.product_id = ? AND (r.status = 'PUBLISHED' OR r.user_id = ? OR ? = 1)
+               ORDER BY r.review_id DESC", [$pid, $uid ?? 0, $isAdmin ? 1 : 0])->fetchAll();
+    $reviews = array_map(fn($r) => map_review($r, $uid, (bool)$isAdmin), $rows);
+
+    // The star summary only counts reviews that are visible to everyone.
+    $dist = [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0];
+    foreach (q("SELECT rating, COUNT(*) AS n FROM reviews WHERE product_id = ? AND status = 'PUBLISHED' GROUP BY rating", [$pid])->fetchAll() as $d) {
+        $dist[(int)$d['rating']] = (int)$d['n'];
+    }
+    $count = array_sum($dist);
+    $avg = $count ? round(array_sum(array_map(fn($k, $n) => $k * $n, array_keys($dist), $dist)) / $count, 1) : 0;
+
+    $mine = null;
+    foreach ($reviews as $rv) {
+        if ($rv['isMine']) {
+            $mine = $rv;
+            break;
+        }
+    }
+    $canReview = false;
+    $why = null;
+    if (!$u) {
+        $why = 'Log in to review items you have bought.';
+    } elseif ($u['role'] !== 'buyer') {
+        $why = 'Only customers can write reviews.';
+    } elseif ($mine) {
+        $why = 'You already reviewed this item.';
+    } elseif (review_delivered_order($uid, $pid) === null) {
+        $why = 'You can review this item after your order with it is delivered.';
+    } else {
+        $canReview = true;
+    }
+    return [
+        'summary'     => ['count' => $count, 'average' => $avg, 'distribution' => $dist],
+        'reviews'     => $reviews,
+        'mine'        => $mine,
+        'canReview'   => $canReview,
+        'reviewHint'  => $why,
+        'myUsername'  => $u ? ($u['username'] ?? null) : null,   // lets the review form preview how the name will look
+        'editDays'    => REVIEW_EDIT_DAYS,
+        'reportReasons' => REVIEW_REPORT_REASONS,
+    ];
+});
+
+// Overall reviews of the whole shop (shown on the Discover page): newest first, PUBLISHED only, in pages.
+// The Discover page asks for 3 first and loads more only when "Show more" is clicked.
+// Everybody (admins too) sees the PUBLIC name here: the username as the reviewer chose, shown or masked.
+route('GET', '/api/reviews/all', function () {
+    $u = current_user(false);
+    $uid = $u ? (int)$u['user_id'] : null;
+    $limit = max(1, min(20, (int)($_GET['limit'] ?? 3)));
+    $offset = max(0, (int)($_GET['offset'] ?? 0));
+    $visible = "r.status = 'PUBLISHED' AND p.status NOT IN ('DELETED','DRAFT')";
+
+    $rows = q("SELECT r.*, u.full_name, u.username, p.item_name, p.image_path
+               FROM reviews r
+               JOIN users u ON u.user_id = r.user_id
+               JOIN products p ON p.product_id = r.product_id
+               WHERE $visible
+               ORDER BY r.review_id DESC
+               LIMIT $limit OFFSET $offset")->fetchAll();
+    $reviews = array_map(function ($r) use ($uid) {
+        $out = map_review($r, $uid, false);
+        $out['productName'] = $r['item_name'];
+        $out['productImage'] = $r['image_path'];
+        return $out;
+    }, $rows);
+
+    $stat = q("SELECT COUNT(*) AS n, AVG(r.rating) AS a FROM reviews r JOIN products p ON p.product_id = r.product_id WHERE $visible")->fetch();
+    $total = (int)($stat['n'] ?? 0);
+    return [
+        'summary' => ['count' => $total, 'average' => $total ? round((float)$stat['a'], 1) : 0],
+        'reviews' => $reviews,
+        'hasMore' => $offset + count($reviews) < $total,
+        'nextOffset' => $offset + count($reviews),
+        'reportReasons' => REVIEW_REPORT_REASONS,
+    ];
+});
+
+// The signed-in customer's own reviews (the Orders page uses this to show Leave / Edit / View review).
+route('GET', '/api/reviews/mine', function () {
+    $u = require_role('buyer');
+    $uid = (int)$u['user_id'];
+    $rows = q('SELECT r.*, u.full_name, u.username FROM reviews r JOIN users u ON u.user_id = r.user_id WHERE r.user_id = ? ORDER BY r.review_id DESC', [$uid])->fetchAll();
+    return array_map(fn($r) => map_review($r, $uid), $rows);
+});
+
+route('POST', '/api/reviews/(\d+)/report', function (int $id) {
+    $u = require_role('buyer');
+    $uid = (int)$u['user_id'];
+    $r = review_row($id);
+    if ((int)$r['user_id'] === $uid) {
+        fail(400, 'You cannot report your own review.');
+    }
+    if ($r['status'] !== 'PUBLISHED') {
+        fail(404, 'This review is no longer available.');
+    }
+    $b = body_json();
+    $reason = strtoupper((string)($b['reason'] ?? ''));
+    if (!isset(REVIEW_REPORT_REASONS[$reason])) {
+        fail(400, 'Please choose a reason for the report.');
+    }
+    $details = clean_text(str_field($b, 'details', 255)) ?: null;
+    if (q('SELECT 1 FROM review_reports WHERE user_id = ? AND review_id = ?', [$uid, $id])->fetch()) {
+        fail(409, 'You already reported this review. Our team will look at it.');
+    }
+    q('INSERT INTO review_reports (review_id, user_id, reason, details, created_at) VALUES (?,?,?,?,?)',
+        [$id, $uid, $reason, $details, date('Y-m-d H:i:s')]);
+    audit_user($uid, "Reported review #$id", 'reviews');
+    notify_admins('Review reported', mb_substr('Review #' . $id . ' was reported: ' . REVIEW_REPORT_REASONS[$reason] . '.', 0, 500));
+    return ['reported' => true, 'message' => 'Thanks for letting us know. Our team will review it.'];
 });

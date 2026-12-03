@@ -2,9 +2,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Purchases</title>
+    <title>My Purchases | Ukay Ukay</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body { font-family: sans-serif; margin: 0; background-color: white; padding-top: 90px; }
@@ -349,6 +350,19 @@
             });
         }
         function money(n) { return '₱' + parseFloat(n || 0).toFixed(2); }
+
+        // The customer's own reviews (productId -> review) so each delivered item shows Leave / Edit / View review.
+        let myReviews = {};
+        const myReviewsReady = fetch('/api/reviews/mine', { headers: authHeader() })
+            .then(r => r.ok ? r.json() : [])
+            .then(list => { (list || []).forEach(rv => { myReviews[rv.productId] = rv; }); })
+            .catch(() => {});
+        function reviewBtn(productId, orderId) {
+            const rv = myReviews[productId];
+            const label = !rv ? 'Leave Review' : (rv.canEdit ? 'Edit Review' : 'View Review');
+            const title = rv && rv.canEdit ? ' title="You can edit this review until ' + esc(formatDate(rv.editableUntil)) + '"' : '';
+            return '<button class="review-btn"' + title + ' onclick="window.location.href=\'./productreview.php?productId=' + encodeURIComponent(productId) + '&orderId=' + encodeURIComponent(orderId) + '\'">' + label + '</button>';
+        }
         function formatDate(iso) {
             const d = new Date(iso);
             return isNaN(d) ? '' : d.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -577,6 +591,7 @@
                 // Order items
                 fetch('/api/orders/' + orderId + '/items', { headers: authHeader() })
                     .then(r => r.json())
+                    .then(items => myReviewsReady.then(() => items))
                     .then(items => {
                         const itemsDiv = document.getElementById('items-' + orderId);
                         if (!items || items.length === 0) {
@@ -596,7 +611,7 @@
                                     <p>Size: ${esc(product.size || '—')} · Condition: ${esc(product.itemCondition || '—')}</p>
                                     <p>Qty: ${esc(item.quantity || 1)}</p>
                                     <div class="product-price">${money(item.priceAtPurchase || product.price)}</div>
-                                    ${delivered && product.productId ? `<button class="review-btn" onclick="window.location.href='./productreview.php?productId=${encodeURIComponent(product.productId)}&orderId=${encodeURIComponent(orderId)}'">Leave Review</button>` : ''}
+                                    ${delivered && product.productId ? reviewBtn(product.productId, orderId) : ''}
                                 </div>
                             `;
                             itemsDiv.appendChild(itemDiv);
@@ -686,7 +701,8 @@
             const getJson = url => fetch(url, { headers: authHeader() }).then(r => r.ok ? r.json() : []).catch(() => []);
             Promise.all([
                 getJson('/api/orders/' + orderId + '/items'),
-                getJson('/api/shipments/order/' + orderId)
+                getJson('/api/shipments/order/' + orderId),
+                myReviewsReady
             ]).then(function (res) {
                 if (!odOverlay.classList.contains('show')) return;
                 renderOrderDetails(order, res[0] || [], (res[1] || [])[0] || null);
@@ -717,7 +733,7 @@
                     '<div class="od-item-info">' + link +
                     '<p>Size: ' + esc(p.size || '—') + ' · Condition: ' + esc(p.itemCondition || '—') + '</p>' +
                     '<p>Qty: ' + esc(qty) + ' × ' + money(price) + '</p>' +
-                    (delivered && p.productId ? '<button class="review-btn" onclick="window.location.href=\'./productreview.php?productId=' + encodeURIComponent(p.productId) + '&orderId=' + encodeURIComponent(orderId) + '\'">Leave Review</button>' : '') +
+                    (delivered && p.productId ? reviewBtn(p.productId, orderId) : '') +
                     '</div><div class="od-item-price">' + money(price * qty) + '</div></div>';
             }).join('') : '<div style="color:#999;font-size:12px;">No items found for this order.</div>';
 

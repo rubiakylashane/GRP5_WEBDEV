@@ -2,9 +2,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Portal Redirect</title>
+    <title>Admin Redirect | Ukay Ukay</title>
     <script>
         const token = sessionStorage.getItem('authToken');
         const role = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();

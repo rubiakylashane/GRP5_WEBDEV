@@ -2,6 +2,8 @@
 <!DOCTYPE html>
 <html>
   <head>
+    <link rel="icon" type="image/png" href="./images/logo.png">
+    <title>Discover Products | Ukay Ukay</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="initial-scale=1, width=device-width" />
 
@@ -26,6 +28,41 @@
       .filter-chip.chip-new.active { background: #fbce60; border-color: #fbce60; color: #000; }
       .new-badge { position: absolute; top: 10px; left: 10px; z-index: 2; background: #fbce60; color: #000; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; padding: 5px 9px; pointer-events: none; }
       .hero-search-section { margin-top: 90px; }
+
+      /* ---------- Customer reviews (overall, whole shop) ---------- */
+      .reviews-section { max-width: 980px; margin: 40px auto 0; padding: 36px 0 70px; border-top: 1px solid #e5e2d3; box-sizing: border-box; font-family: 'Inter', sans-serif; color: #111; }
+      .reviews-section h2 { font-size: 24px; font-weight: 800; margin: 0 0 6px; text-align: center; letter-spacing: .02em; }
+      .rv-summary { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 22px; color: #555; font-size: 14px; }
+      .rv-summary b { font-size: 22px; color: #111; }
+      .rv-star-on { color: #f2b705; } .rv-star-off { color: #d9d6c9; }
+      .rv-item { border-top: 1px solid #e5e2d3; padding: 18px 0; display: flex; gap: 14px; }
+      .rv-item.mine { background: #fffbea; margin: 0 -12px; padding: 18px 12px; border-radius: 8px; border-top-color: transparent; }
+      .rv-thumb { flex: 0 0 56px; width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid #eee; background: #f4f2e6; }
+      .rv-body { min-width: 0; flex: 1; }
+      .rv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; }
+      .rv-verified { color: #2e7d32; font-size: 12px; font-weight: 600; }
+      .rv-muted { color: #777; font-size: 12px; }
+      .rv-product { display: inline-block; margin-top: 2px; font-size: 12px; font-weight: 700; color: #6b5200; text-decoration: underline; }
+      .rv-text { margin: 8px 0 0; font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .rv-actions { margin-top: 8px; font-size: 12px; display: flex; gap: 10px; }
+      .rv-actions a, .rv-link { color: #6b5200; font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; text-decoration: underline; font-family: inherit; }
+      .rv-empty { color: #777; padding: 18px 0; text-align: center; }
+      .rv-more-wrap { text-align: center; margin-top: 10px; }
+      .rv-more { padding: 12px 28px; border: 1px solid #000; background: #fff; color: #000; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: all .2s; }
+      .rv-more:hover { background: #000; color: #fff; }
+      .rv-more:disabled { opacity: .5; cursor: default; }
+      .rv-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10000; }
+      .rv-overlay.open { display: flex; }
+      .rv-dialog { background: #fff; border-radius: 12px; padding: 22px; width: 100%; max-width: 420px; font-family: 'Inter', sans-serif; }
+      .rv-dialog h3 { margin: 0 0 4px; font-size: 18px; }
+      .rv-dialog p { font-size: 13px; color: #777; margin: 0 0 14px; }
+      .rv-dialog label { display: block; font-size: 12px; font-weight: 700; margin: 10px 0 6px; }
+      .rv-dialog select, .rv-dialog textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-family: inherit; box-sizing: border-box; }
+      .rv-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+      .rv-btn { border: 1px solid #cfcab6; background: #fff; color: #111; padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer; }
+      .rv-btn-primary { background: #fbce60; border-color: #fbce60; }
+      @media (max-width: 980px) { .reviews-section { margin-left: 24px; margin-right: 24px; } }
+      @media (max-width: 640px) { .reviews-section { margin: 28px 16px 0; padding: 28px 0 50px; } .rv-thumb { flex-basis: 46px; width: 46px; height: 46px; } }
 
       /* Product card overlay (desktop = shown on hover) */
       .item-hover-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.15); opacity: 0; transition: opacity 0.3s; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; box-sizing: border-box; }
@@ -193,6 +230,30 @@
             </div>
         </div>
     </section>
+
+
+    <!-- Customer reviews (overall): 3 shown, the rest only after "Show more" -->
+    <section class="reviews-section" id="reviews" aria-labelledby="reviewsTitle">
+      <h2 id="reviewsTitle">Customer Reviews</h2>
+      <div class="rv-summary" id="rvSummary">Loading reviews…</div>
+      <div id="rvList"></div>
+      <div class="rv-more-wrap"><button type="button" class="rv-more" id="rvMore" hidden>Show more reviews</button></div>
+    </section>
+
+    <div class="rv-overlay" id="rvReportOverlay" role="dialog" aria-modal="true" aria-labelledby="rvReportTitle">
+      <div class="rv-dialog">
+        <h3 id="rvReportTitle">Report this review</h3>
+        <p>Tell us what is wrong with it. Our team will take a look.</p>
+        <label for="rvReportReason">Reason</label>
+        <select id="rvReportReason"></select>
+        <label for="rvReportDetails">More details (optional)</label>
+        <textarea id="rvReportDetails" maxlength="255" rows="3"></textarea>
+        <div class="rv-dialog-actions">
+          <button type="button" class="rv-btn" id="rvReportCancel">Cancel</button>
+          <button type="button" class="rv-btn rv-btn-primary" id="rvReportSend">Send report</button>
+        </div>
+      </div>
+    </div>
 
     <footer style="background-color: #111111; color: #ffffff; padding: 60px 0; text-align: center; font-family: 'Inter', sans-serif;">
       <div style="display: flex; justify-content: center; gap: 40px; margin-bottom: 20px;">
@@ -484,6 +545,89 @@
                 document.getElementById('dynamicMasonryContainer').innerHTML =
                     '<div style="text-align:center;padding:60px;color:#666;"><p>Could not load products. Please try again.</p></div>';
             });
+
+        // ---------- Customer reviews (overall) ----------
+        // Shows the 3 newest reviews; "Show more reviews" loads the next ones.
+        (function () {
+            const FIRST = 3, MORE = 5;
+            const ROLE = (sessionStorage.getItem('currentUserRole') || '').toLowerCase();
+            const listEl = document.getElementById('rvList');
+            const moreBtn = document.getElementById('rvMore');
+            let nextOffset = 0, reasons = {}, reportId = null, loading = false;
+
+            function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+            function stars(n) { const f = Math.round(n); return '<span class="rv-star-on">' + '★'.repeat(f) + '</span><span class="rv-star-off">' + '★'.repeat(5 - f) + '</span>'; }
+            function fmt(iso) { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }); }
+
+            function card(r) {
+                const link = './ItemDescription.php?productId=' + encodeURIComponent(r.productId);
+                let actions = '';
+                if (r.isMine) actions = r.canEdit ? '<a href="./productreview.php?productId=' + encodeURIComponent(r.productId) + '">Edit</a>' : '<span class="rv-muted">Locked</span>';
+                else if (ROLE === 'admin') actions = '<a href="./adminreviews.php">Moderate</a>';
+                else if (ROLE === 'buyer') actions = '<button type="button" class="rv-link" data-report="' + r.reviewId + '">Report</button>';
+                return '<article class="rv-item' + (r.isMine ? ' mine' : '') + '">' +
+                    '<img class="rv-thumb" src="' + esc(normalizeImg(r.productImage)) + '" alt="" onerror="this.onerror=null;this.src=\'./images/item1.jpg\'">' +
+                    '<div class="rv-body"><div class="rv-head"><span>' + stars(r.rating) + '</span>' +
+                    '<strong>' + esc(r.isMine ? r.reviewer + ' (you)' : r.reviewer) + '</strong>' +
+                    '<span class="rv-verified">✔ Verified purchase</span>' +
+                    '<span class="rv-muted">' + esc(fmt(r.createdAt)) + (r.editedAt ? ' · edited' : '') + '</span></div>' +
+                    '<a class="rv-product" href="' + link + '">' + esc(r.productName) + '</a>' +
+                    '<p class="rv-text">' + esc(r.comment || '') + '</p>' +
+                    (actions ? '<div class="rv-actions">' + actions + '</div>' : '') + '</div></article>';
+            }
+
+            function load(limit) {
+                if (loading) return;
+                loading = true; moreBtn.disabled = true;
+                fetch('/api/reviews/all?limit=' + limit + '&offset=' + nextOffset, { headers: authHeader() })
+                    .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+                    .then(function (d) {
+                        reasons = d.reportReasons || reasons;
+                        const sum = d.summary || { count: 0, average: 0 };
+                        document.getElementById('rvSummary').innerHTML = sum.count
+                            ? '<b>' + Number(sum.average).toFixed(1) + '</b>' + stars(sum.average) + '<span>' + sum.count + (sum.count === 1 ? ' review' : ' reviews') + ' from verified buyers</span>'
+                            : 'No reviews yet';
+                        if (nextOffset === 0 && !d.reviews.length) listEl.innerHTML = '<p class="rv-empty">No reviews yet. Reviews appear here once customers rate their delivered items.</p>';
+                        else listEl.insertAdjacentHTML('beforeend', d.reviews.map(card).join(''));
+                        nextOffset = d.nextOffset;
+                        moreBtn.hidden = !d.hasMore;
+                    })
+                    .catch(function () { document.getElementById('rvSummary').textContent = 'Reviews could not be loaded right now.'; })
+                    .then(function () { loading = false; moreBtn.disabled = false; });
+            }
+            moreBtn.addEventListener('click', function () { load(MORE); });
+            load(FIRST);
+
+            // Report dialog
+            const overlay = document.getElementById('rvReportOverlay');
+            function closeReport() { overlay.classList.remove('open'); reportId = null; }
+            document.addEventListener('click', function (e) {
+                const b = e.target.closest('[data-report]');
+                if (!b) return;
+                reportId = b.getAttribute('data-report');
+                document.getElementById('rvReportReason').innerHTML = '<option value="">Choose a reason…</option>' +
+                    Object.keys(reasons).map(function (k) { return '<option value="' + esc(k) + '">' + esc(reasons[k]) + '</option>'; }).join('');
+                document.getElementById('rvReportDetails').value = '';
+                overlay.classList.add('open');
+            });
+            document.getElementById('rvReportCancel').addEventListener('click', closeReport);
+            overlay.addEventListener('click', function (e) { if (e.target === overlay) closeReport(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeReport(); });
+            document.getElementById('rvReportSend').addEventListener('click', function () {
+                const reason = document.getElementById('rvReportReason').value;
+                if (!reason) { ukayToast('Please choose a reason.', { type: 'error' }); return; }
+                const btn = this; btn.disabled = true;
+                fetch('/api/reviews/' + encodeURIComponent(reportId) + '/report', {
+                    method: 'POST',
+                    headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
+                    body: JSON.stringify({ reason: reason, details: document.getElementById('rvReportDetails').value })
+                })
+                    .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t || 'Could not send report'); }); })
+                    .then(function (res) { ukayToast(res.message || 'Report sent.', { type: 'success' }); closeReport(); })
+                    .catch(function (err) { ukayToast(err.message, { type: 'error' }); })
+                    .then(function () { btn.disabled = false; });
+            });
+        })();
     </script>
     <script>
       // Header search: same expanding search bar as the homepage

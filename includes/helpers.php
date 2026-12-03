@@ -211,7 +211,7 @@ function notify(int $userId, string $title, string $message, ?int $orderId = nul
         [$userId, $title, $message, $orderId]);
 }
 
-// Notify every active admin (new order, new message, discount ID to review...)
+// Notify every active admin (new order, new message...)
 function notify_admins(string $title, string $message, ?int $orderId = null): void
 {
     foreach (q("SELECT user_id FROM users WHERE role = 'admin' AND is_active = 1")->fetchAll() as $adm) {
@@ -319,9 +319,6 @@ function map_user(array $r, bool $full = true): array
             'contactNo'          => $r['contact_no'],
             'address'            => $r['address'],
             'isActive'           => (int)$r['is_active'] === 1,
-            'discountType'       => $r['discount_type'],
-            'discountIdImageUrl' => $r['discount_id_image_url'],
-            'discountStatus'     => $r['discount_status'],
             'createdAt'          => iso($r['created_at']),
         ];
     }

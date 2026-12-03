@@ -1,16 +1,14 @@
 -- =====================================================================
 -- Ukay Ukay - complete MySQL schema (database: g5_ukyuky)
 -- =====================================================================
--- Fresh install: import this file first, then database/seed.sql (demo data).
--- This one file already includes everything: usernames, forgot-password resets and
--- products in more than one category. The small add_*.sql files are only for upgrading
--- a database that already has data - they are NOT needed on a fresh install.
+-- ONE FILE = EVERYTHING. Import just this file (it has all tables, the default categories
+-- and, at the very bottom, optional demo data + demo accounts). There are no other .sql files.
 -- Works on MySQL 5.7+ / 8 and MariaDB 10.3+.
 --
--- Tables (16):
+-- Tables (17):
 --   Accounts   : users, password_resets, addresses
 --   Catalog    : categories, products, product_extra_categories
---   Shopping   : cart_items, orders, order_items, shipments, reviews
+--   Shopping   : cart_items, orders, order_items, shipments, reviews, review_reports
 --   Vouchers   : vouchers, voucher_redemptions
 --   Messaging  : notifications, contact_messages, audit_logs
 --
@@ -23,7 +21,7 @@ CREATE DATABASE IF NOT EXISTS g5_ukyuky CHARACTER SET utf8mb4 COLLATE utf8mb4_un
 USE g5_ukyuky;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS product_extra_categories, password_resets, voucher_redemptions, vouchers, contact_messages, audit_logs, notifications, reviews, shipments, order_items, orders,
+DROP TABLE IF EXISTS product_extra_categories, password_resets, voucher_redemptions, vouchers, contact_messages, audit_logs, notifications, review_reports, reviews, shipments, order_items, orders,
     cart_items, addresses, products, categories, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -42,9 +40,6 @@ CREATE TABLE users (
     address               VARCHAR(255) NULL,
     role                  ENUM('buyer','admin') NOT NULL DEFAULT 'buyer',
     is_active             TINYINT(1) NOT NULL DEFAULT 1,       -- 0 = suspended
-    discount_type         VARCHAR(20) NOT NULL DEFAULT 'NONE', -- NONE / PWD / SENIOR
-    discount_id_image_url VARCHAR(255) NULL,
-    discount_status       VARCHAR(20) NULL,                    -- PENDING / APPROVED / REJECTED
     created_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_users_role (role)
 ) ENGINE=InnoDB;
@@ -178,20 +173,48 @@ CREATE TABLE shipments (
     UNIQUE KEY uq_shipment_tracking (tracking_number)
 ) ENGINE=InnoDB;
 
--- Product reviews written by customers who purchased the item
+-- Product reviews written by customers who received the item (verified purchase).
+--   status: PUBLISHED = visible to everyone
+--           PENDING   = held back automatically (bad words / links) until an admin approves it
+--           HIDDEN    = removed by an admin (kept in the database, shown only to the author and admins)
+--   A customer may edit their own review for 7 days after posting it (checked on the server); edited_at records it.
 CREATE TABLE reviews (
-    review_id  INT AUTO_INCREMENT PRIMARY KEY,
-    product_id INT NOT NULL,
-    user_id    INT NOT NULL,
-    order_id   INT NULL,
-    rating     TINYINT NOT NULL,
-    comment    TEXT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    review_id         INT AUTO_INCREMENT PRIMARY KEY,
+    product_id        INT NOT NULL,
+    user_id           INT NOT NULL,
+    order_id          INT NULL,
+    rating            TINYINT NOT NULL,
+    comment           TEXT NULL,
+    show_username     TINYINT(1) NOT NULL DEFAULT 0,              -- 1 = reviewer chose to show their username publicly, 0 = masked (e.g. m*****a)
+    status            VARCHAR(12) NOT NULL DEFAULT 'PUBLISHED',   -- PUBLISHED / PENDING / HIDDEN
+    moderation_reason VARCHAR(255) NULL,                          -- why it was hidden / held (shown to the author)
+    moderated_by      INT NULL,
+    moderated_at      DATETIME NULL,
+    created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    edited_at         DATETIME NULL,
     CONSTRAINT fk_r_product FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
     CONSTRAINT fk_r_user    FOREIGN KEY (user_id)    REFERENCES users(user_id)       ON DELETE CASCADE,
     CONSTRAINT fk_r_order   FOREIGN KEY (order_id)   REFERENCES orders(order_id)     ON DELETE SET NULL,
     CONSTRAINT chk_r_rating CHECK (rating BETWEEN 1 AND 5),
-    UNIQUE KEY uq_review_user_product (user_id, product_id)
+    UNIQUE KEY uq_review_user_product (user_id, product_id),
+    INDEX idx_r_product_status (product_id, status),
+    INDEX idx_r_status (status)
+) ENGINE=InnoDB;
+
+-- "Report this review" from other customers. One report per customer per review.
+-- resolved = 1 once an admin has looked at it (kept, or the review was hidden).
+CREATE TABLE review_reports (
+    report_id  INT AUTO_INCREMENT PRIMARY KEY,
+    review_id  INT NOT NULL,
+    user_id    INT NOT NULL,
+    reason     VARCHAR(30)  NOT NULL,   -- OFFENSIVE / SPAM / OFF_TOPIC / PERSONAL_INFO / FAKE / OTHER
+    details    VARCHAR(255) NULL,
+    resolved   TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_rr_review FOREIGN KEY (review_id) REFERENCES reviews(review_id) ON DELETE CASCADE,
+    CONSTRAINT fk_rr_user   FOREIGN KEY (user_id)   REFERENCES users(user_id)     ON DELETE CASCADE,
+    UNIQUE KEY uq_report_user_review (user_id, review_id),
+    INDEX idx_rr_review (review_id, resolved)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -280,3 +303,99 @@ CREATE TABLE voucher_redemptions (
     INDEX idx_vr_voucher_user (voucher_id, user_id),
     INDEX idx_vr_order (order_id)
 ) ENGINE=InnoDB;
+
+
+-- =====================================================================
+-- DEMO DATA + DEMO ACCOUNTS (optional)
+-- Delete everything from this banner down to the end of the file if you do NOT want sample data.
+--   admin   / admin@ukayukay.test  / Admin@12345
+--   buyer   / buyer@ukayukay.test  / Buyer@12345   (username: demobuyer)
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- Accounts
+-- ---------------------------------------------------------------------
+INSERT INTO users (full_name, username, email, password_hash, role, contact_no) VALUES
+('Admin User', 'admin',     'admin@ukayukay.test', '$2y$10$qyBs6E3kQvD1Ox4uruQXouou0LBV1MzfqYqANjllXZdOpFa6S6NIG', 'admin', '09170000000'),
+('Demo Buyer', 'demobuyer', 'buyer@ukayukay.test', '$2y$10$p9AKZT7GBlZqpb.eElSBQeddWuCufPjUSWwXSZVmqJsGSwBgXCy7K', 'buyer', '09170000000');
+
+-- ---------------------------------------------------------------------
+-- Products (names and descriptions match the photos in public/images;
+-- every category used here is created by schema.sql)
+--
+-- New arrivals = products added in the last 7 days (date_added).
+--   * The first 8 are dated NOW(), so they show as new arrivals.
+--   * Bags, Accessories and Bottoms samples use the "Shop by category" photos
+--     and are dated 30 days back, so they do NOT show as new arrivals.
+-- A product can be in more than one category: products.category is the main one,
+-- extra ones go in product_extra_categories (set them on Edit Product).
+-- ---------------------------------------------------------------------
+INSERT INTO products
+(item_name, category, price, stock_quantity, size, item_condition, description, image_path, status, date_added)
+VALUES
+(
+    'Rust Plaid Button-Up Shirt',
+    'Shirts', 650, 1, 'M', 'Good',
+    'Rust-colored plaid short-sleeve shirt with a classic button-up design.',
+    '/images/item1.jpg', 'AVAILABLE', NOW()
+),
+(
+    'Fitted Plaid Blouse',
+    'Tops', 250, 1, 'S', 'Like New',
+    'Fitted short-sleeve plaid blouse with a shaped waist and button-front design.',
+    '/images/item2.jpg', 'AVAILABLE', NOW()
+),
+(
+    'Olive Plaid Overshirt',
+    'Outerwear', 420, 1, 'L', 'Good',
+    'Olive plaid overshirt suitable for casual layered outfits.',
+    '/images/item3.jpg', 'AVAILABLE', NOW()
+),
+(
+    'Beige Mandarin Collar Shirt',
+    'Shirts', 780, 1, 'M', 'Like New',
+    'Beige short-sleeve shirt featuring a mandarin collar and decorative front closures.',
+    '/images/item4.jpg', 'AVAILABLE', NOW()
+),
+(
+    'Brown Plaid Short-Sleeve Shirt',
+    'Shirts', 180, 1, 'XL', 'Fair',
+    'Brown plaid button-up shirt with a relaxed short-sleeve design.',
+    '/images/item5.jpg', 'AVAILABLE', NOW()
+),
+(
+    'Black Ruffled Mini Dress',
+    'Tops', 350, 1, 'M', 'Like New',
+    'Black mini dress featuring short sleeves, a fitted waist and a ruffled hem.',
+    '/images/item6.jpg', 'AVAILABLE', NOW()
+),
+(
+    'Green Striped Rugby Shirt',
+    'Shirts', 300, 1, 'S', 'Good',
+    'Green and white striped long-sleeve rugby shirt with a contrasting collar.',
+    '/images/item7.jpg', 'AVAILABLE', NOW()
+),
+(
+    'Dark Brown Wide-Leg Trousers',
+    'Bottoms', 200, 1, 'M', 'Good',
+    'Dark brown wide-leg trousers suitable for casual and everyday styling.',
+    '/images/item8.jpg', 'AVAILABLE', NOW()
+),
+(
+    'Brown Charm Shoulder Bag',
+    'Bags', 450, 1, 'One Size', 'Good',
+    'Brown shoulder bag with multiple front pockets, a ribbon and playful charms.',
+    '/images/bags.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Black Wrap Sunglasses',
+    'Accessories', 150, 1, 'One Size', 'Like New',
+    'Black wrap-around sunglasses with a sleek, sporty frame.',
+    '/images/accessories.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Gray Star Denim Shorts',
+    'Bottoms', 280, 1, 'M', 'Good',
+    'Washed gray denim shorts with a star patch and a zip cargo pocket.',
+    '/images/bottoms.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+);

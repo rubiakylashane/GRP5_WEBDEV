@@ -585,28 +585,6 @@ function setLoggedIn(user){
             }
             const $actions = $card.find('.recommended-actions');
             $actions.append($('<button>').addClass('recommended-price-pill').text(price).prop('disabled', true));
-            $actions.append($('<button>').addClass('btn-add-cart-action').attr('type', 'button').attr('data-product-id', productId).attr('data-product-name', name).text('ADD TO CART').click(function(event) {
-                event.preventDefault();
-                event.stopPropagation();   // the page-wide handler would add the item a second time
-                const userId = sessionStorage.getItem('currentUserId');
-                if (!userId) {
-                    const nextUrl = `./ItemDescription.php?productId=${encodeURIComponent(productId)}`;
-                    sessionStorage.setItem('pendingRedirect', nextUrl);
-                    const modal = document.getElementById('loginModalOverlay');
-                    if (modal) {
-                        modal.classList.add('active');
-                        document.body.classList.add('modal-open');
-                        return;
-                    }
-                    return window.location.href = './login.php?next=' + encodeURIComponent(nextUrl);
-                }
-                authFetch(`/api/cart/add?userId=${encodeURIComponent(userId)}&productId=${encodeURIComponent(productId)}`, { method: 'POST' })
-                    .then(resp => {
-                        if (!resp.ok) return resp.text().then(text => { throw new Error(text || 'Unable to add to cart'); });
-                        notify(`Added ${name} to cart.`, { type: 'success', action: CART_TOAST_ACTION });
-                    })
-                    .catch(err => notify(err.message || 'Unable to add item to cart.', { type: 'error' }));
-            }));
             // One place that opens the item (asks for login first if needed)
             const openDetails = function() {
                 const nextUrl = `./ItemDescription.php?productId=${encodeURIComponent(productId)}`;
@@ -624,13 +602,8 @@ function setLoggedIn(user){
                 }
                 window.location.href = nextUrl;
             };
-            $actions.append($('<button>').addClass('btn-view-item').attr('type', 'button').text('VIEW').click(function(event) {
-                event.preventDefault();
-                openDetails();
-            }));
-            // Clicking anywhere else on the card (image, overlay) opens the item too
-            $card.css('cursor', 'pointer').on('click', function(event) {
-                if ($(event.target).closest('.btn-add-cart-action, .btn-view-item, .recommended-price-pill').length) return;
+            // The hover shows only the price; clicking the card (image, price) opens the item
+            $card.css('cursor', 'pointer').on('click', function() {
                 openDetails();
             });
             $card.append($actions);
@@ -678,8 +651,8 @@ function setLoggedIn(user){
                     $itemRow.append($('<div>').html('<strong>' + (item.product?.itemName || 'Product') + '</strong> x' + (item.quantity || 1)));
                     $itemRow.append($('<div>').text('Price: ₱' + ((item.priceAtPurchase != null) ? item.priceAtPurchase : '0')));
                     if(currentUserRole === 'buyer'){
-                        const $reviewBtn = $('<button>').text('Leave Review').click(function(){
-                            showReviewForm(productId, item.product?.itemName || 'Product');
+                        const $reviewBtn = $('<button>').text('Leave / Edit Review').click(function(){
+                            window.location.href = './productreview.php?productId=' + encodeURIComponent(productId) + '&orderId=' + encodeURIComponent(orderId);
                         });
                         $itemRow.append($reviewBtn);
                     }

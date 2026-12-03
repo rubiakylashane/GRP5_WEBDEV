@@ -193,6 +193,7 @@
         if (!st) return;
         setBadge('messages', st.newMessages);
         setBadge('orders', st.pendingOrders);
+        setBadge('reviews', st.pendingReviews);
       })
       .catch(function () {});
   }

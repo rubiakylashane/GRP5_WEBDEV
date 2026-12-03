@@ -23,7 +23,7 @@ function check_password(string $p): void
 // They can never contain "@", which is how login tells a username from an email.
 const RESERVED_USERNAMES = ['admin', 'administrator', 'root', 'support', 'staff', 'moderator', 'ukayukay'];
 
-// True once database/add_username.sql has been run (schema.sql already has the column).
+// True once the users.username column exists (database/schema.sql creates it).
 function users_has_username(): bool
 {
     static $has = null;
@@ -37,7 +37,7 @@ function users_has_username(): bool
 function require_username_column(): void
 {
     if (!users_has_username()) {
-        fail(500, 'The database needs one update: run database/add_username.sql in phpMyAdmin (see README), then try again.');
+        fail(500, 'The database is out of date: import database/schema.sql in phpMyAdmin (see README), then try again.');
     }
 }
 
@@ -284,25 +284,6 @@ route('PUT', '/api/profile/(\d+)', function (int $id) {
     return map_user($fresh);
 });
 
-// PWD / Senior discount ID (admin nagre-review sa admincustomers.php)
-route('POST', '/api/profile/(\d+)/discount', function (int $id) {
-    require_self($id);
-    $type = strtoupper((string)($_POST['discountType'] ?? ''));
-    if (!in_array($type, ['PWD', 'SENIOR'], true)) {
-        fail(400, 'discountType must be PWD or SENIOR.');
-    }
-    if (empty($_FILES['file'])) {
-        fail(400, 'ID image is required.');
-    }
-    $f = save_upload($_FILES['file'], IMAGE_MIMES, 5 * 1048576, 'uploads/discount-ids');
-    q('UPDATE users SET discount_type = ?, discount_id_image_url = ?, discount_status = ? WHERE user_id = ?',
-        [$type, $f['path'], 'PENDING', $id]);
-    $who = q('SELECT full_name FROM users WHERE user_id = ?', [$id])->fetchColumn();
-    audit_user($id, "Submitted a $type discount ID", 'users');
-    notify_admins('Discount ID to review', "$who submitted a $type discount ID for review.");
-    return map_user(q('SELECT * FROM users WHERE user_id = ?', [$id])->fetch());
-});
-
 // ---------- Addresses ----------
 route('GET', '/api/addresses/user/(\d+)', function (int $uid) {
     require_self($uid);
@@ -369,9 +350,6 @@ function notification_link(array $r, string $role): ?string
     }
     if (stripos($r['title'], 'message') !== false) {
         return $admin ? 'adminmessages.php' : 'contact.php';
-    }
-    if (stripos($r['title'], 'discount') !== false) {
-        return $admin ? 'admincustomers.php' : 'ordermanagement.php';
     }
     return null;
 }

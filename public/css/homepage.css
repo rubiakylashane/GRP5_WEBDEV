@@ -382,7 +382,7 @@ body {
     aspect-ratio: 1 / 1; /* Every category picture is the exact same square size */
     height: auto;
     max-height: 140px; 
-    object-fit: cover; 
+    object-fit: contain; /* shows the WHOLE product picture (cover cropped it, which looked zoomed in) */
     display: block;
     background: transparent !important;
     margin-bottom: 14px; 
@@ -412,9 +412,9 @@ body {
     .category-card img {
         width: 100%;
         max-width: none;
-        max-height: none; /* lets aspect-ratio keep all images identical */
+        max-height: 160px; /* the pictures are small (140px), so don't stretch them bigger than this */
         aspect-ratio: 1 / 1;
-        object-fit: cover;
+        object-fit: contain; /* whole product visible, no cropping / zoom */
     }
 }
 
@@ -535,7 +535,10 @@ body {
 }
 
 .recommended-price-pill {
-    flex: 0 0 70px;
+    flex: 0 0 auto;
+    pointer-events: none; /* clicks go through to the card, so clicking the price opens the item */
+    min-width: 70px;
+    padding: 0 14px;
     min-height: 42px;
     height: 42px;
     background: #ff7b42;
@@ -544,7 +547,6 @@ body {
     font-weight: 800;
     border-radius: 0;
     cursor: default;
-    padding: 0 10px;
     text-align: center;
     display: flex;
     align-items: center;

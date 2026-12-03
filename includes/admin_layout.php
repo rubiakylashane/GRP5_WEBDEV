@@ -22,6 +22,7 @@ function admin_nav_items(): array
         'analytics' => ['revenue.php',            'Analytics',        'fa-solid fa-chart-simple'],
         'customers' => ['admincustomers.php',     'User Records', 'fa-solid fa-users'],
         'orders'    => ['adminorders.php',        'Orders',           'fa-solid fa-truck-fast'],
+        'reviews'   => ['adminreviews.php',       'Reviews',          'fa-solid fa-star'],
         'vouchers'  => ['adminvouchers.php',      'Vouchers',         'fa-solid fa-ticket'],
         'messages'  => ['adminmessages.php',      'Messages',         'fa-regular fa-envelope'],
         'audit'     => ['adminauditlogs.php',     'Audit Logs',       'fa-solid fa-clipboard-list'],

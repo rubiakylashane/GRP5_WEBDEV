@@ -16,7 +16,7 @@ if (!function_exists('env_or')) {
 }
 
 $__cfg = [
-    'SITE_NAME'  => 'Uky Uky',
+    'SITE_NAME'  => 'Ukay Ukay',
     'CONTACT_EMAIL' => env_or('CONTACT_EMAIL', 'support@ukayukay.test'),   // shown on the Contact page
     'PUBLIC_DIR' => dirname(__DIR__) . '/public',
     'DB_HOST'    => env_or('DB_HOST', '127.0.0.1'),

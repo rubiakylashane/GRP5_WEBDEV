@@ -16,12 +16,20 @@ route('GET', '/api/admin/stats', function () {
     } catch (Throwable $e) {
         $newMessages = 0;
     }
+    // Reviews waiting for an admin: held by the automatic check, or reported by customers.
+    try {
+        $pendingReviews = $one("SELECT COUNT(*) FROM reviews r WHERE r.status = 'PENDING'
+                               OR (r.status = 'PUBLISHED' AND EXISTS (SELECT 1 FROM review_reports x WHERE x.review_id = r.review_id AND x.resolved = 0))");
+    } catch (Throwable $e) {
+        $pendingReviews = 0;
+    }
     return [
         'customers'      => $one("SELECT COUNT(*) FROM users WHERE role = 'buyer'"),
         'deactivated'    => $one("SELECT COUNT(*) FROM users WHERE role = 'buyer' AND is_active = 0"),
         'products'       => $one("SELECT COUNT(*) FROM products WHERE status <> 'DELETED'"),
         'orders'         => $one('SELECT COUNT(*) FROM orders'),
         'newMessages'    => $newMessages,
+        'pendingReviews' => $pendingReviews,
         'pendingOrders'  => $one("SELECT COUNT(*) FROM orders WHERE order_status = 'PENDING'"),
         'revenue'        => (float)q("SELECT COALESCE(SUM(total_amount),0) FROM orders WHERE order_status <> 'CANCELLED'")->fetchColumn(),
     ];
@@ -146,22 +154,6 @@ route('PUT', '/api/admin/users/(\d+)', function (int $id) {
         sync_default_address($id, $fullName, $contact ?: null, $address);
     }
     audit($aid, "Updated user account #$id", 'users');
-    return map_user(q('SELECT * FROM users WHERE user_id = ?', [$id])->fetch());
-});
-
-route('PUT', '/api/admin/users/(\d+)/discount-status', function (int $id) {
-    $aid = admin_id();
-    $status = strtoupper((string)($_GET['status'] ?? ''));
-    if (!in_array($status, ['APPROVED', 'REJECTED'], true)) {
-        fail(400, 'status must be APPROVED or REJECTED.');
-    }
-    $u = target_user($id, $aid);
-    if (!$u['discount_id_image_url']) {
-        fail(409, 'This user has not submitted a discount ID.');
-    }
-    q('UPDATE users SET discount_status = ? WHERE user_id = ?', [$status, $id]);
-    audit($aid, "Discount ID of user #$id set to $status", 'users');
-    notify($id, 'Discount ID ' . strtolower($status), "Your PWD/Senior discount ID was $status.");
     return map_user(q('SELECT * FROM users WHERE user_id = ?', [$id])->fetch());
 });
 
@@ -366,4 +358,133 @@ route('GET', '/api/admin/audit-logs', function () {
         'tableAffected' => $r['table_affected'],
         'timestamp'     => iso($r['created_at']),
     ], $rows);
+});
+
+// ---------- Review moderation ----------
+// Hide = soft remove (kept in the database, the author is told why). Approve = publish / restore. Keep = dismiss the reports.
+// Delete forever is only allowed for a hidden review.
+function admin_review_item(array $r, array $reports): array
+{
+    return [
+        'reviewId'         => (int)$r['review_id'],
+        'productId'        => (int)$r['product_id'],
+        'productName'      => $r['item_name'],
+        'productImage'     => $r['image_path'],
+        'userId'           => (int)$r['user_id'],
+        'reviewer'         => $r['full_name'],
+        'username'         => $r['username'] ?? null,
+        'showUsername'     => !empty($r['show_username']),
+        'publicName'       => review_public_name($r['username'] ?? null, !empty($r['show_username'])),
+        'email'            => $r['email'],
+        'rating'           => (int)$r['rating'],
+        'comment'          => $r['comment'],
+        'status'           => $r['status'],
+        'moderationReason' => $r['moderation_reason'],
+        'moderatedBy'      => $r['moderator'] ?? null,
+        'moderatedAt'      => iso($r['moderated_at']),
+        'createdAt'        => iso($r['created_at']),
+        'editedAt'         => iso($r['edited_at']),
+        'openReports'      => count($reports),
+        'reports'          => $reports,
+    ];
+}
+
+function admin_review_select(): string
+{
+    return 'SELECT r.*, u.full_name, u.username, u.email, p.item_name, p.image_path, m.full_name AS moderator
+            FROM reviews r
+            JOIN users u ON u.user_id = r.user_id
+            JOIN products p ON p.product_id = r.product_id
+            LEFT JOIN users m ON m.user_id = r.moderated_by';
+}
+
+function admin_open_reports(array $reviewIds): array
+{
+    if (!$reviewIds) {
+        return [];
+    }
+    $in = implode(',', array_fill(0, count($reviewIds), '?'));
+    $out = [];
+    foreach (q("SELECT x.*, u.full_name FROM review_reports x JOIN users u ON u.user_id = x.user_id
+                WHERE x.resolved = 0 AND x.review_id IN ($in) ORDER BY x.report_id", $reviewIds)->fetchAll() as $x) {
+        $out[(int)$x['review_id']][] = [
+            'reason'   => $x['reason'],
+            'label'    => REVIEW_REPORT_REASONS[$x['reason']] ?? $x['reason'],
+            'details'  => $x['details'],
+            'reporter' => $x['full_name'],
+            'at'       => iso($x['created_at']),
+        ];
+    }
+    return $out;
+}
+
+route('GET', '/api/admin/reviews', function () {
+    admin_id();
+    $rows = q(admin_review_select() . ' ORDER BY r.review_id DESC LIMIT 2000')->fetchAll();
+    $reports = admin_open_reports(array_map(fn($r) => (int)$r['review_id'], $rows));
+    return array_map(fn($r) => admin_review_item($r, $reports[(int)$r['review_id']] ?? []), $rows);
+});
+
+function admin_review_one(int $id): array
+{
+    $r = q(admin_review_select() . ' WHERE r.review_id = ?', [$id])->fetch();
+    if (!$r) {
+        fail(404, 'Review not found.');
+    }
+    return $r;
+}
+
+route('PUT', '/api/admin/reviews/(\d+)/moderate', function (int $id) {
+    $aid = admin_id();
+    $b = body_json();
+    $action = strtolower((string)($b['action'] ?? ''));
+    $r = admin_review_one($id);
+    $now = date('Y-m-d H:i:s');
+    $title = '"' . mb_substr($r['item_name'], 0, 60) . '"';
+
+    if ($action === 'hide') {
+        $reason = clean_text(str_field($b, 'reason', 255, true));
+        if (!$reason) {
+            fail(400, 'Please give a reason. The customer will see it.');
+        }
+        if ($r['status'] === 'HIDDEN') {
+            fail(409, 'This review is already hidden.');
+        }
+        q("UPDATE reviews SET status = 'HIDDEN', moderation_reason = ?, moderated_by = ?, moderated_at = ? WHERE review_id = ?", [$reason, $aid, $now, $id]);
+        q('UPDATE review_reports SET resolved = 1 WHERE review_id = ?', [$id]);
+        audit($aid, "Hid review #$id", 'reviews');
+        notify((int)$r['user_id'], 'Your review was hidden', mb_substr("Your review of $title was hidden by our team. Reason: $reason", 0, 500));
+    } elseif ($action === 'approve') {
+        if ($r['status'] === 'PUBLISHED') {
+            fail(409, 'This review is already published.');
+        }
+        q("UPDATE reviews SET status = 'PUBLISHED', moderation_reason = NULL, moderated_by = ?, moderated_at = ? WHERE review_id = ?", [$aid, $now, $id]);
+        q('UPDATE review_reports SET resolved = 1 WHERE review_id = ?', [$id]);
+        audit($aid, ($r['status'] === 'HIDDEN' ? 'Restored' : 'Approved') . " review #$id", 'reviews');
+        notify((int)$r['user_id'], $r['status'] === 'HIDDEN' ? 'Your review is visible again' : 'Your review was approved',
+            mb_substr("Your review of $title is now visible to everyone.", 0, 500));
+    } elseif ($action === 'dismiss') {
+        $open = (int)q('SELECT COUNT(*) FROM review_reports WHERE review_id = ? AND resolved = 0', [$id])->fetchColumn();
+        if ($open === 0) {
+            fail(409, 'This review has no open reports.');
+        }
+        q('UPDATE review_reports SET resolved = 1 WHERE review_id = ?', [$id]);
+        audit($aid, "Kept review #$id (reports dismissed)", 'reviews');
+    } else {
+        fail(400, 'action must be hide, approve or dismiss.');
+    }
+    return admin_review_item(admin_review_one($id), admin_open_reports([$id])[$id] ?? []);
+});
+
+route('DELETE', '/api/admin/reviews/(\d+)', function (int $id) {
+    $aid = admin_id();
+    $r = admin_review_one($id);
+    if ($r['status'] !== 'HIDDEN') {
+        fail(409, 'Hide the review first. Only hidden reviews can be deleted permanently.');
+    }
+    q('DELETE FROM reviews WHERE review_id = ?', [$id]);
+    audit($aid, "Deleted review #$id permanently", 'reviews');
+    notify((int)$r['user_id'], 'Your review was removed',
+        mb_substr('Your review of "' . mb_substr($r['item_name'], 0, 60) . '" was permanently removed. ' . ($r['moderation_reason'] ? 'Reason: ' . $r['moderation_reason'] : ''), 0, 500));
+    return ['deleted' => true];
 });
