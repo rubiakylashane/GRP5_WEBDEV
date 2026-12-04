@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Reset Password | Ukay Ukay</title>
+    <title>Reset Password | Uky Uky</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -21,7 +21,7 @@
     <div class="login-wrapper">
 
         <div class="logo-container">
-            <img src="./images/LOGO.png" alt="Ukay Ukay Logo">
+            <img src="./images/LOGO.png" alt="Uky Uky Logo">
         </div>
 
         <h2><strong>Choose</strong> a new password</h2>
@@ -64,7 +64,7 @@
 
         <div id="message" class="message" aria-live="polite" style="font-family:'Inter',sans-serif; font-size:12px; text-align:center; margin-top:16px;">Checking your link...</div>
         <div id="newLink" class="signup-prompt" style="display:none; text-align:center; font-family:'Inter',sans-serif; font-size:12px;">
-            <a href="./forgotpassword.php" style="color:var(--link-orange); text-decoration:underline;">Request a new reset link</a>
+            <a href="./forgotpassword.php" style="color:var(--link-orange); text-decoration:underline;">Request a new code</a>
         </div>
     </div>
 
@@ -100,7 +100,10 @@
             const confirm = document.getElementById('confirmPassword').value;
 
             if (password.length < 8) return showMessage('Password must be at least 8 characters.', 'error');
-            if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return showMessage('Password must contain at least one letter and one number.', 'error');
+            if (/\s/.test(password)) return showMessage('Password cannot contain spaces.', 'error');
+            if (!/[a-z]/.test(password) || !/[A-Z]/.test(password)) return showMessage('Password must contain both uppercase and lowercase letters.', 'error');
+            if (!/\d/.test(password)) return showMessage('Password must contain at least one number.', 'error');
+            if (!/[^A-Za-z0-9]/.test(password)) return showMessage('Password must contain at least one symbol (! @ # $ %).', 'error');
             if (password !== confirm) return showMessage('Passwords do not match.', 'error');
 
             const button = form.querySelector('button[type="submit"]');

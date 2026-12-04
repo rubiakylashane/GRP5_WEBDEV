@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Products | Admin | Ukay Ukay</title>
+    <title>Products | Admin | Uky Uky</title>
     <style>
         /* Palette = admin shell: cream #faf9ee, charcoal #1d1d1d, gold #fbce60, line #e8e2d0 */
         :root {

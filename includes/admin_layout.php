@@ -45,7 +45,7 @@ function admin_open(string $active): void
     echo '    <div class="ad-topbar-left">' . "\n";
     echo '        <button type="button" class="ad-menu-btn" id="adMenuBtn" aria-label="Open navigation" aria-controls="adSidebar" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' . "\n";
     echo '        <a href="admin.php" class="ad-brand" aria-label="Admin Portal home">' . "\n";
-    echo '            <img src="./images/LOGO.png" alt="Ukay Ukay" class="ad-brand-logo">' . "\n";
+    echo '            <img src="./images/LOGO.png" alt="Uky Uky" class="ad-brand-logo">' . "\n";
     echo '            <span class="ad-brand-label">ADMIN PORTAL</span>' . "\n";
     echo '        </a>' . "\n";
     echo '    </div>' . "\n";

@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Orders | Admin | Ukay Ukay</title>
+    <title>Orders | Admin | Uky Uky</title>
     <style>
         .thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; vertical-align: middle; margin-right: 8px; }
 

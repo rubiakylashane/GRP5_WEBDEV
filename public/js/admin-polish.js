@@ -100,7 +100,7 @@
 
     var logoImg = document.createElement('img');
     logoImg.src = './images/LOGO.png';
-    logoImg.alt = 'Ukay Ukay Logo';
+    logoImg.alt = 'Uky Uky Logo';
     logoImg.className = 'admin-brand-logo';
     logoImg.onerror = function () {
       if (this.dataset.triedFallback !== '1') {

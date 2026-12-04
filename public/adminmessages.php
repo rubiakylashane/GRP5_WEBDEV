@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Messages | Admin | Ukay Ukay</title>
+    <title>Messages | Admin | Uky Uky</title>
     <style>
         .ad-dialog h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
         .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; line-height: 1.6; }

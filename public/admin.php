@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard | Admin | Ukay Ukay</title>
+    <title>Dashboard | Admin | Uky Uky</title>
     <style>
         /* ---- Dashboard ---- */
         .dash { display: flex; flex-direction: column; gap: 18px; }

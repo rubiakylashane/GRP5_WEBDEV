@@ -3,7 +3,7 @@
 <html>
   <head>
     <link rel="icon" type="image/png" href="./images/logo.png">
-    <title>Discover Products | Ukay Ukay</title>
+    <title>Discover Products | Uky Uky</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="initial-scale=1, width=device-width" />
 
@@ -191,7 +191,7 @@
                 <input type="text" id="searchInputField" class="search-input" placeholder="Search items...">
             </div>
 
-            <img src="./images/logo.png" alt="Ukay Ukay" class="brand-logo">
+            <img src="./images/logo.png" alt="Uky Uky" class="brand-logo">
         </div>
         <div class="nav-right">
             <button class="icon-btn home-trigger" aria-label="Home" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>

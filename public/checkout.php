@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="utf-8" />
     <meta name="viewport" content="initial-scale=1, width=device-width" />
-    <title>Checkout | Ukay Ukay</title>
+    <title>Checkout | Uky Uky</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
     <style>
@@ -336,7 +336,7 @@
     <dialog id="orderSuccessDialog" aria-labelledby="orderSuccessTitle" aria-describedby="orderSuccessDescription">
         <div class="order-success-icon" aria-hidden="true"><i class="fa-solid fa-check"></i></div>
         <h2 id="orderSuccessTitle">ORDER PLACED SUCCESSFULLY!</h2>
-        <p id="orderSuccessDescription">Thank you for shopping with Ukay Ukay! Your order has been successfully placed.</p>
+        <p id="orderSuccessDescription">Thank you for shopping with Uky Uky! Your order has been successfully placed.</p>
         <div class="order-success-number"><span>ORDER NUMBER</span><strong id="orderSuccessNumber"></strong></div>
         <a class="order-success-link order-success-primary" href="./ordermanagement.php" autofocus>VIEW MY ORDERS</a>
         <a class="order-success-link" href="./index.php">CONTINUE SHOPPING</a>

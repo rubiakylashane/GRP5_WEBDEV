@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Audit Logs | Admin | Ukay Ukay</title>
+    <title>Audit Logs | Admin | Uky Uky</title>
     <style>
         /* Gmail-style pager: "1-30 of 245" with previous / next arrows */
         .pager { display: none; align-items: center; gap: 4px; margin-left: auto; }

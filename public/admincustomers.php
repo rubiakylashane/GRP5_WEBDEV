@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>User Records | Admin | Ukay Ukay</title>
+    <title>User Records | Admin | Uky Uky</title>
     <style>
         /* Page-specific bits only - cards, toolbar, table, pills and dialogs come from admin-shell.css (same as Products / Categories) */
         .ad-main .panel .table-scroll table { min-width: 860px; }

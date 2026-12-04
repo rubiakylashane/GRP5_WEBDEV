@@ -52,9 +52,9 @@ route('POST', '/api/contact', function () {
         $email = $user['email'];
     } else {
         $name  = str_field($b, 'name', 150, true);
-        $email = str_field($b, 'email', 150, true);
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            fail(400, 'Please enter a valid email address.');
+        $email = strtolower((string)str_field($b, 'email', 150, true));
+        if ($problem = email_problem($email)) {
+            fail(400, $problem);
         }
     }
 

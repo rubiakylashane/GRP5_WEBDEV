@@ -7,7 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Create Account | Ukay Ukay</title>
+    <title>Create Account | Uky Uky</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -173,7 +173,7 @@
                         type="password"
                         id="password"
                         name="password"
-                        placeholder="Enter your password"
+                        placeholder="8+ chars: Aa, 1, symbol"
                         autocomplete="new-password"
                         required
                     >
@@ -464,6 +464,23 @@ window.addEventListener('load', () => {
 
 });
 
+// Same rules as the server (check_password in includes/routes/auth.php). Returns '' when OK.
+function passwordProblem(p, username, email) {
+    if (p.length < 8) return 'Password must be at least 8 characters';
+    if (p.length > 72) return 'Password must be at most 72 characters';
+    if (/\s/.test(p)) return 'Password cannot contain spaces';
+    if (!/[a-z]/.test(p) || !/[A-Z]/.test(p)) return 'Password needs both uppercase and lowercase letters';
+    if (!/\d/.test(p)) return 'Password needs at least one number';
+    if (!/[^A-Za-z0-9]/.test(p)) return 'Password needs at least one symbol (! @ # $ %)';
+    if (/(.)\1{3,}/.test(p)) return 'Password cannot repeat a character 4+ times in a row';
+    const low = p.toLowerCase();
+    const parts = [(username || '').trim().toLowerCase(), ((email || '').split('@')[0] || '').trim().toLowerCase()];
+    for (const part of parts) {
+        if (part.length >= 4 && low.includes(part)) return 'Password cannot contain your username or email name';
+    }
+    return '';
+}
+
 function isPasswordAcceptable(password) {
 
     const strength = getPasswordStrength(password);
@@ -546,16 +563,16 @@ function validateField(fieldId) {
 
         case 'email':
 
-            if (!/^\S+@\S+\.\S+$/.test(value)) {
-                message = 'Enter a valid email address';
+            if (!/^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+-]{1,64}(?<!\.)@([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/.test(value)) {
+                message = 'Enter a valid email address (e.g. name@gmail.com)';
             }
 
             break;
 
         case 'username':
 
-            if (!/^[a-z0-9][a-z0-9._]{2,29}$/i.test(value)) {
-                message = 'Username must be 3-30 characters: letters, numbers, dots or underscores';
+            if (!/^[a-z][a-z0-9._]{2,18}[a-z0-9]$/i.test(value) || /[._]{2}/.test(value)) {
+                message = 'Username: 4-20 characters, starts with a letter, ends with a letter or number; letters, numbers, . and _ only (no two in a row)';
             }
 
             break;
@@ -566,9 +583,9 @@ function validateField(fieldId) {
 
                 message = 'Password is required';
 
-            } else if (!isPasswordAcceptable(input.value)) {
+            } else {
 
-                message = 'Password must be medium or strong';
+                message = passwordProblem(input.value, document.getElementById('username').value, document.getElementById('email').value);
 
             }
 

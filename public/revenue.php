@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analytics & Revenue | Admin | Ukay Ukay</title>
+    <title>Analytics & Revenue | Admin | Uky Uky</title>
     <style>
         /* ---- Analytics: page-specific bits only (the look comes from admin-shell.css) ---- */
         .sales-body { padding: 22px 24px 18px; }

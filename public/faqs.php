@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="./images/logo.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FAQs | Ukay Ukay</title>
+    <title>FAQs | Uky Uky</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="./css/homepage.css">
     <link rel="stylesheet" href="./css/faqs.css">
@@ -15,7 +15,7 @@
 
     <header class="navbar solid-bg">
         <div class="nav-left">
-            <a href="./index.php"><img src="./images/logo.png" alt="Ukay Ukay" class="brand-logo"></a>
+            <a href="./index.php"><img src="./images/logo.png" alt="Uky Uky" class="brand-logo"></a>
         </div>
         <div class="nav-right">
             <a href="./index.php" class="icon-btn" aria-label="Home"><i class="fa-solid fa-house"></i></a>
@@ -35,7 +35,7 @@
 
         <main class="faq-main">
             <h1 class="page-title">Frequently Asked Questions</h1>
-            <p class="page-subtitle">Quick answers about shopping, orders and your account on Ukay Ukay</p>
+            <p class="page-subtitle">Quick answers about shopping, orders and your account on Uky Uky</p>
 
             <div class="faq-search">
                 <i class="fa-solid fa-magnifying-glass"></i>
@@ -52,7 +52,7 @@
 <div class="faq-section-title"><i class="fa-solid fa-circle-info"></i> GETTING STARTED</div>
 <div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">Do I need an account to shop?</button><div class="faq-a">You can browse the homepage and the collection as a guest. To add items to your cart, check out, view your purchases, or see your profile, you need to log in or <a href="./REGISTRATION.php">create an account</a>. After logging in, we bring you back to where you were going.</div></div>
 <div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">How do I create an account?</button><div class="faq-a">Click <strong>Register</strong> and fill in your full name, email and password. Contact number and address are optional. Your password must be <strong>8 to 72 characters</strong> with at least one letter and one number. Every new account is a customer account.</div></div>
-<div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">What is Ukay Ukay?</button><div class="faq-a">An online thrift shop of handpicked, one-of-a-kind pieces. We don&rsquo;t mass produce and we don&rsquo;t restock, so each item you see is the only one we have.</div></div>
+<div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">What is Uky Uky?</button><div class="faq-a">An online thrift shop of handpicked, one-of-a-kind pieces. We don&rsquo;t mass produce and we don&rsquo;t restock, so each item you see is the only one we have.</div></div>
 <div class="faq-item"><button type="button" class="faq-q" aria-expanded="false">I can&rsquo;t log in. What should I do?</button><div class="faq-a">Check your email and password. If you see <em>&ldquo;This account has been suspended&rdquo;</em>, your account is currently disabled. Please <a href="./contact.php">contact support</a> so we can help.</div></div>
 </section>
 <section class="faq-section" data-cat="shop">

@@ -1,12 +1,52 @@
 <?php
 // Auth, profile, addresses, notifications (customers and admins only)
+require_once __DIR__ . '/../mailer.php';
+
+// Throwaway-mailbox domains that cannot be used to sign up.
+const DISPOSABLE_EMAIL_DOMAINS = [
+    'mailinator.com', 'guerrillamail.com', 'guerrillamail.net', '10minutemail.com', 'tempmail.com', 'temp-mail.org',
+    'yopmail.com', 'trashmail.com', 'sharklasers.com', 'getnada.com', 'dispostable.com', 'maildrop.cc',
+    'throwawaymail.com', 'fakeinbox.com', 'mintemail.com', 'mohmal.com', 'tempail.com', 'emailondeck.com',
+];
+
+// Strict email check: real-looking address, a proper domain with a letters-only ending (.com, .ph ...), no throwaway providers.
+// Set EMAIL_DNS_CHECK to true in config.local.php (needs internet) to also confirm the domain can receive mail.
+function email_problem(string $e): ?string
+{
+    if ($e === '' || mb_strlen($e) > 150 || !filter_var($e, FILTER_VALIDATE_EMAIL)) {
+        return 'Please enter a valid email address.';
+    }
+    [$local, $domain] = explode('@', $e, 2) + ['', ''];
+    if (strlen($local) > 64 || str_contains($local, '..') || $local[0] === '.' || substr($local, -1) === '.') {
+        return 'Please enter a valid email address.';
+    }
+    if (!preg_match('/^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/i', $domain)) {
+        return 'Please enter a valid email address (for example name@gmail.com).';
+    }
+    if (in_array(strtolower($domain), DISPOSABLE_EMAIL_DOMAINS, true)) {
+        return 'Disposable email addresses are not allowed. Please use your real email.';
+    }
+    if (defined('EMAIL_DNS_CHECK') && EMAIL_DNS_CHECK && function_exists('checkdnsrr')
+        && !checkdnsrr($domain . '.', 'MX') && !checkdnsrr($domain . '.', 'A')) {
+        return 'That email domain does not seem to exist. Please check for typos.';
+    }
+    return null;
+}
 
 function valid_email(string $e): bool
 {
-    return mb_strlen($e) <= 150 && filter_var($e, FILTER_VALIDATE_EMAIL) !== false;
+    return email_problem($e) === null;
 }
 
-function check_password(string $p): void
+const COMMON_PASSWORDS = [
+    'password', 'password1', 'password12', 'password123', 'password1!', 'passw0rd', 'p@ssw0rd', 'p@ssword1', 'qwerty123',
+    'qwertyuiop', 'qwerty12345', '12345678', '123456789', '1234567890', 'iloveyou', 'iloveyou1', 'admin123', 'admin12345',
+    'welcome1', 'welcome123', 'letmein123', 'abc12345', 'abcd1234', 'ukayukay1', 'ukayukay123', 'ukyuky1', 'ukyuky123', 'changeme1',
+];
+
+// Password rules: 8-72 chars, upper + lower case, a number and a symbol, no spaces,
+// not a common password, and not built from the person's own username / email name.
+function check_password(string $p, string $username = '', string $email = ''): void
 {
     if (strlen($p) < 8) {
         fail(400, 'Password must be at least 8 characters.');
@@ -14,14 +54,36 @@ function check_password(string $p): void
     if (strlen($p) > 72) {
         fail(400, 'Password must be at most 72 characters.');
     }
-    if (!preg_match('/[A-Za-z]/', $p) || !preg_match('/\d/', $p)) {
-        fail(400, 'Password must contain at least one letter and one number.');
+    if (preg_match('/\s/', $p)) {
+        fail(400, 'Password cannot contain spaces.');
+    }
+    if (!preg_match('/[a-z]/', $p) || !preg_match('/[A-Z]/', $p)) {
+        fail(400, 'Password must contain both uppercase and lowercase letters.');
+    }
+    if (!preg_match('/\d/', $p)) {
+        fail(400, 'Password must contain at least one number.');
+    }
+    if (!preg_match('/[^A-Za-z0-9]/', $p)) {
+        fail(400, 'Password must contain at least one symbol (for example ! @ # $ %).');
+    }
+    if (preg_match('/(.)\1{3,}/', $p)) {
+        fail(400, 'Password cannot repeat the same character 4 or more times in a row.');
+    }
+    $lower = strtolower($p);
+    if (in_array($lower, COMMON_PASSWORDS, true)) {
+        fail(400, 'That password is too common. Please choose a stronger one.');
+    }
+    $parts = [strtolower($username), strtolower(explode('@', $email)[0] ?? '')];
+    foreach ($parts as $part) {
+        if (strlen($part) >= 4 && str_contains($lower, $part)) {
+            fail(400, 'Password cannot contain your username or email name.');
+        }
     }
 }
 
 // Usernames are stored lowercase, so "Maria_01" and "maria_01" are the same account name.
 // They can never contain "@", which is how login tells a username from an email.
-const RESERVED_USERNAMES = ['admin', 'administrator', 'root', 'support', 'staff', 'moderator', 'ukayukay'];
+const RESERVED_USERNAMES = ['admin', 'administrator', 'root', 'support', 'staff', 'moderator', 'ukayukay', 'ukyuky', 'uky.uky'];
 
 // True once the users.username column exists (database/schema.sql creates it).
 function users_has_username(): bool
@@ -49,8 +111,9 @@ function normalize_username(string $u): string
 
 function check_username(string $u, bool $allowReserved = false): void
 {
-    if (!preg_match('/^[a-z0-9][a-z0-9._]{2,29}$/', $u)) {
-        fail(400, 'Username must be 3-30 characters: lowercase letters, numbers, dots or underscores, starting with a letter or number.');
+    // 4-20 chars, starts with a letter, ends with a letter/number, only . and _ in between (never two in a row)
+    if (!preg_match('/^[a-z][a-z0-9._]{2,18}[a-z0-9]$/', $u) || preg_match('/[._]{2}/', $u)) {
+        fail(400, 'Username must be 4-20 characters: lowercase letters, numbers, dots or underscores. It must start with a letter, end with a letter or number, and cannot have two dots/underscores in a row.');
     }
     if (!$allowReserved && in_array($u, RESERVED_USERNAMES, true)) {
         fail(400, 'That username is not available.');
@@ -107,11 +170,11 @@ route('POST', '/api/auth/register', function () {
     if (!$fullName) {
         fail(400, 'Full name is required.');
     }
-    if (!valid_email($email)) {
-        fail(400, 'Please enter a valid email address.');
+    if ($problem = email_problem($email)) {
+        fail(400, $problem);
     }
     check_username($username);
-    check_password($password);
+    check_password($password, $username, $email);
     if (isset($b['confirmPassword']) && $b['confirmPassword'] !== $password) {
         fail(400, 'Passwords do not match.');
     }
@@ -151,7 +214,7 @@ route('POST', '/api/auth/register', function () {
     // The registration address becomes the default shipping address used at checkout.
     sync_default_address($newId, $fullName, $contact, $address, $zip);
     audit_user($newId, 'Registered a new account', 'users');
-    notify($newId, 'Welcome to Ukay Ukay', 'Your account is ready. Happy thrifting! You will see order updates and replies here.');
+    notify($newId, 'Welcome to Uky Uky', 'Your account is ready. Happy thrifting! You will see order updates and replies here.');
     $row = q('SELECT * FROM users WHERE user_id = ?', [$newId])->fetch();
     return map_user($row);
 });
@@ -262,7 +325,7 @@ route('PUT', '/api/profile/(\d+)', function (int $id) {
         }
     }
     if (!empty($b['password'])) {
-        check_password((string)$b['password']);
+        check_password((string)$b['password'], (string)($self['username'] ?? ''), (string)($self['email'] ?? ''));
         $sets[] = 'password_hash = ?';
         $params[] = password_hash((string)$b['password'], PASSWORD_DEFAULT);
     }
@@ -411,8 +474,10 @@ route('PUT', '/api/notifications/(\d+)/read', function (int $id) {
 });
 
 // ---------- Forgot / reset password ----------
-const RESET_TOKEN_TTL = 3600;     // a reset link works for 1 hour
-const RESET_MAX_PER_HOUR = 3;     // reset emails per account per hour
+const RESET_CODE_TTL = 300;       // the emailed 6-digit code works for 5 minutes
+const RESET_TOKEN_TTL = 600;      // after the code is accepted, the person has 10 minutes to type the new password
+const RESET_MAX_ATTEMPTS = 5;     // wrong code guesses allowed per code
+const RESET_MAX_PER_HOUR = 5;     // codes per account per hour
 const RESET_INVALID = 'This reset link is invalid or has expired. Please request a new one.';
 
 function app_base_url(): string
@@ -424,16 +489,51 @@ function app_base_url(): string
     return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
 }
 
-function send_reset_email(string $to, string $name, string $link): bool
+function send_reset_email(string $to, string $name, string $code): bool
 {
     $name = trim(preg_replace('/[\r\n]+/', ' ', $name));
-    $subject = '=?UTF-8?B?' . base64_encode('Reset your ' . SITE_NAME . ' password') . '?=';
-    $body = "Hi $name,\r\n\r\n"
-        . "We received a request to reset your " . SITE_NAME . " password. Open this link to choose a new one (it works for 1 hour):\r\n\r\n"
-        . "$link\r\n\r\n"
-        . "If you did not ask for this, you can ignore this email - your password stays the same.\r\n";
-    $headers = 'From: ' . SITE_NAME . ' <' . MAIL_FROM . ">\r\nContent-Type: text/plain; charset=UTF-8\r\n";
-    return (bool)@mail($to, $subject, $body, $headers);
+    $site = htmlspecialchars(SITE_NAME, ENT_QUOTES);
+    $n = htmlspecialchars($name, ENT_QUOTES);
+    $logo = htmlspecialchars(app_base_url() . '/images/LOGO.png', ENT_QUOTES);   // shows once the site is online (APP_URL)
+    $mins = (int)(RESET_CODE_TTL / 60);
+    $text = "Hi $name,\r\n\r\n"
+        . "We received a request to reset your " . SITE_NAME . " password.\r\n\r\n"
+        . "Your password reset code: $code\r\n\r\n"
+        . "This code expires in $mins minutes. If you did not ask for this, you can ignore this email - your password stays the same.\r\n";
+    $html = <<<HTML
+<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#f4f1ec;font-family:Arial,Helvetica,sans-serif;color:#222;">
+<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;text-align:center;">
+  <img src="$logo" alt="$site" width="120" style="display:block;margin:0 auto 12px;max-width:120px;height:auto;">
+  <h2 style="margin:0 0 20px;font-size:22px;color:#e8743b;">$site</h2>
+  <p style="text-align:left;">Hello $n, we received a request to reset your $site password.</p>
+  <p style="text-align:left;margin-bottom:6px;">Password reset code:</p>
+  <p style="font-size:36px;font-weight:bold;letter-spacing:10px;margin:8px 0 20px;">$code</p>
+  <p style="text-align:left;">This code expires in <strong>$mins minutes</strong>.</p>
+  <p style="text-align:left;font-size:13px;color:#777;">You can ignore this email if you did not request a password reset.</p>
+</div>
+</body></html>
+HTML;
+    return send_mail($to, 'Reset your ' . SITE_NAME . ' password', $text, $html);
+}
+
+function reset_code_hash(int $userId, string $code): string
+{
+    return hash('sha256', $userId . ':' . $code);   // bound to the account, so two people with the same code never clash
+}
+
+function find_reset_user(string $login): ?array
+{
+    $login = strtolower(trim($login));
+    if ($login === '') {
+        return null;
+    }
+    if (strpos($login, '@') === false) {
+        require_username_column();
+    }
+    $row = strpos($login, '@') !== false
+        ? q('SELECT * FROM users WHERE email = ?', [$login])->fetch()
+        : q('SELECT * FROM users WHERE username = ?', [$login])->fetch();
+    return ($row && (int)$row['is_active'] === 1) ? $row : null;
 }
 
 // The reset row for a token from a link, or a 400. One message for every kind of "not valid".
@@ -449,19 +549,14 @@ function find_valid_reset(string $token): array
     return $row;
 }
 
-// Step 1: email OR username -> a reset link by email. The answer is always the same, so nobody can use this to find out who has an account.
+// Step 1: email OR username -> a 6-digit code by email. The answer is always the same, so nobody can use this to find out who has an account.
 route('POST', '/api/auth/forgot-password', function () {
     $b = body_json();
     $login = strtolower((string)str_field($b, array_key_exists('login', $b) ? 'login' : 'email', 150, true));
-    $reply = ['message' => 'If an account matches, we sent a password reset link to its email. Check your inbox and spam folder - the link works for 1 hour.'];
+    $reply = ['message' => 'If an account matches, we sent a 6-digit code to its email. Check your inbox and spam folder - the code works for ' . (int)(RESET_CODE_TTL / 60) . ' minutes.'];
 
-    if (strpos($login, '@') === false) {
-        require_username_column();
-    }
-    $row = strpos($login, '@') !== false
-        ? q('SELECT * FROM users WHERE email = ?', [$login])->fetch()
-        : q('SELECT * FROM users WHERE username = ?', [$login])->fetch();
-    if (!$row || (int)$row['is_active'] !== 1) {
+    $row = find_reset_user($login);
+    if (!$row) {
         return $reply;
     }
     $recent = (int)q('SELECT COUNT(*) FROM password_resets WHERE user_id = ? AND created_at >= ?',
@@ -470,21 +565,53 @@ route('POST', '/api/auth/forgot-password', function () {
         return $reply;   // too many requests: quietly send nothing more
     }
 
-    q('DELETE FROM password_resets WHERE user_id = ? AND expires_at < ?', [$row['user_id'], date('Y-m-d H:i:s')]);   // tidy old rows
-    $token = bin2hex(random_bytes(32));
-    q('INSERT INTO password_resets (user_id, token_hash, expires_at, created_at) VALUES (?,?,?,?)',
-        [$row['user_id'], hash('sha256', $token), date('Y-m-d H:i:s', time() + RESET_TOKEN_TTL), date('Y-m-d H:i:s')]);
-    $link = app_base_url() . '/resetpassword.php?token=' . $token;
+    q('DELETE FROM password_resets WHERE user_id = ? AND created_at < ?', [$row['user_id'], date('Y-m-d H:i:s', time() - 3600)]);   // tidy old rows
+    $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    q('INSERT INTO password_resets (user_id, token_hash, expires_at, created_at, attempts) VALUES (?,?,?,?,0)',
+        [$row['user_id'], reset_code_hash((int)$row['user_id'], $code), date('Y-m-d H:i:s', time() + RESET_CODE_TTL), date('Y-m-d H:i:s')]);
 
-    if (!send_reset_email($row['email'], $row['full_name'], $link)) {
-        error_log('[ukay-reset] mail() failed. Reset link for user #' . $row['user_id'] . ': ' . $link);
+    if (!send_reset_email($row['email'], $row['full_name'], $code)) {
+        error_log('[ukay-reset] email failed. Reset code for user #' . $row['user_id'] . ': ' . $code);
     }
-    audit_user((int)$row['user_id'], 'Requested a password reset', 'users');
+    audit_user((int)$row['user_id'], 'Requested a password reset code', 'users');
 
     if (APP_DEBUG || RESET_SHOW_LINK) {
-        $reply['devResetLink'] = $link;   // demo / local testing only (RESET_SHOW_LINK=1)
+        $reply['devCode'] = $code;   // demo / local testing only (RESET_SHOW_LINK=1)
     }
     return $reply;
+});
+
+// Step 2: the person types the code. If it is right they get a one-time token for the "new password" page.
+route('POST', '/api/auth/verify-reset-code', function () {
+    $b = body_json();
+    $login = (string)str_field($b, 'login', 150, true);
+    $code = preg_replace('/\s+/', '', (string)($b['code'] ?? ''));
+    $bad = 'That code is incorrect or has expired. Please try again or request a new code.';
+    if (!preg_match('/^\d{6}$/', $code)) {
+        fail(400, 'Enter the 6-digit code from your email.');
+    }
+    $user = find_reset_user($login);
+    if (!$user) {
+        fail(400, $bad);
+    }
+    $row = q('SELECT * FROM password_resets WHERE user_id = ? ORDER BY reset_id DESC LIMIT 1', [$user['user_id']])->fetch();
+    if (!$row || strtotime($row['expires_at']) < time()) {
+        fail(400, $bad);
+    }
+    if ((int)$row['attempts'] >= RESET_MAX_ATTEMPTS) {
+        q('DELETE FROM password_resets WHERE reset_id = ?', [$row['reset_id']]);
+        fail(429, 'Too many wrong attempts. Please request a new code.');
+    }
+    if (!hash_equals($row['token_hash'], reset_code_hash((int)$user['user_id'], $code))) {
+        q('UPDATE password_resets SET attempts = attempts + 1 WHERE reset_id = ?', [$row['reset_id']]);
+        fail(400, $bad);
+    }
+    // Right code: swap it for a long random token (only its hash is stored) that resetpassword.php uses.
+    $token = bin2hex(random_bytes(32));
+    q('UPDATE password_resets SET token_hash = ?, expires_at = ?, attempts = 0 WHERE reset_id = ?',
+        [hash('sha256', $token), date('Y-m-d H:i:s', time() + RESET_TOKEN_TTL), $row['reset_id']]);
+    audit_user((int)$user['user_id'], 'Entered a valid password reset code', 'users');
+    return ['token' => $token];
 });
 
 // Lets resetpassword.php tell the person at once if the link is no good
@@ -499,11 +626,11 @@ route('POST', '/api/auth/reset-password', function () {
     $token = (string)str_field($b, 'token', 64, true);
     $password = (string)($b['password'] ?? '');
     $reset = find_valid_reset($token);
-    check_password($password);
+    $user = q('SELECT * FROM users WHERE user_id = ?', [$reset['user_id']])->fetch();
+    check_password($password, (string)($user['username'] ?? ''), (string)($user['email'] ?? ''));
     if (isset($b['confirmPassword']) && $b['confirmPassword'] !== $password) {
         fail(400, 'Passwords do not match.');
     }
-    $user = q('SELECT * FROM users WHERE user_id = ?', [$reset['user_id']])->fetch();
     if (!$user || (int)$user['is_active'] !== 1) {
         fail(400, RESET_INVALID);
     }
