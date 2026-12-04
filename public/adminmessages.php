@@ -89,7 +89,7 @@
             <textarea id="dReply" maxlength="2000" placeholder="Write your reply..."></textarea>
             <div class="dlg-actions">
                 <button class="btn ok" id="dSend">Send reply</button>
-                <a class="btn" id="dMailto" href="#">Also email</a>
+                <a class="btn" id="dMailto" href="#" title="Opens your own email app. Only needed if the automatic email failed.">Email manually</a>
                 <button class="btn warn" id="dArchive">Archive</button>
                 <button class="btn" id="dUnread">Mark unread</button>
                 <span class="spacer"></span>
@@ -197,7 +197,8 @@
             try {
                 const m = await api('/api/admin/messages/' + current.messageId + '/reply', 'POST', { reply: text });
                 replaceInList(m); fillDialog(m); render();
-                toast(m.isGuest ? 'Reply saved. This sender is a guest, so use "Also email" to send it.' : 'Reply sent to the customer.');
+                if (m.emailed) toast('Reply saved and emailed to ' + m.email + (m.isGuest ? '.' : ' (they also see it in their account).'));
+                else toast('Reply saved, but the email could not be sent. Use "Email manually" to send it yourself.', 'error');
             } catch (e) { toast('Could not send reply: ' + e.message, 'error'); }
             btn.disabled = false;
         };

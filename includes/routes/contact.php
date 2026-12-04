@@ -137,7 +137,17 @@ route('POST', '/api/admin/messages/(\d+)/reply', function (int $id) {
         notify((int)$m['user_id'], 'Reply to your message',
             mb_substr('Re: ' . $m['subject'] . ' - ' . $reply, 0, 500));
     }
-    return map_message(find_message($id));
+    // Everyone (guests included) also gets the reply by email at the address they typed on the Contact form.
+    require_once __DIR__ . '/../mailer.php';
+    $body = 'Hi ' . $m['sender_name'] . ",\r\n\r\n"
+        . 'Thank you for contacting ' . SITE_NAME . ". Here is our reply to your message \"" . $m['subject'] . "\":\r\n\r\n"
+        . $reply . "\r\n\r\n"
+        . "-- " . SITE_NAME . " Support\r\n";
+    $emailed = send_mail($m['sender_email'], 'Re: ' . $m['subject'], $body);
+    if (!$emailed) {
+        error_log('[ukay-mail] contact reply to message #' . $id . ' could not be emailed.');
+    }
+    return map_message(find_message($id)) + ['emailed' => $emailed];
 });
 
 route('DELETE', '/api/admin/messages/(\d+)', function (int $id) {
