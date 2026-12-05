@@ -11,6 +11,9 @@
     <!-- Links to your unified homepage styles -->
     <link rel="stylesheet" href="./css/homepage.css">
     <link rel="stylesheet" href="./css/ui-consistency.css">
+    <!-- Shared Discovery-style product card + additive UI polish -->
+    <link rel="stylesheet" href="./css/product-card.css">
+    <link rel="stylesheet" href="./css/site-polish.css">
     <script defer src="./js/password-visibility.js"></script>
 </head>
 <body>
@@ -61,7 +64,7 @@
 <!-- ==========================================================================
          3. TRUST FEATURES STRIP (FIGMA EXACT SEPARATORS)
          ========================================================================== -->
-    <section class="features-bar">
+    <section class="features-bar" id="featuresBar">
         <div class="feature-item">
             <i class="fa-solid fa-bolt"></i> 
             <div><strong>FAST SHIPPING</strong><p>Fast and reliable shipping</p></div>
@@ -98,12 +101,13 @@
          5. NEW ARRIVALS (Flexible Recommended Items)
          ========================================================================== -->
     <section class="section-container" id="newArrivalsSection">
+        <span id="products"></span>
         <div class="section-header">
             <h2>NEW ARRIVALS</h2>
-            <a href="./discoverypage.php" class="view-all">VIEW ALL ➔</a>
+            <a href="./discoverypage.php?filter=new" class="view-all">VIEW ALL ➔</a>
         </div>
 
-        <div id="newArrivalsContainer" class="masonry-grid">
+        <div id="newArrivalsContainer" class="masonry-grid product-grid" aria-live="polite">
             <div class="recommended-loading">Loading new arrivals…</div>
         </div>
     </section>
@@ -116,9 +120,9 @@
             <a href="./faqs.php" class="btn-dark">LEARN MORE</a>
         </div>
         <div class="story-gallery">
-            <img src="./images/story1.jpg" alt="Story 1">
-            <img src="./images/story2.jpg" alt="Story 2">
-            <img src="./images/story3.jpg" alt="Story 3">
+            <img src="./images/story1.jpg" alt="Story 1" loading="lazy">
+            <img src="./images/story2.jpg" alt="Story 2" loading="lazy">
+            <img src="./images/story3.jpg" alt="Story 3" loading="lazy">
         </div>
     </section>
 
@@ -127,17 +131,17 @@
             <h2>REAL FITS, REAL PEOPLE. <span class="handle">@UKAY.OFFICIAL</span></h2>
         </div>
         <div class="instagram-grid">
-            <img src="./images/fit1.jpg" alt="Fit 1">
-            <img src="./images/fit2.jpg" alt="Fit 2">
-            <img src="./images/fit3.jpg" alt="Fit 3">
-            <img src="./images/fit4.jpg" alt="Fit 4">
-            <img src="./images/fit5.jpg" alt="Fit 5">
-            <img src="./images/fit6.jpg" alt="Fit 6">
-            <img src="./images/fit7.jpg" alt="Fit 7">
-            <div class="insta-follow-card">
+            <img src="./images/fit1.jpg" alt="Fit 1" loading="lazy">
+            <img src="./images/fit2.jpg" alt="Fit 2" loading="lazy">
+            <img src="./images/fit3.jpg" alt="Fit 3" loading="lazy">
+            <img src="./images/fit4.jpg" alt="Fit 4" loading="lazy">
+            <img src="./images/fit5.jpg" alt="Fit 5" loading="lazy">
+            <img src="./images/fit6.jpg" alt="Fit 6" loading="lazy">
+            <img src="./images/fit7.jpg" alt="Fit 7" loading="lazy">
+            <a href="#" class="insta-follow-card" aria-label="Follow us on Instagram">
                 <p>FOLLOW US ON INSTAGRAM</p>
                 <span class="icon"><i class="fa-brands fa-instagram"></i></span>
-            </div>
+            </a>
         </div>
     </section>
 
@@ -241,6 +245,7 @@
 </div>
 <script src="./js/jquery-3.6.0.min.js"></script>
 <script src="./js/notify.js"></script>
+    <script src="./js/product-card.js"></script>
     <script src="./js/app.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -319,5 +324,6 @@
 </script>
 <script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
+<script src="./js/site-polish.js"></script>
 </body>
 </html>

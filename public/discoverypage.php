@@ -1,6 +1,6 @@
 <?php require_once __DIR__.'/../includes/config.php'; ?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <link rel="icon" type="image/png" href="./images/logo.png">
     <title>Discover Products | Ukay Ukay</title>
@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="./css/discoveryglobal.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700&display=swap" rel="stylesheet" />
       <link rel="stylesheet" href="./css/ui-consistency.css">
+    <link rel="stylesheet" href="./css/product-card.css">
+    <link rel="stylesheet" href="./css/site-polish.css">
     <script defer src="./js/password-visibility.js"></script>
     <style>
       .navbar .brand-logo { height: 36px; width: auto; }
@@ -206,6 +208,7 @@
       <div class="search-bar">
         <div class="frame2">
           <input class="search" id="discoverySearch" placeholder="Search items..." type="text" />
+          <button type="button" class="search-clear" id="searchClear" aria-label="Clear search" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
           <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true" style="cursor:pointer;" onclick="runSearch()"></i>
           <button type="button" class="filter-toggle" id="filterToggle" aria-label="Filter by category" aria-expanded="false" aria-controls="filterBar">
             <i class="fa-solid fa-sliders" aria-hidden="true"></i>
@@ -219,11 +222,24 @@
       <div class="filter-bar" id="filterBar">
         <div class="filter-row" id="categoryChips"></div>
       </div>
+      <!-- Sort -->
+      <div class="results-toolbar" id="resultsToolbar">
+        <label for="sortSelect">SORT BY</label>
+        <div class="sort-select-wrap">
+          <select id="sortSelect" aria-label="Sort items">
+            <option value="newest">Newest first</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="name">Name: A to Z</option>
+          </select>
+          <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+        </div>
+      </div>
     </section>
 
     <!-- Dynamic Masonry Grid -->
     <section class="section-container">
-        <div id="dynamicMasonryContainer" class="masonry-grid">
+        <div id="dynamicMasonryContainer" class="masonry-grid product-grid">
             <div class="loading-placeholder" style="width: 100%; text-align: center; padding: 60px 20px; color: #666; font-family: 'Inter', sans-serif;">
                 <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 24px; margin-bottom: 15px; color: #111;"></i>
                 <p>Loading curated vintage pieces...</p>
@@ -255,22 +271,25 @@
       </div>
     </div>
 
-    <footer style="background-color: #111111; color: #ffffff; padding: 60px 0; text-align: center; font-family: 'Inter', sans-serif;">
-      <div style="display: flex; justify-content: center; gap: 40px; margin-bottom: 20px;">
-        <b style="font-size: 14px; letter-spacing: 0.05em;">PRIVACY POLICY</b>
-        <b style="font-size: 14px; letter-spacing: 0.05em;">ABOUT UKAY</b>
-        <a href="./contact.php" style="color:#fff; text-decoration:none;"><b style="font-size: 14px; letter-spacing: 0.05em;">CONTACT US</b></a>
+    <footer class="main-footer">
+      <div class="footer-links">
+        <a href="#">PRIVACY POLICY</a>
+        <a href="./faqs.php">ABOUT UKAY</a>
+        <a href="./faqs.php">FAQS</a>
+        <a href="./contact.php">CONTACT US</a>
       </div>
-      <div style="display: flex; justify-content: center; gap: 20px; font-size: 20px; margin-bottom: 20px;">
-        <i class="fa-solid fa-globe"></i>
-        <i class="fa-brands fa-instagram"></i>
+      <div class="footer-socials">
+        <a href="#" aria-label="Website"><i class="fa-solid fa-globe"></i></a>
+        <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+        <a href="#" aria-label="X"><i class="fa-brands fa-x-twitter"></i></a>
       </div>
-      <div style="font-size: 12px; color: #666666;">© Ukay 2026</div>
+      <p class="copyright">© Ukay 2026</p>
     </footer>
     
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="./js/notify.js"></script>
     <script src="./js/app.js"></script>
+    <script src="./js/product-card.js"></script>
     <script>
         const userId = sessionStorage.getItem('currentUserId');
         const token = sessionStorage.getItem('authToken');
@@ -377,76 +396,64 @@
             return './' + path.trim().replace(/^(?:\.\/|\/)+/, '');
         }
 
+        // Sorting (Newest is the order the list already arrives in)
+        let currentSort = 'newest';
+        function sortList(list) {
+            const l = list.slice();
+            if (currentSort === 'price-asc')  l.sort(function(a, b) { return parseFloat(a.price || 0) - parseFloat(b.price || 0); });
+            if (currentSort === 'price-desc') l.sort(function(a, b) { return parseFloat(b.price || 0) - parseFloat(a.price || 0); });
+            if (currentSort === 'name')       l.sort(function(a, b) { return String(a.itemName || '').localeCompare(String(b.itemName || '')); });
+            return l;
+        }
+
         function renderProducts(products) {
             const container = document.getElementById('dynamicMasonryContainer');
+            container.removeAttribute('aria-busy');
+            const toolbar = document.getElementById('resultsToolbar');
+            if (toolbar) toolbar.hidden = !products || products.length < 2;
             if (!products || products.length === 0) {
-                container.innerHTML = '<div style="text-align:center;padding:60px;color:#666;"><i class="fa-solid fa-box-open" style="font-size:48px;color:#ccc;margin-bottom:15px;display:block;"></i><p>No items found.</p></div>';
+                const hasQuery = document.getElementById('discoverySearch').value.trim() !== '';
+                container.innerHTML = '<div class="grid-message empty-state"><i class="fa-solid fa-box-open" aria-hidden="true"></i><p>No items found.</p>' +
+                    (hasQuery ? '<button type="button" class="btn-clear-search" id="emptyClear">CLEAR SEARCH</button>' : '<a class="btn-clear-search" href="./discoverypage.php">BROWSE ALL ITEMS</a>') + '</div>';
+                const ec = document.getElementById('emptyClear');
+                if (ec) ec.addEventListener('click', clearSearch);
                 return;
             }
             container.innerHTML = '';
-            
-            // Render products in an aligned responsive grid
-            products.forEach(function(p) {
-                    const pid = p.productId || p.id;
-                    const img = normalizeImg(p.imagePath || p.imageUrl);
-                    const name = p.itemName || 'Item';
-                    const price = parseFloat(p.price || 0).toFixed(2);
-                    const itemDiv = document.createElement('div');
-                    itemDiv.className = 'discovery-product-card';
-                    itemDiv.innerHTML = `
-                        ${recentIds.has(pid) ? '<span class="new-badge">NEW</span>' : ''}
-                        <img src="${img}" alt="${name}" class="discovery-product-image" onerror="this.onerror=null;this.src='./images/item1.jpg'">
-                        
-                        <div class="item-hover-overlay">
-                            <div class="ov-top">
-                                <div class="ov-name">${name}</div>
-                                <div class="ov-zoom"><i class="fa-solid fa-magnifying-glass"></i></div>
-                            </div>
-                            <div class="ov-bottom">
-                                <div class="ov-price">₱${price}</div>
-                                <button class="btn-add-cart-action" data-product-id="${pid}" data-product-name="${name}">ADD TO CART</button>
-                            </div>
-                        </div>
-                    `;
-                    
-                    // Interaction listeners
-                    const overlay = itemDiv.querySelector('.item-hover-overlay');
-                    itemDiv.addEventListener('mouseenter', () => overlay.style.opacity = '1');
-                    itemDiv.addEventListener('mouseleave', () => overlay.style.opacity = '0');
-                    
-                    // Deep item details routing
-                    itemDiv.addEventListener('click', function(e) {
-                        if (e.target.closest('.btn-add-cart-action')) return;
-                        window.location.href = './ItemDescription.php?productId=' + pid;
-                    });
-                    
-                    // Add to cart execution
-                    const cartBtn = itemDiv.querySelector('.btn-add-cart-action');
-                    cartBtn.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                        if (!userId || !token) {
-                            ukayToast('Please log in to add items to your cart.', { type: 'info' });
-                            setTimeout(function () {
-                                window.location.href = './login.php?next=' + encodeURIComponent(window.location.href);
-                            }, 1200);
-                            return;
-                        }
-                        
-                        // Integrated headers payload prevents the 401/403 connection blocks
-                        fetch('/api/cart/add?userId=' + encodeURIComponent(userId) + '&productId=' + encodeURIComponent(pid), {
-                            method: 'POST', 
-                            headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader())
-                        })
-                        .then(response => { 
-                            if (!response.ok) return response.text().then(t => { throw new Error(t); });
-                            ukayToast('Added ' + name + ' to your cart.', { type: 'success', action: { label: 'VIEW CART', href: './shoppingcart.php' } });
-                        })
-                        .catch(err => ukayToast('Cart addition failed: ' + (err.message || 'Please try again.'), { type: 'error' }));
-                    });
-                    
-                    container.appendChild(itemDiv);
+
+            // Same card as the homepage New Arrivals (css/product-card.css, js/product-card.js)
+            sortList(products).forEach(function(p) {
+                const pid = p.productId || p.id;
+                container.appendChild(UkayProductCard.build(p, {
+                    isNew: recentIds.has(pid),
+                    onOpen: function(id) { window.location.href = './ItemDescription.php?productId=' + id; },
+                    onAdd: function(id, name) { UkayProductCard.addToCart(id, name); }
+                }));
             });
         }
+
+        // Clear (x) button inside the search box
+        const searchInput = document.getElementById('discoverySearch');
+        const searchClearBtn = document.getElementById('searchClear');
+        function syncClear() { searchClearBtn.hidden = searchInput.value === ''; }
+        function clearSearch() {
+            searchInput.value = '';
+            syncClear();
+            if (searchParam) { window.location.href = window.location.pathname + window.location.search.replace(/([?&])search=[^&]*&?/, '$1').replace(/[?&]$/, ''); return; }
+            runSearch();
+            searchInput.focus();
+        }
+        searchInput.addEventListener('input', syncClear);
+        searchClearBtn.addEventListener('click', clearSearch);
+        syncClear();
+
+        document.getElementById('sortSelect').addEventListener('change', function() {
+            currentSort = this.value;
+            runSearch();
+        });
+
+        // Skeleton cards while the products load
+        UkayProductCard.skeletons(document.getElementById('dynamicMasonryContainer'), 8);
 
         // Suggested keywords = the categories and the most common words in the item names we actually have.
         const STOP_WORDS = new Set(['the','and','for','with','a','an','of','in','on','to','set','pcs','size']);
@@ -519,9 +526,14 @@
         });
 
         // Load targeted data views based on parameters
-        const apiUrl = categoryParam
-            ? '/api/products?category=' + encodeURIComponent(categoryParam)
-            : '/api/products';
+        const apiBase = window.location.pathname.substring(
+    0,
+    window.location.pathname.lastIndexOf('/')
+);
+
+const apiUrl = categoryParam
+    ? apiBase + '/api/products?category=' + encodeURIComponent(categoryParam)
+    : apiBase + '/api/products';
 
         fetch(apiUrl)
             .then(r => r.ok ? r.json() : [])
@@ -653,5 +665,6 @@
 <script src="./js/cart-badge.js"></script>
   <script src="./js/back-button.js" data-target=".hero-search-section" data-fallback="./index.php"></script>
 <script src="./js/notifications.js"></script>
+<script src="./js/site-polish.js"></script>
 </body>
 </html>
