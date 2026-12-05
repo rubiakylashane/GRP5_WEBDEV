@@ -1,9 +1,3 @@
-/* ==========================================================================
-   SITE POLISH  (additive layer for index.php + discoverypage.php)
-   Uses the existing brand: cream #faf9ee, yellow #fbce60, black, Inter,
-   flat square buttons, uppercase letter-spaced labels. Nothing here replaces
-   an existing rule; it only adds states, small components and refinements.
-   ========================================================================== */
 
 [hidden] { display: none !important; }
 
@@ -322,3 +316,15 @@ input:focus-visible {
     .hero-dots { right: 50%; transform: translateX(50%); bottom: 54px; }
     .hero-scroll-cue { display: none; }
 }
+
+/* ---------- Logo = home button ---------- */
+.brand-link {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.brand-link:hover { transform: scale(1.06); opacity: 0.9; }
+.brand-link:active { transform: scale(0.97); }
+.brand-link:focus-visible { outline: 3px solid #fbce60; outline-offset: 4px; }

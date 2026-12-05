@@ -1316,3 +1316,19 @@
     opacity: 1 !important;
   }
 }
+
+/* Clickable Uky Uky logo */
+.navbar .brand-logo-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.navbar .brand-logo-link .brand-logo {
+    display: block;
+    height: 36px;
+    width: auto;
+    object-fit: contain;
+}

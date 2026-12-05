@@ -30,7 +30,7 @@
                 <input type="text" id="searchInputField" class="search-input" placeholder="Search items...">
             </div>
             
-            <img src="./images/logo.png" alt="Ukay Ukay" class="brand-logo">
+            <a href="./index.php" class="brand-link" aria-label="Uky Uky - go to the homepage" title="Home"><img src="./images/logo.png" alt="Uky Uky" class="brand-logo"></a>
         </div>
         <div class="nav-right">
             <button class="icon-btn home-trigger" aria-label="Home" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
