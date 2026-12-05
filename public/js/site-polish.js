@@ -69,6 +69,12 @@
             cue.className = 'hero-scroll-cue';
             cue.href = '#featuresBar';
             cue.innerHTML = 'Scroll<i class="fa-solid fa-chevron-down" aria-hidden="true"></i>';
+            // scroll without putting #featuresBar in the address bar
+            cue.addEventListener('click', function (e) {
+                e.preventDefault();
+                var t = document.getElementById('featuresBar');
+                if (t) t.scrollIntoView({ behavior: 'smooth' });
+            });
             hero.appendChild(cue);
         }
 
