@@ -84,7 +84,7 @@
                     '<div class="ukg-card" role="dialog" aria-modal="true" aria-label="Log in">' +
                     '<button type="button" class="ukg-close" aria-label="Close">&times;</button>' +
                     '<img class="ukg-logo" src="./images/LOGO.png" alt="Ukay Ukay Logo">' +
-                    '<h2><strong>Log in</strong> to continue shopping</h2>' +
+                    '<h2><strong>Log in</strong> <span id="ukgIntro">to continue shopping</span></h2>' +
                     '<form id="ukgForm" novalidate>' +
                     '<div class="ukg-group"><label for="ukgEmail">Email or username</label><input type="text" id="ukgEmail" placeholder="Enter your email or username" autocomplete="username" autocapitalize="none" spellcheck="false"></div>' +
                     '<div class="ukg-group"><label for="ukgPass">Password</label><input type="password" id="ukgPass" placeholder="Enter your password" autocomplete="current-password"></div>' +
@@ -110,9 +110,11 @@
                 m.className = 'ukg-msg' + (type ? ' ' + type : '');
             }
 
-            function openLogin(dest) {
+            function openLogin(dest, intro) {
                 pendingDest = dest || './index.php';
                 buildLogin();
+                var introEl = document.getElementById('ukgIntro');
+                if (introEl) introEl.textContent = intro || 'to continue shopping';
                 lastFocus = document.activeElement;
                 setMsg('');
                 overlay.classList.add('open');
@@ -155,6 +157,9 @@
                     btn.disabled = false; btn.textContent = 'Log in';
                 });
             }
+
+            // Lets other scripts (e.g. our-story.js) send a guest to this same log-in pop-up.
+            window.ukayOpenGuestLogin = openLogin;
 
             // Capture phase, so this runs before each page's own profile / cart click handlers.
             document.addEventListener('click', function (e) {

@@ -16,7 +16,19 @@
         .sidebar-foot .sidebar-menu a:hover { color: #9f2222; }
         .profile-section { text-align: center; margin-bottom: 40px; }
         .sidebar-toggle { display: none; } /* triple-bar button only appears on tablet / mobile */
-        .profile-img { width: 80px; height: 80px; border-radius: 50%; border: 2px solid #333; display: flex; justify-content: center; align-items: center; font-size: 40px; margin: 0 auto 15px; background: white; }
+        .profile-avatar { position: relative; width: 80px; height: 80px; margin: 0 auto 15px; }
+        .profile-img { width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 2px solid #333; display: flex; justify-content: center; align-items: center; font-size: 40px; background: white; overflow: hidden; }
+        .profile-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .avatar-cam { position: absolute; right: -4px; bottom: -4px; width: 28px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid #fff; background: #fbce60; color: #111; font-size: 12px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: background .15s, color .15s; }
+        .avatar-cam:hover, .avatar-cam[aria-expanded="true"] { background: #111; color: #fff; }
+        .avatar-cam:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+        .avatar-menu { position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); z-index: 50; min-width: 170px; padding: 6px; background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.18); text-align: left; }
+        .avatar-menu[hidden] { display: none; }
+        .avatar-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: none; font: 600 13px/1.2 inherit; font-family: inherit; color: #111; cursor: pointer; text-align: left; }
+        .avatar-menu button i { width: 16px; text-align: center; color: #666; }
+        .avatar-menu button:hover, .avatar-menu button:focus-visible { background: #faf9ee; outline: none; }
+        .avatar-menu #avatarRemove { color: #9f2222; }
+        .avatar-menu #avatarRemove i { color: #9f2222; }
         .profile-name { font-weight: 700; font-size: 16px; margin: 0 0 5px; }
         .profile-username { font-size: 12px; color: #666; margin: 0 0 15px; }
         .btn-edit-profile { background: white; border: 1px solid #ccc; padding: 8px 20px; font-size: 12px; font-weight: 600; cursor: pointer; border-radius: 4px; }
@@ -136,7 +148,10 @@
             .layout { flex-direction: column; min-height: 0; }
             .sidebar { width: 100%; height: auto; position: static; border-right: 0; border-bottom: 1px solid #e5e5e5; padding: 20px 20px 16px; overflow-y: visible; }
             .profile-section { display: flex; align-items: center; gap: 14px; text-align: left; margin-bottom: 16px; }
-            .profile-img { width: 56px; height: 56px; font-size: 26px; margin: 0; flex: none; }
+            .profile-avatar { width: 56px; height: 56px; margin: 0; flex: none; }
+            .profile-img { font-size: 26px; }
+            .avatar-cam { width: 22px; height: 22px; font-size: 10px; right: -4px; bottom: -4px; }
+            .avatar-menu { left: 0; transform: none; }
             .profile-text { flex: 1; min-width: 0; text-align: left; }
             .profile-name { font-size: 16px; margin: 0 0 2px; overflow-wrap: anywhere; }
             .profile-username { margin: 0; overflow-wrap: anywhere; }
@@ -235,7 +250,15 @@
         <aside class="sidebar">
             <div class="sidebar-top">
                 <div class="profile-section">
-                    <div class="profile-img"><i class="fa-solid fa-user"></i></div>
+                    <div class="profile-avatar">
+                        <div class="profile-img" id="profileImg"><i class="fa-solid fa-user"></i></div>
+                        <button type="button" class="avatar-cam" id="avatarCamBtn" aria-label="Change profile photo" aria-haspopup="menu" aria-expanded="false" aria-controls="avatarMenu"><i class="fa-solid fa-camera"></i></button>
+                        <div class="avatar-menu" id="avatarMenu" role="menu" hidden>
+                            <button type="button" role="menuitem" id="avatarUpload"><i class="fa-solid fa-image"></i> <span id="avatarUploadLabel">Upload photo</span></button>
+                            <button type="button" role="menuitem" id="avatarRemove" hidden><i class="fa-regular fa-trash-can"></i> Remove photo</button>
+                        </div>
+                        <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" hidden>
+                    </div>
                     <div class="profile-text">
                         <h2 class="profile-name" id="sidebarName">Loading...</h2>
                         <p class="profile-username" id="sidebarUsername">@user</p>
@@ -476,6 +499,83 @@
                     epSave.textContent = 'Save Changes';
                 });
         });
+
+        // ---------- Optional profile photo ----------
+        // The camera badge lets the customer add, change or remove a photo. Without one, the default user icon stays.
+        // The photo is resized in the browser and kept on this device (localStorage), so no server change is needed.
+        const AVATAR_KEY = 'ukayProfilePhoto_' + (userId || 'guest');
+        const avatarImg = document.getElementById('profileImg');
+        const avatarCam = document.getElementById('avatarCamBtn');
+        const avatarMenu = document.getElementById('avatarMenu');
+        const avatarFile = document.getElementById('avatarFile');
+        const avatarRemove = document.getElementById('avatarRemove');
+
+        function getAvatar() {
+            try { return localStorage.getItem(AVATAR_KEY) || ''; } catch (e) { return ''; }
+        }
+        function applyAvatar() {
+            const photo = getAvatar();
+            if (photo) {
+                avatarImg.innerHTML = '';
+                const img = document.createElement('img');
+                img.src = photo;
+                img.alt = 'Profile photo';
+                avatarImg.appendChild(img);
+            } else {
+                avatarImg.innerHTML = '<i class="fa-solid fa-user"></i>';
+            }
+            document.getElementById('avatarUploadLabel').textContent = photo ? 'Change photo' : 'Upload photo';
+            avatarRemove.hidden = !photo;
+        }
+        function toggleAvatarMenu(open) {
+            const show = typeof open === 'boolean' ? open : avatarMenu.hidden;
+            avatarMenu.hidden = !show;
+            avatarCam.setAttribute('aria-expanded', show ? 'true' : 'false');
+        }
+        // Crop to a centred square and shrink to 256px so it stays small.
+        function resizePhoto(file) {
+            return new Promise(function (resolve, reject) {
+                const reader = new FileReader();
+                reader.onerror = reject;
+                reader.onload = function () {
+                    const img = new Image();
+                    img.onerror = reject;
+                    img.onload = function () {
+                        const size = Math.min(img.width, img.height);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = canvas.height = 256;
+                        canvas.getContext('2d').drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 256, 256);
+                        resolve(canvas.toDataURL('image/jpeg', 0.85));
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        avatarCam.addEventListener('click', function (e) { e.stopPropagation(); toggleAvatarMenu(); });
+        document.getElementById('avatarUpload').addEventListener('click', function () { toggleAvatarMenu(false); avatarFile.click(); });
+        avatarRemove.addEventListener('click', function () {
+            toggleAvatarMenu(false);
+            try { localStorage.removeItem(AVATAR_KEY); } catch (e) {}
+            applyAvatar();
+            ukayToast('Profile photo removed.', { type: 'success' });
+        });
+        document.addEventListener('click', function (e) { if (!avatarMenu.hidden && !avatarMenu.contains(e.target)) toggleAvatarMenu(false); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !avatarMenu.hidden) { toggleAvatarMenu(false); avatarCam.focus(); } });
+        avatarFile.addEventListener('change', function () {
+            const file = avatarFile.files && avatarFile.files[0];
+            avatarFile.value = '';
+            if (!file) return;
+            if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return ukayToast('Please choose a JPG, PNG or WebP image.', { type: 'error' });
+            if (file.size > 5 * 1024 * 1024) return ukayToast('Please choose an image smaller than 5 MB.', { type: 'error' });
+            resizePhoto(file).then(function (dataUrl) {
+                try { localStorage.setItem(AVATAR_KEY, dataUrl); } catch (e) { return ukayToast('Could not save the photo on this device.', { type: 'error' }); }
+                applyAvatar();
+                ukayToast('Profile photo updated.', { type: 'success' });
+            }).catch(function () { ukayToast('That image could not be read. Please try another.', { type: 'error' }); });
+        });
+        applyAvatar();
 
         // Status helpers
         const STEPS = ['PENDING', 'PACKED', 'SHIPPED', 'DELIVERED'];

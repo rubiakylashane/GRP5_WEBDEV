@@ -34,6 +34,15 @@ $__cfg = [
     // Forgot password. APP_URL = the site's public address used in reset links (e.g. https://yourshop.example), recommended on hosting.
     'APP_URL'    => env_or('APP_URL', ''),
     'MAIL_FROM'  => env_or('MAIL_FROM', 'no-reply@ukayukay.test'),
+    // Real email sending (forgot password). Leave SMTP_HOST empty to use PHP mail() instead.
+    // Gmail: SMTP_HOST smtp.gmail.com, SMTP_PORT 587, SMTP_SECURE 'tls', SMTP_USER = your gmail, SMTP_PASS = a Google "App Password".
+    'SMTP_HOST'   => env_or('SMTP_HOST', ''),
+    'SMTP_PORT'   => env_or('SMTP_PORT', '587'),
+    'SMTP_SECURE' => env_or('SMTP_SECURE', 'tls'),
+    'SMTP_USER'   => env_or('SMTP_USER', ''),
+    'SMTP_PASS'   => env_or('SMTP_PASS', ''),
+    // true = signup also checks that the email's domain really exists (needs internet).
+    'EMAIL_DNS_CHECK' => env_or('EMAIL_DNS_CHECK', '0') === '1',
     // 1 = also show the reset link on screen. For demos / local testing where the server cannot send email. Keep 0 on a real site.
     'RESET_SHOW_LINK' => env_or('RESET_SHOW_LINK', '0') === '1',
 ];

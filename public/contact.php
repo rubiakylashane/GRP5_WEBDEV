@@ -137,7 +137,7 @@
     <footer class="main-footer">
         <div class="footer-links">
             <a href="#">PRIVACY POLICY</a>
-            <a href="#">ABOUT UKAY</a>
+            <a href="./faqs.php">FAQS</a>
             <a href="./contact.php">CONTACT US</a>
         </div>
         <div class="footer-socials">
@@ -198,13 +198,38 @@
 
         function setError(t) { $('cError').textContent = t || ''; }
 
+        // Name: letters only (same rule as the registration form). Numbers and symbols are
+        // removed as the guest types; the full check runs again on submit.
+        function nameProblem(value) {
+            if (!value) return 'Please enter your name.';
+            if (/\d/.test(value)) return 'Name cannot contain numbers.';
+            if (!/^\p{L}[\p{L}\p{M}'\u2019.\- ]*$/u.test(value)) {
+                return "Name can only use letters, spaces, apostrophes ('), hyphens (-) and periods, and must start with a letter.";
+            }
+            if ((value.match(/\p{L}/gu) || []).length < 2) return 'Name must have at least 2 letters.';
+            if (/['\u2019.\-]{2,}/.test(value)) return 'Name has repeated punctuation.';
+            if (/(\p{L})\1{3,}/iu.test(value)) return 'Name does not look like a real name.';
+            return '';
+        }
+        $('cName').addEventListener('input', function () {
+            if (this.readOnly) return;
+            var clean = this.value.replace(/[^\p{L}\p{M}'\u2019.\- ]/gu, '');
+            if (clean !== this.value) {
+                this.value = clean;
+                setError('Name can only contain letters.');
+            } else if ($('cError').textContent.indexOf('Name') === 0) {
+                setError('');
+            }
+        });
+
         $('contactForm').addEventListener('submit', function (e) {
             e.preventDefault();
             setError('');
             var name = $('cName').value.trim(), mail = $('cEmail').value.trim(),
                 subject = $('cSubject').value.trim(), message = msg.value.trim();
 
-            if (!name)    return setError('Please enter your name.');
+            var nameErr = nameProblem(name);
+            if (nameErr)  { $('cName').focus(); return setError(nameErr); }
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return setError('Please enter a valid email address.');
             if (!subject) return setError('Please add a subject.');
             if (message.length < 10) return setError('Please write a little more (at least 10 characters).');
@@ -278,5 +303,6 @@
     </script>
 <script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
+<script src="./js/privacy-policy.js"></script>
 </body>
 </html>

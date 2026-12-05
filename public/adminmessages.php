@@ -89,7 +89,7 @@
             <textarea id="dReply" maxlength="2000" placeholder="Write your reply..."></textarea>
             <div class="dlg-actions">
                 <button class="btn ok" id="dSend">Send reply</button>
-                <a class="btn" id="dMailto" href="#">Also email</a>
+                <a class="btn" id="dMailto" href="#" title="Opens your own email app. Only needed if the automatic email failed.">Email manually</a>
                 <button class="btn warn" id="dArchive">Archive</button>
                 <button class="btn" id="dUnread">Mark unread</button>
                 <span class="spacer"></span>
@@ -119,6 +119,18 @@
             if (res.status === 401 || res.status === 403) { window.location.href = './login.php?next=' + encodeURIComponent('./adminmessages.php'); throw new Error('auth'); }
             if (!res.ok) throw new Error(await res.text() || 'Request failed');
             return res.json();
+        }
+
+        // The server sends long lists in chunks; keep asking until a short chunk comes back, so no old record is cut off.
+        async function fetchAll(url, size) {
+            size = size || 500;
+            const rows = [];
+            for (let offset = 0; ; offset += size) {
+                const part = await api(url + (url.indexOf('?') < 0 ? '?' : '&') + 'limit=' + size + '&offset=' + offset);
+                rows.push(...part);
+                if (part.length < size) break;
+            }
+            return rows;
         }
 
         let all = [];
@@ -154,7 +166,7 @@
         }
 
         async function load() {
-            try { all = await api('/api/admin/messages'); render(); }
+            try { all = await fetchAll('/api/admin/messages'); render(); }
             catch (e) { document.getElementById('rows').innerHTML = '<tr><td colspan="6" class="empty">Could not load messages. Make sure database/schema.sql has been imported.</td></tr>'; }
         }
 
@@ -193,11 +205,13 @@
         document.getElementById('dSend').onclick = async () => {
             const text = document.getElementById('dReply').value.trim();
             if (!text) { toast('Write a reply first.', 'error'); return; }
+            if (current.adminReply && !(await ask('This message has already been replied to. Send another reply? The customer will be emailed again.', 'Send another reply?', 'SEND'))) return;
             const btn = document.getElementById('dSend'); btn.disabled = true;
             try {
                 const m = await api('/api/admin/messages/' + current.messageId + '/reply', 'POST', { reply: text });
                 replaceInList(m); fillDialog(m); render();
-                toast(m.isGuest ? 'Reply saved. This sender is a guest, so use "Also email" to send it.' : 'Reply sent to the customer.');
+                if (m.emailed) toast('Reply saved and emailed to ' + m.email + (m.isGuest ? '.' : ' (they also see it in their account).'));
+                else toast('Reply saved, but the email could not be sent. Use "Email manually" to send it yourself.', 'error');
             } catch (e) { toast('Could not send reply: ' + e.message, 'error'); }
             btn.disabled = false;
         };
@@ -218,7 +232,7 @@
 
         document.getElementById('search').addEventListener('input', render);
         document.getElementById('statusFilter').addEventListener('change', render);
-        load();
+        if (token && role === 'admin') load();
     </script>
 <?php admin_scripts(); ?>
 </body>

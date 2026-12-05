@@ -198,9 +198,15 @@
 
         async function loadLogs() {
             try {
-                const res = await fetch('/api/admin/audit-logs', { headers: authHeader() });
-                if (!res.ok) throw new Error('Failed to load logs');
-                allLogs = await res.json();
+                // Logs come in chunks of 500; keep asking until a short chunk arrives so nothing is cut off.
+                allLogs = [];
+                for (let offset = 0; ; offset += 500) {
+                    const res = await fetch('/api/admin/audit-logs?limit=500&offset=' + offset, { headers: authHeader() });
+                    if (!res.ok) throw new Error('Failed to load logs');
+                    const part = await res.json();
+                    allLogs.push(...part);
+                    if (part.length < 500) break;
+                }
                 fillTables();
                 $('sumTotal').textContent = allLogs.length;
                 $('sumAdmin').textContent = allLogs.filter(l => l.role === 'admin').length;
@@ -219,7 +225,7 @@
         });
         document.querySelectorAll('[data-pager-prev]').forEach(b => b.addEventListener('click', () => goToPage(page - 1, b.closest('[data-pager-foot]') !== null)));
         document.querySelectorAll('[data-pager-next]').forEach(b => b.addEventListener('click', () => goToPage(page + 1, b.closest('[data-pager-foot]') !== null)));
-        loadLogs();
+        if (token && role === 'admin') loadLogs();
     </script>
 <?php admin_scripts(); ?>
 </body>

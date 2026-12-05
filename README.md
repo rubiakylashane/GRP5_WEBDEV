@@ -110,24 +110,34 @@ webdev/
 
 ## Installation and Running the System
 
-### Option A: Run with XAMPP
+The setup is the same in both options: (1) start the database, (2) import `database/schema.sql`, (3) check the configuration, (4) start the website.
 
-1. **Install and start XAMPP.** Install XAMPP, then open the XAMPP Control Panel and start **Apache** and **MySQL**.
+### Step 1: Import the database
+
+Both options use the same database file. Open `http://localhost/phpmyadmin` (or any MySQL client), choose **Import**, select `database/schema.sql`, and run it. The script creates the `g5_ukyuky` database, all 17 tables, the default categories, and optional demo data.
+
+The import is safe to run more than once: it never drops or empties a table. Tables are created only if they do not exist, and the default categories, demo accounts, and demo products are added only while their tables are still empty, so existing data is kept. To start completely fresh, drop the `g5_ukyuky` database yourself and import again.
+
+### Step 2: Choose how to run the website
+
+#### Option A: XAMPP
+
+1. **Install and start XAMPP.** Open the XAMPP Control Panel and start **Apache** and **MySQL**.
 2. **Place the project files.** Copy the contents of the project's `public/` folder into `C:\xampp\htdocs\`. Copy the project's `includes/` folder to `C:\xampp\includes\`. The `includes` folder must be beside `htdocs`, not inside the public web root, because the PHP pages load it using `../includes/`.
-3. **Create the database.** Open `http://localhost/phpmyadmin`, select **Import**, choose `database/schema.sql` from the project, and run the import. The script creates and selects the `g5_ukyuky` database and creates the required tables.
-4. **Check database settings.** Open `C:\xampp\includes\config.php`. The default local settings use host `127.0.0.1`, port `3306`, database `g5_ukyuky`, username `root`, and an empty password. If your MySQL settings are different, create `config.local.php` using `config.local.php.example` as a guide and enter your own credentials.
-5. **Open the system.** Visit `http://localhost/` in your browser. The browser tab should display the page name followed by **Ukay Ukay**, rather than using the local address as the page title.
+3. **Import the database** (Step 1 above).
+4. **Check the configuration** (see [Configuration](#configuration)). The defaults work for a standard XAMPP install, so you only need `config.local.php` if your MySQL settings differ.
+5. **Open the system.** Visit `http://localhost/` in your browser.
 
-### Option B: Run with PHP's Built-in Development Server
+#### Option B: PHP's built-in development server
 
-This option lets you run the project from its existing folder structure without copying files into XAMPP's `htdocs`.
+This option runs the project from its existing folder structure without copying files into `htdocs`.
 
-1. **Install the requirements.** Make sure PHP 8+ and MySQL are installed, and confirm that PHP has the `pdo_mysql` extension enabled.
+1. **Install the requirements.** Make sure PHP 8+ and MySQL/MariaDB are installed, and that PHP has the `pdo_mysql` extension enabled.
 2. **Start MySQL.** Start your MySQL or MariaDB service.
-3. **Import the database.** Open phpMyAdmin or a MySQL client and import `database/schema.sql`. The database name used by the project is `g5_ukyuky`.
-4. **Check the configuration.** The default local database settings are in `includes/config.php`. If your database username or password is different, create `includes/config.local.php` based on `includes/config.local.php.example` and update the values.
-5. **Open a terminal in the project folder.** The terminal's current directory must be the folder that contains `public/`, `includes/`, and `database/`.
-6. **Start the server.** Run:
+3. **Import the database** (Step 1 above).
+4. **Check the configuration** (see [Configuration](#configuration)).
+5. **Open a terminal in the project folder.** The current directory must be the folder that contains `public/`, `includes/`, and `database/`.
+6. **Start the server:**
 
    ```bash
    php -S 127.0.0.1:8000 -t public public/router.php
@@ -135,28 +145,61 @@ This option lets you run the project from its existing folder structure without 
 
 7. **Open the system.** Visit `http://127.0.0.1:8000` in your browser.
 
-Stop the development server by pressing `Ctrl + C` in the terminal.
+Stop the server by pressing `Ctrl + C` in the terminal.
 
-## Default Demo Accounts
+## Configuration
 
-The SQL file includes sample accounts for testing, provided the demo-data section has not been removed.
+Default settings are in `includes/config.php`. They use host `127.0.0.1`, port `3306`, database `g5_ukyuky`, username `root`, and an empty password.
+
+To change anything, copy `includes/config.local.php.example` to `includes/config.local.php` and edit it. This file is read on every request, so no restart is needed. It is excluded from Git, so do not commit it or any production credentials. Each setting can also be given as an environment variable.
+
+| Setting | Purpose |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Database connection, if different from the defaults. |
+| `JWT_SECRET` | Secret used to sign login tokens. **Set a unique, strong value (about 64 random characters) before deployment.** Never use the placeholder on a public server. |
+| `APP_URL` | The public website address, for example `https://your-site-address`. Recommended on hosting. |
+| `CONTACT_EMAIL` | Public support email address shown on the Contact page. |
+| `SMTP_*`, `MAIL_FROM`, `RESET_SHOW_LINK` | Password-reset email. See [Forgot Password](#forgot-password-email-setup). |
+
+## Forgot Password (email setup)
+
+The reset works with a 6-digit code that expires in 5 minutes. A wrong code is counted, and after 5 wrong attempts the code is locked and the customer must request a new one. Only a hash of the code is stored in the database. Each account can request up to 5 codes per hour.
+
+1. The customer enters the email they registered with on **Forgot password**. (Usernames are not accepted here, and an email that is not registered is rejected.)
+2. The system emails a 6-digit code.
+3. The customer types the code on the same page, then chooses a new password within 10 minutes.
+
+To send real email, create a dedicated Gmail account for the shop (do not use a personal account), turn on 2-Step Verification, and create an App Password at `myaccount.google.com/apppasswords`. Then add this to `includes/config.local.php` (the examples are also in `includes/config.local.php.example`):
+
+```php
+define('SMTP_HOST', 'smtp.gmail.com');
+define('SMTP_PORT', '587');
+define('SMTP_SECURE', 'tls');
+define('SMTP_USER', 'your-shop-gmail@gmail.com');
+define('SMTP_PASS', 'your-16-letter-app-password');
+define('MAIL_FROM', 'your-shop-gmail@gmail.com');   // must match SMTP_USER for Gmail
+define('APP_URL', 'https://your-site-address');     // on the hosted site; the logo in the email loads from here
+```
+
+The file is read on every request, so no restart is needed. If an email is not sent, the SMTP error is written to the server's error log on a line starting with `[ukay-mail]`, followed by a `[ukay-reset]` line. For a demo without email, add `define('RESET_SHOW_LINK', true);` to the same file and the code is shown on the page (testing only; keep it off on a real site).
+
+Free hosts such as InfinityFree heavily restrict PHP `mail()` and block most outgoing ports, but they allow SMTP on port 587, which is why the settings above use it (port 465 is blocked).
+
+## Demo Accounts and First Login
+
+The demo accounts are created by `schema.sql` only when the `users` table is empty (and only if the demo-data section at the bottom of the file has not been removed).
 
 | Account | Email | Password |
 |---|---|---|
 | Administrator | `admin@ukayukay.test` | `Admin@12345` |
 | Customer | `buyer@ukayukay.test` | `Buyer@12345` |
 
-The customer account cannot access the administrator portal. Change or remove demo credentials before using the system outside a local demonstration environment.
+Log in on the login page. The administrator account opens the admin portal; the customer account cannot access it.
 
-## Configuration Notes
+## Before Going Live
 
-- Database settings can be overridden in `includes/config.local.php` or through environment variables: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASS`.
-- Set a unique, strong `JWT_SECRET` before deployment. Do not use the development placeholder secret on a public server.
-- Set `APP_URL` to the deployed website URL when password-reset links need to point to the hosted system.
-- Configure `MAIL_FROM` and the hosting mail service if password-reset emails must be sent. For local demonstrations where email is unavailable, `RESET_SHOW_LINK=1` can display the reset link on the page; use this only for testing.
-- `CONTACT_EMAIL` sets the public support email address.
-- Do not commit `config.local.php` or production credentials to a public repository.
-
-## Important Database Warning
-
-`database/schema.sql` is the project's complete database setup file. It drops and recreates the application's tables before rebuilding them. **Importing it again will erase existing application data.** Export or back up the database before importing the file into a database that already contains records.
+- Change or delete the demo accounts and demo products.
+- Set a unique `JWT_SECRET` and the real `APP_URL`.
+- Configure SMTP so password-reset emails are delivered, and make sure `RESET_SHOW_LINK` is off.
+- Keep `includes/` outside the public web root.
+- Back up the database regularly.

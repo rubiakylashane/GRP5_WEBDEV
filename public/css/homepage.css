@@ -432,7 +432,7 @@ body {
 }
 
 /* ==========================================================================
-   5. NEW ARRIVALS — DISCOVERY PAGE CARD PRESENTATION
+   5. NEW ARRIVALS (PERFECT FIGMA ACCURACY REFRESH)
    ========================================================================== */
 .masonry-grid {
     display: grid;
@@ -445,121 +445,87 @@ body {
 }
 
 .recommended-card {
-    position: relative;
     width: 100%;
-    aspect-ratio: 4 / 5;
     margin: 0;
-    overflow: hidden;
-    background: #f3f3f3;
-    border: none;
+    position: relative;
+    background-color: #ffffff;
+    border: 1px solid #e8e8e8;
     border-radius: 0;
-    box-shadow: none;
-    cursor: pointer;
-    transition: transform 0.25s ease;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .recommended-card:hover {
-    transform: translateY(-3px);
-    box-shadow: none;
-}
-
-.recommended-image {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
+    transform: translateY(-4px);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.12);
 }
 
 .recommended-image img {
     width: 100%;
-    height: 100%;
-    display: block;
+    height: 340px;
     object-fit: cover;
+    display: block;
     background: #f2efe7;
-    transition: transform 0.35s ease;
+    transition: transform 0.25s ease;
 }
 
 .recommended-card:hover .recommended-image img {
-    transform: scale(1.04);
+    transform: scale(1.01);
 }
 
-/* Always visible NEW badge at the very top */
-.recommended-new-badge {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 5;
-    display: inline-block;
-    padding: 6px 12px;
-    background: #FBCE60;
-    color: #000000;
-    border: 1px solid #111111;
-    font-family: 'Inter', sans-serif;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+.recommended-loading {
+    font-size: 16px;
+    color: #555;
+    text-align: center;
+    width: 100%;
+    padding: 40px 0;
 }
 
-/* Subtle image darkening on hover */
 .recommended-card::after {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: 1;
-    background: rgba(0, 0, 0, 0.18);
-    opacity: 0;
-    transition: opacity 0.3s ease;
+    background: linear-gradient(180deg, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.18) 100%);
     pointer-events: none;
 }
 
-.recommended-card:hover::after {
-    opacity: 1;
-}
-
-/* Product name — at the top, immediately below NEW */
 .recommended-details {
     position: absolute;
-    top: 52px;
+    top: 10px;
     left: 10px;
     right: 10px;
-    z-index: 3;
     display: flex;
-    align-items: flex-start;
-    justify-content: flex-start;
-    padding: 10px 12px;
-    background: #FBCE60;
-    color: #111111;
-    border: 1px solid #111111;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(17, 17, 17, 0.86);
+    border-radius: 0;
     opacity: 0;
     visibility: hidden;
     transform: translateY(-8px);
-    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
     pointer-events: none;
 }
 
 .recommended-label {
-    width: 100%;
-    color: #111111;
-    font-family: 'Inter', sans-serif;
-    font-size: 12px;
+    color: #ffffff;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.02em;
-    line-height: 1.4;
-    text-align: left;
-    text-transform: none;
-    white-space: normal;
-    overflow-wrap: break-word;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
 }
 
-/* Price at the bottom */
 .recommended-actions {
     position: absolute;
     left: 10px;
     right: 10px;
     bottom: 10px;
-    z-index: 3;
     display: flex;
     gap: 6px;
     justify-content: flex-start;
@@ -567,55 +533,79 @@ body {
     opacity: 0;
     visibility: hidden;
     transform: translateY(12px);
-    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
     pointer-events: none;
 }
 
 .recommended-price-pill {
     flex: 0 0 auto;
-    min-width: 90px;
+    pointer-events: none; /* clicks go through to the card, so clicking the price opens the item */
+    min-width: 70px;
+    padding: 0 14px;
     min-height: 42px;
     height: 42px;
-    padding: 0 14px;
-    background: #FBCE60;
-    color: #111111;
-    border: 1px solid #111111;
-    border-radius: 0;
-    font-family: 'Inter', sans-serif;
-    font-size: 12px;
+    background: #ff7b42;
+    border: 1px solid transparent;
+    color: #ffffff;
     font-weight: 800;
+    border-radius: 0;
+    cursor: default;
     text-align: center;
     display: flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    pointer-events: none;
-    cursor: default;
 }
 
-/* Show name and price only when hovering */
+.recommended-actions .btn-view-item {
+    flex: 0 0 52px;
+    min-height: 42px;
+    height: 42px;
+    background: rgba(255, 255, 255, 0.98);
+    color: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+}
+
+.recommended-actions .btn-add-cart-action {
+    flex: 0 0 90px;
+    min-height: 42px;
+    height: 42px;
+    background: #111111;
+    color: #ffffff;
+    border: 1px solid #111111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+}
+
 .recommended-card:hover .recommended-details,
 .recommended-card:hover .recommended-actions {
     opacity: 1;
     visibility: visible;
-    transform: translateY(0);
+    transform: none;
+    pointer-events: auto;
 }
 
-/* Touch devices */
-@media (hover: none) {
-    .recommended-details,
-    .recommended-actions {
-        opacity: 1;
-        visibility: visible;
-        transform: none;
-    }
-
-    .recommended-card::after {
-        opacity: 0.18;
-    }
+.recommended-actions button {
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    border-radius: 0;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    box-sizing: border-box;
 }
 
-/* Responsive product grid */
 @media (max-width: 1400px) {
     .masonry-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -640,16 +630,25 @@ body {
     }
 }
 
+.recommended-actions .btn-view-item:hover {
+    background: #ffffff;
+    color: #000000;
+}
+
+.recommended-actions .btn-add-cart-action:hover {
+    background: #333333;
+}
+
 /* ==========================================================================
-   FULL-FRAME HOVER OVERLAY SYSTEM
+   FULL-FRAME HOVER OVERLAY SYSTEM (NO TOP GAP / SEAMLESS COVER)
    ========================================================================== */
 .item-hover-overlay {
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
-    height: 100%;
-    background-color: rgba(255, 255, 255, 0.15);
+    height: 100%; 
+    background-color: rgba(255, 255, 255, 0.15); 
     opacity: 0;
     transition: opacity 0.3s ease;
     display: flex;

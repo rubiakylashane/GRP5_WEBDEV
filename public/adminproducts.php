@@ -382,7 +382,7 @@
         document.getElementById('search').addEventListener('input', render);
         document.getElementById('statusFilter').addEventListener('change', function () { syncUrl(); render(); });
         document.getElementById('categoryFilter').addEventListener('change', function () { syncUrl(); render(); });
-        load();
+        if (token && role === 'admin') load();
     </script>
 <?php admin_scripts(); ?>
 </body>

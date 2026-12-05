@@ -10,6 +10,15 @@ define('DB_PASS', '');
 define('JWT_SECRET', 'PALITAN-MO-ITO-NG-RANDOM-64-CHARACTERS');
 
 // Forgot password
-// define('APP_URL', 'https://yourshop.example');        // public address used in reset links
+// define('APP_URL', 'https://yourshop.example');        // public address (the logo in the reset email is loaded from here)
 // define('MAIL_FROM', 'no-reply@yourshop.example');
-// define('RESET_SHOW_LINK', true);                       // demo only: show the reset link on screen when email can't be sent
+// define('RESET_SHOW_LINK', true);                       // demo only: show the reset code on screen when email can't be sent
+
+// Send the reset link by real email (Gmail example). Create a Google "App Password" (needs 2-step verification on); never use your normal password.
+// define('SMTP_HOST', 'smtp.gmail.com');
+// define('SMTP_PORT', '587');
+// define('SMTP_SECURE', 'tls');
+// define('SMTP_USER', 'yourshop@gmail.com');
+// define('SMTP_PASS', 'abcd efgh ijkl mnop');
+// define('MAIL_FROM', 'yourshop@gmail.com');             // Gmail requires this to be the same address as SMTP_USER
+// define('EMAIL_DNS_CHECK', true);                        // signup also checks the email domain exists

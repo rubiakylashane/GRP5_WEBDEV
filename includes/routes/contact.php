@@ -52,9 +52,12 @@ route('POST', '/api/contact', function () {
         $email = $user['email'];
     } else {
         $name  = str_field($b, 'name', 150, true);
-        $email = str_field($b, 'email', 150, true);
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            fail(400, 'Please enter a valid email address.');
+        if ($problem = name_part_problem('Name', $name, true, 2)) { // letters only, no numbers
+            fail(400, $problem);
+        }
+        $email = strtolower((string)str_field($b, 'email', 150, true));
+        if ($problem = email_problem($email)) {
+            fail(400, $problem);
         }
     }
 
@@ -104,9 +107,10 @@ route('GET', '/api/admin/messages', function () {
     if ($status !== '' && !in_array($status, CONTACT_STATUSES, true)) {
         fail(400, 'Invalid status filter.');
     }
+    [$limit, $offset] = page_window(500, 1000);
     $rows = $status !== ''
-        ? q('SELECT * FROM contact_messages WHERE status = ? ORDER BY message_id DESC LIMIT 500', [$status])->fetchAll()
-        : q('SELECT * FROM contact_messages ORDER BY message_id DESC LIMIT 500')->fetchAll();
+        ? q("SELECT * FROM contact_messages WHERE status = ? ORDER BY message_id DESC LIMIT $limit OFFSET $offset", [$status])->fetchAll()
+        : q("SELECT * FROM contact_messages ORDER BY message_id DESC LIMIT $limit OFFSET $offset")->fetchAll();
     return array_map('map_message', $rows);
 });
 
@@ -129,6 +133,11 @@ route('POST', '/api/admin/messages/(\d+)/reply', function (int $id) {
     $aid = admin_id();
     $reply = str_field(body_json(), 'reply', 2000, true);
     $m = find_message($id);
+    // A new reply to an already answered message is allowed, but the exact same text twice is almost
+    // always a double click, and it would email the customer again for nothing.
+    if ($m['admin_reply'] !== null && trim((string)$m['admin_reply']) === trim($reply)) {
+        fail(409, 'This exact reply was already sent. Write a different reply if you want to send a follow-up.');
+    }
     q("UPDATE contact_messages SET admin_reply = ?, replied_by = ?, replied_at = ?, status = 'REPLIED' WHERE message_id = ?",
         [$reply, $aid, date('Y-m-d H:i:s'), $id]);
     audit($aid, "Replied to message #$id", 'contact_messages');
@@ -137,7 +146,17 @@ route('POST', '/api/admin/messages/(\d+)/reply', function (int $id) {
         notify((int)$m['user_id'], 'Reply to your message',
             mb_substr('Re: ' . $m['subject'] . ' - ' . $reply, 0, 500));
     }
-    return map_message(find_message($id));
+    // Everyone (guests included) also gets the reply by email at the address they typed on the Contact form.
+    require_once __DIR__ . '/../mailer.php';
+    $body = 'Hi ' . $m['sender_name'] . ",\r\n\r\n"
+        . 'Thank you for contacting ' . SITE_NAME . ". Here is our reply to your message \"" . $m['subject'] . "\":\r\n\r\n"
+        . $reply . "\r\n\r\n"
+        . "-- " . SITE_NAME . " Support\r\n";
+    $emailed = send_mail($m['sender_email'], 'Re: ' . $m['subject'], $body);
+    if (!$emailed) {
+        error_log('[ukay-mail] contact reply to message #' . $id . ' could not be emailed.');
+    }
+    return map_message(find_message($id)) + ['emailed' => $emailed];
 });
 
 route('DELETE', '/api/admin/messages/(\d+)', function (int $id) {

@@ -12,7 +12,6 @@
     <link rel="stylesheet" href="./css/homepage.css">
     <link rel="stylesheet" href="./css/ui-consistency.css">
     <!-- Shared Discovery-style product card + additive UI polish -->
-    <link rel="stylesheet" href="./css/product-card.css">
     <link rel="stylesheet" href="./css/site-polish.css">
     <script defer src="./js/password-visibility.js"></script>
 </head>
@@ -104,10 +103,10 @@
         <span id="products"></span>
         <div class="section-header">
             <h2>NEW ARRIVALS</h2>
-            <a href="./discoverypage.php?filter=new" class="view-all">VIEW ALL ➔</a>
+            <a href="./discoverypage.php" class="view-all">VIEW ALL ➔</a>
         </div>
 
-        <div id="newArrivalsContainer" class="masonry-grid product-grid" aria-live="polite">
+        <div id="newArrivalsContainer" class="masonry-grid">
             <div class="recommended-loading">Loading new arrivals…</div>
         </div>
     </section>
@@ -245,7 +244,6 @@
 </div>
 <script src="./js/jquery-3.6.0.min.js"></script>
 <script src="./js/notify.js"></script>
-    <script src="./js/product-card.js"></script>
     <script src="./js/app.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -325,5 +323,7 @@
 <script src="./js/cart-badge.js"></script>
 <script src="./js/notifications.js"></script>
 <script src="./js/site-polish.js"></script>
+<script src="./js/privacy-policy.js"></script>
+<script src="./js/our-story.js"></script>
 </body>
 </html>

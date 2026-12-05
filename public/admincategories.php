@@ -309,7 +309,7 @@
         document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeAddModal(); });
         document.getElementById('addBtn').addEventListener('click', addCategory);
         document.getElementById('newName').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addCategory(); } });
-        load();
+        if (token && role === 'admin') load();
     </script>
 <?php admin_scripts(); ?>
 </body>

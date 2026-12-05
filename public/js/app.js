@@ -528,22 +528,16 @@ function setLoggedIn(user){
             return;
         }
 
-        if (window.UkayProductCard) {
-            window.UkayProductCard.skeletons(container[0], 8);
-        } else {
-            container.html('<div class="recommended-loading">Loading new arrivals…</div>');
-        }
+        container.html('<div class="recommended-loading">Loading new arrivals…</div>');
 
         // The server decides what is new (?filter=new and the isNew flag): same rule as the Discovery page.
-        // Falls back to the plain /api path when the site is not served from /GRP5_WEBDEV/public.
-       $.get('/GRP5_WEBDEV/public/api/products', { filter: 'new' })
-            .then(null, function() { return $.get('/api/products', { filter: 'new' }); })
+        $.get('/api/products', { filter: 'new' })
             .done(function(products) {
                 const recent = (products || []).filter(function(p) {
                     return p && p.isNew !== false;
                 });
                 if (!recent.length) {
-                    container.html('<div class="recommended-loading grid-message">No new arrivals this week. Check back soon!<br><a href="./discoverypage.php" class="btn btn-dark-outline">BROWSE ALL ITEMS</a></div>');
+                    container.html('<div class="recommended-loading">No new arrivals this week. Check back soon!</div>');
                     return;
                 }
                 const sorted = recent.slice().sort(function(a, b) {
@@ -563,145 +557,59 @@ function setLoggedIn(user){
             })
             .fail(function(xhr) {
                 console.error('Failed to load new arrivals:', xhr.responseText);
-                container.html('<div class="recommended-loading grid-message">Unable to load new arrivals right now.<br><button type="button" class="btn btn-dark-outline" data-retry>TRY AGAIN</button></div>');
-                container.find('[data-retry]').on('click', loadProducts);
+                container.html('<div class="recommended-loading">Unable to load new arrivals.</div>');
             });
     }
 
-    
     function renderRecommendedProducts(products, containerSelector = '#newArrivalsContainer') {
-    const container = $(containerSelector);
-    container.empty();
+        const container = $(containerSelector);
+        container.empty();
 
-    if (!products || products.length === 0) {
-        container.html('<div class="recommended-loading">No recommended items available right now.</div>');
-        return;
-    }
+        if (!products || products.length === 0) {
+            container.html('<div class="recommended-loading">No recommended items available right now.</div>');
+            return;
+        }
 
-    const toShow = products.slice(0, 30);
-
-    // Discovery-page card (css/product-card.css + js/product-card.js): identical look and hover on both pages.
-    if (window.UkayProductCard) {
-        container.removeAttr('aria-busy');
+        const toShow = products.slice(0, 30);
         toShow.forEach(product => {
-            const added = product.dateAdded ? new Date(product.dateAdded).getTime() : NaN;
-            const recent = !isNaN(added) && (Date.now() - added) >= 0 && (Date.now() - added) <= 7 * 24 * 60 * 60 * 1000;
-            const card = window.UkayProductCard.build(product, {
-                isNew: product.isNew === true || recent,
-                onOpen: function(pid) {
-                    const nextUrl = './ItemDescription.php?productId=' + encodeURIComponent(pid);
-                    if (!sessionStorage.getItem('currentUserId')) {
-                        sessionStorage.setItem('pendingRedirect', nextUrl);
-                        const modal = document.getElementById('loginModalOverlay');
-                        if (modal) { modal.classList.add('active'); document.body.classList.add('modal-open'); return; }
-                        window.location.href = './login.php?next=' + encodeURIComponent(nextUrl);
+            const productId = product.productId || product.id;
+            const $card = $('<div>').addClass('recommended-card').data('product', product);
+            const imageUrl = normalizeImagePath(product.imagePath || product.imageUrl);
+            const name = product.itemName || 'Untitled item';
+            const price = product.price != null ? `₱${parseFloat(product.price).toFixed(2)}` : 'Price unavailable';
+
+            $card.append(`<div class="recommended-image"><img src="${imageUrl}" alt="${name}"></div>`);
+            $card.append(`<div class="recommended-overlay"><div class="recommended-actions"></div></div>`);
+            if (!currentUserId) {
+                $card.addClass('requires-login');
+            }
+            const $actions = $card.find('.recommended-actions');
+            $actions.append($('<button>').addClass('recommended-price-pill').text(price).prop('disabled', true));
+            // One place that opens the item (asks for login first if needed)
+            const openDetails = function() {
+                const nextUrl = `./ItemDescription.php?productId=${encodeURIComponent(productId)}`;
+                const userId = sessionStorage.getItem('currentUserId');
+                if (!userId) {
+                    sessionStorage.setItem('pendingRedirect', nextUrl);
+                    const modal = document.getElementById('loginModalOverlay');
+                    if (modal) {
+                        modal.classList.add('active');
+                        document.body.classList.add('modal-open');
                         return;
                     }
-                    window.location.href = nextUrl;
-                },
-                onAdd: function(pid, name) {
-                    if (!sessionStorage.getItem('currentUserId')) {
-                        sessionStorage.setItem('pendingRedirect', window.location.href);
-                        const modal = document.getElementById('loginModalOverlay');
-                        if (modal) { modal.classList.add('active'); document.body.classList.add('modal-open'); return; }
-                    }
-                    window.UkayProductCard.addToCart(pid, name);
-                }
-            });
-            container.append(card);
-        });
-        return;
-    }
-
-    toShow.forEach(product => {
-        const productId = product.productId || product.id;
-        const imageUrl = normalizeImagePath(product.imagePath || product.imageUrl);
-        const name = product.itemName || 'Untitled item';
-        const price = product.price != null
-            ? '₱' + parseFloat(product.price).toFixed(2)
-            : 'Price unavailable';
-
-        // Only show NEW for products marked new or added within the last 7 days.
-        const addedDate = product.dateAdded ? new Date(product.dateAdded) : null;
-        const isRecent = addedDate &&
-            !isNaN(addedDate.getTime()) &&
-            (Date.now() - addedDate.getTime()) >= 0 &&
-            (Date.now() - addedDate.getTime()) <= 7 * 24 * 60 * 60 * 1000;
-
-        const isNew = product.isNew === true || isRecent;
-
-        const $card = $('<div>')
-            .addClass('recommended-card')
-            .data('product', product);
-
-        const $imageWrap = $('<div>').addClass('recommended-image');
-
-        const $image = $('<img>')
-            .attr('src', imageUrl)
-            .attr('alt', name)
-            .on('error', function() {
-                this.onerror = null;
-                this.src = './images/item1.jpg';
-            });
-
-        $imageWrap.append($image);
-
-        if (isNew) {
-            $imageWrap.append(
-                $('<span>').addClass('recommended-new-badge').text('NEW')
-            );
-        }
-
-        const $details = $('<div>').addClass('recommended-details');
-
-        $details.append(
-            $('<div>').addClass('recommended-label').text(name)
-        );
-
-        const $actions = $('<div>').addClass('recommended-actions');
-
-        $actions.append(
-            $('<button>')
-                .addClass('recommended-price-pill')
-                .text(price)
-                .prop('disabled', true)
-        );
-
-        $card.append($imageWrap, $details, $actions);
-
-        if (!currentUserId) {
-            $card.addClass('requires-login');
-        }
-
-        // Preserve the existing login check and product navigation.
-        const openDetails = function() {
-            const nextUrl = `./ItemDescription.php?productId=${encodeURIComponent(productId)}`;
-            const userId = sessionStorage.getItem('currentUserId');
-
-            if (!userId) {
-                sessionStorage.setItem('pendingRedirect', nextUrl);
-
-                const modal = document.getElementById('loginModalOverlay');
-
-                if (modal) {
-                    modal.classList.add('active');
-                    document.body.classList.add('modal-open');
+                    window.location.href = './login.php?next=' + encodeURIComponent(nextUrl);
                     return;
                 }
-
-                window.location.href = './login.php?next=' + encodeURIComponent(nextUrl);
-                return;
-            }
-
-            window.location.href = nextUrl;
-        };
-
-        $card.css('cursor', 'pointer').on('click', openDetails);
-
-        container.append($card);
-    });
-}
-
+                window.location.href = nextUrl;
+            };
+            // The hover shows only the price; clicking the card (image, price) opens the item
+            $card.css('cursor', 'pointer').on('click', function() {
+                openDetails();
+            });
+            $card.append($actions);
+            container.append($card);
+        });
+    }
 
     function loadRecommendedProductsInto(containerSelector, limit = 12) {
         const container = $(containerSelector);

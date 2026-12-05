@@ -235,6 +235,20 @@ function product_image_from_upload(): ?string
     return save_upload($files['image'], IMAGE_MIMES, 5 * 1048576, 'images/uploaded')['path'];
 }
 
+// Removes an uploaded product photo from disk. Only files inside images/uploaded are ever touched
+// (never the default image or anything outside that folder).
+function delete_uploaded_image(?string $path): void
+{
+    if (!$path || strpos($path, '/images/uploaded/') !== 0) {
+        return;
+    }
+    $base = realpath(PUBLIC_DIR . '/images/uploaded');
+    $file = realpath(PUBLIC_DIR . $path);
+    if ($base && $file && strpos($file, $base . DIRECTORY_SEPARATOR) === 0 && is_file($file)) {
+        @unlink($file);
+    }
+}
+
 // ---------- Listing ----------
 function list_public_products(?string $category, ?string $search, int $limit = 200, bool $onlyNew = false): array
 {
@@ -353,6 +367,8 @@ route('PUT', '/api/products/(\d+)/image', function (int $id) {
         fail(400, 'Image file is required.');
     }
     q('UPDATE products SET image_path = ? WHERE product_id = ?', [$path, $id]);
+    delete_uploaded_image($p['image_path']);   // the old photo is no longer used anywhere
+    audit((int)$u['user_id'], "Changed the photo of product #$id", 'products');
     return map_product(find_product($id));
 });
 
@@ -374,6 +390,7 @@ route('DELETE', '/api/products/(\d+)', function (int $id) {
             fail(409, 'This product is part of past orders, so it cannot be erased. It stays in the Deleted list.');
         }
         q('DELETE FROM products WHERE product_id = ?', [$id]);
+        delete_uploaded_image($p['image_path']);
         audit($uid, "Permanently deleted product #$id", 'products');
         return ['deleted' => true, 'permanent' => true, 'message' => 'Product permanently deleted.'];
     }
@@ -391,7 +408,8 @@ route('DELETE', '/api/products/(\d+)', function (int $id) {
 //  * Only a customer whose order with the product is DELIVERED can review it ("verified purchase"), one review per product.
 //  * The author can edit rating + comment for REVIEW_EDIT_DAYS days after posting. After that it is locked.
 //  * Anyone can read PUBLISHED reviews. The author also sees their own PENDING / HIDDEN review. Admins see everything.
-//  * A review with bad words, links or phone numbers / emails is held as PENDING until an admin approves it.
+//  * Every new review, and every edit, is held as PENDING until an admin approves it. The automatic check below only
+//    records WHY a review looks risky (link, contact details, bad words) so the admin can see it at a glance.
 //  * Customers can report other people's reviews; admins hide / approve / keep / delete them on adminreviews.php.
 const REVIEW_EDIT_DAYS = 7;
 const REVIEW_COMMENT_MIN = 5;
@@ -554,19 +572,15 @@ route('POST', '/api/reviews', function () {
     if (q('SELECT 1 FROM reviews WHERE user_id = ? AND product_id = ?', [$uid, $pid])->fetch()) {
         fail(409, 'You already reviewed this product. You can edit your review for ' . REVIEW_EDIT_DAYS . ' days after posting it.');
     }
-    $flag = review_auto_flag($comment);
-    $status = $flag ? 'PENDING' : 'PUBLISHED';
+    $flag = review_auto_flag($comment);   // only a note for the admin; every new review waits for approval
+    $status = 'PENDING';
     q('INSERT INTO reviews (product_id, user_id, order_id, rating, comment, show_username, status, moderation_reason, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
         [$pid, $uid, $orderId, $rating, $comment, $show ? 1 : 0, $status, $flag, date('Y-m-d H:i:s')]);
     $id = insert_id();
     audit_user($uid, "Reviewed product #$pid", 'reviews');
-    if ($flag) {
-        notify_admins('Review needs approval', mb_substr($u['full_name'] . "'s review of " . $product['item_name'] . ' was held: ' . $flag . '.', 0, 500));
-    }
+    notify_admins('Review needs approval', mb_substr($u['full_name'] . "'s review of " . $product['item_name'] . ' is waiting for approval' . ($flag ? ' (' . $flag . ')' : '') . '.', 0, 500));
     $out = map_review(review_row($id), $uid);
-    $out['notice'] = $flag
-        ? 'Thanks! Your review is being checked by our team and will appear once it is approved.'
-        : 'Thank you! Your review is now live.';
+    $out['notice'] = 'Thank you! Your review has been submitted and will appear in the shop once our team approves it.';
     return $out;
 });
 
@@ -590,24 +604,16 @@ route('PUT', '/api/reviews/(\d+)', function (int $id) {
     $reason = $r['moderation_reason'];
     $flag = review_auto_flag($comment);
     if ($status !== 'HIDDEN') {          // a review an admin hid stays hidden until an admin restores it
-        if ($flag) {
-            $status = 'PENDING';
-            $reason = $flag;
-        } elseif ($status === 'PENDING') {
-            $status = 'PUBLISHED';       // it was only held by the automatic check and is clean now
-            $reason = null;
-        }
+        $status = 'PENDING';             // an edited review has to be approved again
+        $reason = $flag;
     }
     q('UPDATE reviews SET rating = ?, comment = ?, show_username = ?, status = ?, moderation_reason = ?, edited_at = ? WHERE review_id = ?',
         [$rating, $comment, $show ? 1 : 0, $status, $reason, date('Y-m-d H:i:s'), $id]);
     audit_user($uid, 'Edited review #' . $id . ' (product #' . $r['product_id'] . ')', 'reviews');
-    if ($status !== 'PUBLISHED') {
-        notify_admins('Edited review needs a look', mb_substr($u['full_name'] . ' edited review #' . $id . ' (' . ($status === 'HIDDEN' ? 'hidden' : 'held') . ').', 0, 500));
-    }
+    notify_admins('Edited review needs a look', mb_substr($u['full_name'] . ' edited review #' . $id . ' (' . ($status === 'HIDDEN' ? 'hidden' : 'waiting for approval') . ').', 0, 500));
     $out = map_review(review_row($id), $uid);
-    $out['notice'] = $status === 'PUBLISHED' ? 'Your review was updated.'
-        : ($status === 'HIDDEN' ? 'Your review was updated, but it stays hidden until our team restores it.'
-        : 'Your review was updated and is being checked by our team.');
+    $out['notice'] = $status === 'HIDDEN' ? 'Your review was updated, but it stays hidden until our team restores it.'
+        : 'Your review was updated and will appear in the shop again once our team approves it.';
     return $out;
 });
 
