@@ -141,6 +141,12 @@
     pointer-events: none;
 }
 
+/* On cards with a NEW badge, drop the name tag below the badge so neither covers the other
+   (desktop hover layout only; phones show a bottom strip, so nothing overlaps there) */
+@media (min-width: 641px) {
+    .discovery-product-card .new-badge ~ .item-hover-overlay .ov-top { margin-top: 26px; }
+}
+
 /* ---------- Shared product grid ---------- */
 .product-grid {
     display: grid;
