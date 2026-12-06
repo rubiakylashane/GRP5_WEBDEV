@@ -52,7 +52,7 @@
         '<div class="os-body">' +
         '<h2 id="osTitle">OUR STORY</h2>' +
         '<p class="os-tag">Real clothes with real stories.</p>' +
-        '<p>Ukay Ukay is an online thrift shop built on a simple idea: good clothes deserve a second life. Instead of buying new and throwing away, we handpick pre-loved pieces for their quality, character and uniqueness, and share them with people who want a style that is truly their own.</p>' +
+        '<p>Uky Uky is an online thrift shop built on a simple idea: good clothes deserve a second life. Instead of buying new and throwing away, we handpick pre-loved pieces for their quality, character and uniqueness, and share them with people who want a style that is truly their own.</p>' +
         '<p>Every item you see is one of a kind. We don&rsquo;t mass produce and we don&rsquo;t restock, so when a piece is gone, it&rsquo;s gone.</p>' +
 
         '<h3>What makes us different</h3>' +

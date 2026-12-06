@@ -2,10 +2,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Product Review | Ukay Ukay</title>
+    <title>Product Review | Uky Uky</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -94,7 +94,7 @@
 <header class="navbar">
     <div class="nav-left">
         <button class="icon-btn" type="button"><i class="fa-solid fa-magnifying-glass"></i></button>
-        <a href="index.php"><img src="./images/logo.png" class="brand-logo" alt="Ukay Ukay"></a>
+        <a href="index.php"><img src="./images/LOGO.png" class="brand-logo" alt="Uky Uky"></a>
     </div>
 
     <div class="nav-right">

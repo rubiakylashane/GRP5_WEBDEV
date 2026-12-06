@@ -2,10 +2,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reviews | Admin | Ukay Ukay</title>
+    <title>Reviews | Admin | Uky Uky</title>
     <style>
         /* ---------- status tags + stars ---------- */
         .tag.PUBLISHED { background: var(--gold); color: var(--charcoal); border-color: var(--gold-hover); }

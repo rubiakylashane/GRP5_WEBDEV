@@ -2,10 +2,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contact Us | Ukay Ukay</title>
+    <title>Contact Us | Uky Uky</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="./css/homepage.css">
     <link rel="stylesheet" href="./css/contact.css">
@@ -16,7 +16,7 @@
     <!-- NAVBAR (navigation icons only; logout lives in the profile page) -->
     <header class="navbar solid-bg">
         <div class="nav-left">
-            <a href="./index.php"><img src="./images/logo.png" alt="Ukay Ukay" class="brand-logo"></a>
+            <a href="./index.php"><img src="./images/LOGO.png" alt="Uky Uky" class="brand-logo"></a>
         </div>
         <div class="nav-right">
             <a href="./index.php" class="icon-btn" aria-label="Home"><i class="fa-solid fa-house"></i></a>
@@ -291,7 +291,7 @@
                             '<div class="c-msg-head"><div><strong>' + esc(m.subject) + '</strong><small>' + esc(m.topic) + ' &middot; ' + esc(fmt(m.createdAt)) + '</small></div>' +
                             '<span class="c-tag ' + esc(m.status) + '">' + esc(m.status) + '</span></div>' +
                             '<div class="c-msg-body">' + esc(m.message) + '</div>' +
-                            (m.adminReply ? '<div class="c-reply"><b>REPLY FROM UKAY UKAY &middot; ' + esc(fmt(m.repliedAt)) + '</b>' + esc(m.adminReply) + '</div>' : '') +
+                            (m.adminReply ? '<div class="c-reply"><b>REPLY FROM UKY UKY &middot; ' + esc(fmt(m.repliedAt)) + '</b>' + esc(m.adminReply) + '</div>' : '') +
                             '</div>';
                     }).join('');
                 })

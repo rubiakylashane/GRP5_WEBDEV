@@ -281,7 +281,7 @@ route('POST', '/api/auth/register', function () {
     // The registration address becomes the default shipping address used at checkout.
     sync_default_address($newId, $fullName, $contact, $address, $zip);
     audit_user($newId, 'Registered a new account', 'users');
-    notify($newId, 'Welcome to Ukay Ukay', 'Your account is ready. Happy thrifting! You will see order updates and replies here.');
+    notify($newId, 'Welcome to Uky Uky', 'Your account is ready. Happy thrifting! You will see order updates and replies here.');
     $row = q('SELECT * FROM users WHERE user_id = ?', [$newId])->fetch();
     return map_user($row);
 });

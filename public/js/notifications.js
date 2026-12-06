@@ -83,7 +83,7 @@
                 overlay.innerHTML =
                     '<div class="ukg-card" role="dialog" aria-modal="true" aria-label="Log in">' +
                     '<button type="button" class="ukg-close" aria-label="Close">&times;</button>' +
-                    '<img class="ukg-logo" src="./images/LOGO.png" alt="Ukay Ukay Logo">' +
+                    '<img class="ukg-logo" src="./images/LOGO.png" alt="Uky Uky Logo">' +
                     '<h2><strong>Log in</strong> <span id="ukgIntro">to continue shopping</span></h2>' +
                     '<form id="ukgForm" novalidate>' +
                     '<div class="ukg-group"><label for="ukgEmail">Email or username</label><input type="text" id="ukgEmail" placeholder="Enter your email or username" autocomplete="username" autocapitalize="none" spellcheck="false"></div>' +

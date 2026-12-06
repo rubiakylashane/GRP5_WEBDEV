@@ -2,11 +2,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Reset Password | Ukay Ukay</title>
+    <title>Reset Password | Uky Uky</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -27,7 +27,7 @@
         <a href="./index.php" class="fp-close" id="fpClose" aria-label="Close">&times;</a>
 
         <div class="fp-brand">
-            <img src="./images/LOGO.png" alt="Ukay Ukay Logo">
+            <img src="./images/LOGO.png" alt="Uky Uky Logo">
         </div>
 
         <!-- Checking the link -->

@@ -2,10 +2,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home | Ukay Ukay</title>
+    <title>Home | Uky Uky</title>
     <!-- Imports clean scalable vector icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Links to your unified homepage styles -->
@@ -29,7 +29,7 @@
                 <input type="text" id="searchInputField" class="search-input" placeholder="Search items...">
             </div>
             
-            <a href="./index.php" class="brand-link" aria-label="Uky Uky - go to the homepage" title="Home"><img src="./images/logo.png" alt="Uky Uky" class="brand-logo"></a>
+            <a href="./index.php" class="brand-link" aria-label="Uky Uky - go to the homepage" title="Home"><img src="./images/LOGO.png" alt="Uky Uky" class="brand-logo"></a>
         </div>
         <div class="nav-right">
             <button class="icon-btn home-trigger" aria-label="Home" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
@@ -212,7 +212,7 @@
         <button type="button" class="close-modal-btn" id="closeModalBtn">&times;</button>
         
         <div class="logo-container">
-            <img src="./images/LOGO.png" alt="Ukay Ukay Logo">
+            <img src="./images/LOGO.png" alt="Uky Uky Logo">
         </div>
        
         <h2><strong>Log in</strong> to continue shopping</h2>

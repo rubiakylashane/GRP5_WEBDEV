@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    var SITE = 'Ukay Ukay';
+    var SITE = 'Uky Uky';
     var overlay = null;
     var lastFocus = null;
 

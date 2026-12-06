@@ -1,14 +1,14 @@
-# Ukay Ukay
+# Uky Uky
 ### Online Thrift Store and E-commerce Management System
 
-Ukay Ukay is a web-based online marketplace for buying and selling pre-loved clothing and fashion items. Customers can discover available products, manage their shopping cart, place orders, use available vouchers, and track their purchases. Administrators manage the store through a separate admin portal, including products, categories, orders, customers, vouchers, reviews, messages, and sales information.
+Uky Uky is a web-based online marketplace for buying and selling pre-loved clothing and fashion items. Customers can discover available products, manage their shopping cart, place orders, use available vouchers, and track their purchases. Administrators manage the store through a separate admin portal, including products, categories, orders, customers, vouchers, reviews, messages, and sales information.
 
 ## Main Features
 
 ### Customer Features
 - Browse the homepage and discover products by category or search.
 - View product details, images, availability, and customer reviews.
-- Create an account, log in, and reset a forgotten password.
+- Create an account (validated email, username and strong password), log in, and reset a forgotten password with a 6-digit code sent by email.
 - Add products to the shopping cart and proceed to checkout.
 - Apply available vouchers during checkout.
 - Select Standard or Express shipping during checkout.
@@ -38,6 +38,7 @@ Ukay Ukay is a web-based online marketplace for buying and selling pre-loved clo
 | API | PHP REST-style endpoints under `/api/` |
 | Authentication | Password hashing with PHP `password_hash()` / `password_verify()`, JWT (HS256) |
 | Local development | XAMPP or PHP built-in development server |
+| Email | SMTP (for example Gmail with an App Password), no extra libraries |
 | External frontend libraries | Font Awesome and Google Fonts (loaded from their CDNs) |
 
 ## Project File Structure
@@ -52,6 +53,7 @@ webdev/
 │   ├── config.local.php.example   # Example local/hosting configuration
 │   ├── db.php                     # PDO database connection
 │   ├── helpers.php                # Shared backend and utility functions
+│   ├── mailer.php                 # Sends email (SMTP or PHP mail) for password resets
 │   ├── admin_layout.php           # Shared administrator navigation and layout
 │   ├── .htaccess                  # Blocks direct web access to this folder
 │   └── routes/
@@ -102,13 +104,13 @@ webdev/
 
 ## Requirements
 
-- PHP 8.0 or later.
+- PHP 8.0 or later (XAMPP includes it).
 - MySQL 5.7 or later, or MariaDB 10.3 or later.
 - PHP extensions `pdo` and `pdo_mysql` enabled.
-- A web server such as Apache (XAMPP) or PHP's built-in development server.
 - A modern web browser.
+- Internet access (for the Font Awesome / Google Fonts CDNs and for sending email).
 
-## Installation and Running the System
+## Running the System Locally (step by step)
 
 The setup is the same in both options: (1) start the database, (2) import `database/schema.sql`, (3) check the configuration, (4) start the website.
 
@@ -143,7 +145,8 @@ This option runs the project from its existing folder structure without copying 
    php -S 127.0.0.1:8000 -t public public/router.php
    ```
 
-7. **Open the system.** Visit `http://127.0.0.1:8000` in your browser.
+   `includes/config.local.php.example` shows every available setting.
+4. **Start the website.** Open a terminal in the project folder (the one that contains `public/`, `includes/` and `database/`) and run:
 
 Stop the server by pressing `Ctrl + C` in the terminal.
 
@@ -189,10 +192,7 @@ Free hosts such as InfinityFree heavily restrict PHP `mail()` and block most out
 
 The demo accounts are created by `schema.sql` only when the `users` table is empty (and only if the demo-data section at the bottom of the file has not been removed).
 
-| Account | Email | Password |
-|---|---|---|
-| Administrator | `admin@ukayukay.test` | `Admin@12345` |
-| Customer | `buyer@ukayukay.test` | `Buyer@12345` |
+Either the email or the username can be used to log in. The customer account cannot open the administrator pages. These are demonstration accounts only: change or remove them on a real site.
 
 Log in on the login page. The administrator account opens the admin portal; the customer account cannot access it.
 

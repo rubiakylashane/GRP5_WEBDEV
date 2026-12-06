@@ -1,5 +1,5 @@
 -- =====================================================================
--- Ukay Ukay - complete MySQL schema (database: g5_ukyuky)
+-- Uky Uky - complete MySQL schema (database: g5_ukyuky)
 -- =====================================================================
 -- ONE FILE = EVERYTHING. Import just this file (it has all tables, the default categories
 -- and, at the very bottom, optional demo data + demo accounts). There are no other .sql files.

@@ -3,11 +3,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Create Account | Ukay Ukay</title>
+    <title>Create Account | Uky Uky</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -366,7 +366,7 @@
 
         <h3 id="successTitle">Registration Successful</h3>
 
-        <p>Thank you for registering with Ukay Ukay. Your account has been created successfully.</p>
+        <p>Thank you for registering with Uky Uky. Your account has been created successfully.</p>
 
         <p class="success-popup-note">You may now log in using your username or email address.</p>
 
