@@ -552,8 +552,8 @@
             }
 
             const price = parseFloat(priceValue.replace(/,/g, ''));
-            if (Number.isNaN(price) || price < 0) {
-                setStatus('Please enter a valid price.', 'error');
+            if (Number.isNaN(price) || price <= 0) {
+                setStatus('Price must be more than 0.', 'error');
                 return;
             }
 

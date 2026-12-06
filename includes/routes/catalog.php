@@ -193,8 +193,8 @@ function product_fields(array $b, bool $partial, bool $isAdmin = false): array
     }
     if (!$partial || $has('price')) {
         $price = str_replace(',', '', (string)($b['price'] ?? ''));
-        if (!is_numeric($price) || (float)$price < 0 || (float)$price > 1000000) {
-            fail(400, 'Please enter a valid price (0 to 1,000,000).');
+        if (!is_numeric($price) || (float)$price <= 0 || (float)$price > 1000000) {
+            fail(400, 'Please enter a valid price (more than 0, up to 1,000,000).');
         }
         $out['price'] = round((float)$price, 2);
     }
@@ -272,6 +272,13 @@ function list_public_products(?string $category, ?string $search, int $limit = 2
 }
 
 route('GET', '/api/products', fn() => list_public_products($_GET['category'] ?? null, $_GET['q'] ?? ($_GET['search'] ?? null), 200, strtolower((string)($_GET['filter'] ?? '')) === 'new'));
+
+// Public list of category names (no login needed). The Discover page builds its category tabs from this,
+// so a category added on the admin Categories page shows up there automatically.
+route('GET', '/api/categories', function () {
+    return array_map(fn($r) => ['name' => $r['name']],
+        q('SELECT name FROM categories ORDER BY category_id')->fetchAll());
+});
 
 route('GET', '/api/products/recommended', fn() => list_public_products($_GET['category'] ?? null, null, 30));
 

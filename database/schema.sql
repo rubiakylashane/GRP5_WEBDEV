@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS products (
     image_path     VARCHAR(255) NOT NULL DEFAULT '/images/default-product.png',
     status         VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE', -- AVAILABLE / DRAFT / SOLD / DELETED (restorable)
     date_added     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT chk_p_price  CHECK (price >= 0),
+    CONSTRAINT chk_p_price  CHECK (price > 0),     -- the app also rejects 0 (a free item cannot be listed)
     CONSTRAINT chk_p_stock  CHECK (stock_quantity >= 0),
     CONSTRAINT chk_p_status CHECK (status IN ('AVAILABLE','DRAFT','SOLD','DELETED')),
     INDEX idx_p_status_cat (status, category),

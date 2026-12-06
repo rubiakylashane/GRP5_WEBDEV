@@ -396,8 +396,8 @@
             }
 
             const price = parseFloat(priceValue.replace(/,/g, ''));
-            if (Number.isNaN(price) || price < 0) {
-                ukayToast('Please enter a valid price.', {type:'error'});
+            if (Number.isNaN(price) || price <= 0) {
+                ukayToast('Price must be more than 0.', {type:'error'});
                 return;
             }
 

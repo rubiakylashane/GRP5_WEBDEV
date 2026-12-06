@@ -163,34 +163,39 @@
         const filterParam = (urlParams.get('filter') || '').toLowerCase();
         const isNewView = filterParam === 'new';
         const chipsContainer = document.getElementById('categoryChips');
-        const chipDefs = [
-            { label: 'ALL', href: './discoverypage.php', active: !categoryParam && !isNewView },
-            { label: 'NEW ARRIVALS', href: './discoverypage.php?filter=new', active: isNewView, cls: 'chip-new' },
-            { label: 'TOPS',        cat: 'TOPS' },
-            { label: 'BOTTOMS',     cat: 'BOTTOMS' },
-            { label: 'OUTERWEAR',   cat: 'OUTERWEAR' },
-            { label: 'BAGS',        cat: 'BAGS' },
-            { label: 'ACCESSORIES', cat: 'ACCESSORIES' },
-            { label: 'SHIRTS',      cat: 'SHIRTS' }
-        ];
-        chipDefs.forEach(function(d) {
-            const href = d.href || ('./discoverypage.php?category=' + encodeURIComponent(d.cat));
-            const active = d.active !== undefined ? d.active : (!isNewView && categoryParam.toUpperCase() === d.cat);
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'dc-tab' + (active ? ' is-active' : '');
-            chip.textContent = d.label;
-            if (active) chip.setAttribute('aria-current', 'page');
-            chip.addEventListener('click', function() { window.location.href = href; });
-            chipsContainer.appendChild(chip);
-        });
-        // make sure the active tab is visible when the tab row scrolls sideways (phones)
-        (function () {
+        // Tabs come from the Categories page (database), so a category an admin adds shows up here.
+        // If the list cannot be loaded, fall back to the original six so the page still works.
+        const FALLBACK_CATEGORIES = ['Tops', 'Bottoms', 'Outerwear', 'Bags', 'Accessories', 'Shirts'];
+        function buildChips(names) {
+            chipsContainer.innerHTML = '';
+            const chipDefs = [
+                { label: 'ALL', href: './discoverypage.php', active: !categoryParam && !isNewView },
+                { label: 'NEW ARRIVALS', href: './discoverypage.php?filter=new', active: isNewView, cls: 'chip-new' }
+            ].concat(names.map(function(n) { return { label: String(n).toUpperCase(), cat: String(n).toUpperCase() }; }));
+            chipDefs.forEach(function(d) {
+                const href = d.href || ('./discoverypage.php?category=' + encodeURIComponent(d.cat));
+                const active = d.active !== undefined ? d.active : (!isNewView && categoryParam.toUpperCase() === d.cat);
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'dc-tab' + (active ? ' is-active' : '');
+                chip.textContent = d.label;
+                if (active) chip.setAttribute('aria-current', 'page');
+                chip.addEventListener('click', function() { window.location.href = href; });
+                chipsContainer.appendChild(chip);
+            });
+            // make sure the active tab is visible when the tab row scrolls sideways (phones)
             const act = chipsContainer.querySelector('.is-active');
             if (act && chipsContainer.scrollWidth > chipsContainer.clientWidth) {
                 chipsContainer.scrollLeft = Math.max(0, act.offsetLeft - 16);
             }
-        })();
+        }
+        buildChips(FALLBACK_CATEGORIES);   // show something right away, then replace with the real list
+        fetch(window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/')) + '/api/categories')
+            .then(function(r) { return r.ok ? r.json() : Promise.reject(); })
+            .then(function(list) {
+                if (Array.isArray(list) && list.length) buildChips(list.map(function(c) { return c.name; }));
+            })
+            .catch(function() { /* keep the fallback tabs */ });
 
         // New arrivals = products added within the last 7 days.
         const NEW_DAYS = 7;
