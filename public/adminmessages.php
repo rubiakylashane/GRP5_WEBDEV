@@ -7,12 +7,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Messages | Admin | Uky Uky</title>
     <style>
-        .ad-dialog h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+        .ukp-dialog h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
         .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; line-height: 1.6; }
         .msg-body { background: var(--cream); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
         .reply-box { background: var(--gold-soft); border-left: 4px solid var(--gold); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; white-space: pre-wrap; font-size: 14px; line-height: 1.6; word-break: break-word; }
-        .ad-dialog label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6b6551; }
-        .ad-dialog textarea { width: 100%; min-height: 120px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit; background: #fff; color: var(--ink); }
+        .ukp-dialog label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6b6551; }
+        .ukp-dialog textarea { width: 100%; min-height: 120px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit; background: #fff; color: var(--ink); }
         .dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
         .dlg-actions .spacer { flex: 1; }
         .dlg-actions .btn { height: 38px; padding: 0 16px; font-size: 13px; }
@@ -29,11 +29,11 @@
         @media (max-width: 600px) {
             /* Reply dialog sits in the middle of the screen */
             body.admin-shell #overlay { align-items: center; justify-content: center; padding: 16px; }
-            body.admin-shell #overlay .ad-dialog { max-height: 88dvh; padding: 18px 16px 16px; border-radius: 16px; }
-            .ad-dialog h3 { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+            body.admin-shell #overlay .ukp-dialog { max-height: 88dvh; padding: 18px 16px 16px; border-radius: 16px; }
+            .ukp-dialog h3 { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
             .meta { font-size: 12.5px; margin-bottom: 12px; overflow-wrap: anywhere; }
             .msg-body, .reply-box { font-size: 14px; padding: 10px 12px; margin-bottom: 12px; }
-            .ad-dialog textarea { min-height: 110px; }
+            .ukp-dialog textarea { min-height: 110px; }
 
             /* Buttons: Send reply on top (full width), then pairs, Close last (full width) */
             body.admin-shell .dlg-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
@@ -79,8 +79,8 @@
         </section>
     <?php admin_close(); ?>
 
-    <div class="ad-overlay" id="overlay">
-        <div class="ad-dialog wide" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="ukp-overlay" id="overlay">
+        <div class="ukp-dialog wide" role="dialog" aria-modal="true" aria-labelledby="dTitle">
             <h3 id="dTitle"></h3>
             <div class="meta" id="dMeta"></div>
             <div class="msg-body" id="dBody"></div>

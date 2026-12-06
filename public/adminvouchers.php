@@ -8,13 +8,13 @@
     <title>Vouchers | Admin | Uky Uky</title>
     <style>
         /* Page-specific bits only - cards, toolbar, table, pills and dialogs come from admin-shell.css */
-        .ad-main .panel .table-scroll table { min-width: 980px; }
+        .ukp-main .panel .table-scroll table { min-width: 980px; }
         .v-code { font-weight: 800; font-size: 14px; letter-spacing: .04em; color: var(--ink); }
         .v-sub { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
         .v-muted { color: var(--muted); }
         tr.is-off .v-code { color: #8a8372; }
 
-        .ad-dialog.v-dialog { max-width: 580px; max-height: 92vh; overflow-y: auto; }
+        .ukp-dialog.v-dialog { max-width: 580px; max-height: 92vh; overflow-y: auto; }
         .v-dialog-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
         .v-dialog-head h2 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.2; }
         .v-dialog-head p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
@@ -54,7 +54,7 @@
 
         /* Add / Edit Voucher dialog: compact sheet with an X button, number fields two per row, Cancel + Save side by side */
         @media (max-width: 600px) {
-            body.admin-shell .ad-dialog.v-dialog { padding: 18px 16px 16px; max-height: 92dvh; }
+            body.admin-shell .ukp-dialog.v-dialog { padding: 18px 16px 16px; max-height: 92dvh; }
             .v-dialog-head { position: relative; margin-bottom: 14px; gap: 12px; padding-right: 40px; }
             .v-dialog-head h2 { font-size: 17px; }
             .v-close { display: grid; place-items: center; position: absolute; top: 0; right: 0; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-size: 18px; cursor: pointer; }
@@ -107,8 +107,8 @@
             <p class="panel-note"><i class="fa-solid fa-circle-info"></i><span>The discount applies to the items only, never to shipping. If a customer cancels an order, the voucher use goes back to them. Customers use a voucher by typing its code in the Order Summary at checkout.</span></p>
         </section>
 
-    <div class="ad-overlay" id="vModal" role="dialog" aria-modal="true" aria-labelledby="vModalTitle">
-        <div class="ad-dialog v-dialog">
+    <div class="ukp-overlay" id="vModal" role="dialog" aria-modal="true" aria-labelledby="vModalTitle">
+        <div class="ukp-dialog v-dialog">
             <div class="v-dialog-head">
                 <div class="stat-icon available"><i class="fa-solid fa-ticket"></i></div>
                 <div><h2 id="vModalTitle">Add Voucher</h2><p id="vModalSub">Create a discount code for checkout.</p></div>

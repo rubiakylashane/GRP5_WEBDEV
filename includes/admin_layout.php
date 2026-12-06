@@ -37,50 +37,50 @@ function admin_head(): void
     echo '    <link rel="stylesheet" href="./css/admin-shell.css">' . "\n";
 }
 
-// Opens: top bar, sidebar, and <main class="ad-main">. Close with admin_close().
+// Opens: top bar, sidebar, and <main class="ukp-main">. Close with admin_close().
 function admin_open(string $active): void
 {
     echo '<script src="./js/notify.js"></script>' . "\n";
-    echo '<header class="ad-topbar">' . "\n";
-    echo '    <div class="ad-topbar-left">' . "\n";
-    echo '        <button type="button" class="ad-menu-btn" id="adMenuBtn" aria-label="Open navigation" aria-controls="adSidebar" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' . "\n";
-    echo '        <a href="admin.php" class="ad-brand" aria-label="Admin Portal home">' . "\n";
-    echo '            <img src="./images/LOGO.png" alt="Uky Uky" class="ad-brand-logo">' . "\n";
-    echo '            <span class="ad-brand-label">ADMIN PORTAL</span>' . "\n";
+    echo '<header class="ukp-topbar">' . "\n";
+    echo '    <div class="ukp-topbar-left">' . "\n";
+    echo '        <button type="button" class="ukp-menu-btn" id="adMenuBtn" aria-label="Open navigation" aria-controls="adSidebar" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' . "\n";
+    echo '        <a href="admin.php" class="ukp-brand" aria-label="Admin Portal home">' . "\n";
+    echo '            <img src="./images/LOGO.png" alt="Uky Uky" class="ukp-brand-logo">' . "\n";
+    echo '            <span class="ukp-brand-label">ADMIN PORTAL</span>' . "\n";
     echo '        </a>' . "\n";
     echo '    </div>' . "\n";
-    echo '    <div class="ad-topbar-right">' . "\n";
-    echo '        <span id="adminName" class="ad-user-pill">Admin User</span>' . "\n";
+    echo '    <div class="ukp-topbar-right">' . "\n";
+    echo '        <span id="adminName" class="ukp-user-pill">Admin User</span>' . "\n";
     // Account menu (replaces the old notification bell): opens on hover, click or keyboard focus.
-    echo '        <div class="ad-user" id="adUser">' . "\n";
-    echo '            <button type="button" class="ad-user-btn" id="adUserBtn" aria-label="Account menu" aria-haspopup="true" aria-expanded="false"><i class="fa-regular fa-user" aria-hidden="true"></i></button>' . "\n";
-    echo '            <div class="ad-user-menu" id="adUserMenu" role="menu" aria-label="Account">' . "\n";
-    echo '                <div class="ad-user-card">' . "\n";
-    echo '                    <div class="ad-user-card-head"><span id="adMenuName">Admin User</span><small id="adMenuEmail"></small></div>' . "\n";
-    echo '                    <button type="button" class="ad-user-item" id="adEditProfile" role="menuitem"><i class="fa-solid fa-user-pen"></i><span>Edit profile</span></button>' . "\n";
-    echo '                    <button type="button" class="ad-user-item" id="adUserLogout" role="menuitem"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></button>' . "\n";
+    echo '        <div class="ukp-user" id="adUser">' . "\n";
+    echo '            <button type="button" class="ukp-user-btn" id="adUserBtn" aria-label="Account menu" aria-haspopup="true" aria-expanded="false"><i class="fa-regular fa-user" aria-hidden="true"></i></button>' . "\n";
+    echo '            <div class="ukp-user-menu" id="adUserMenu" role="menu" aria-label="Account">' . "\n";
+    echo '                <div class="ukp-user-card">' . "\n";
+    echo '                    <div class="ukp-user-card-head"><span id="adMenuName">Admin User</span><small id="adMenuEmail"></small></div>' . "\n";
+    echo '                    <button type="button" class="ukp-user-item" id="adEditProfile" role="menuitem"><i class="fa-solid fa-user-pen"></i><span>Edit profile</span></button>' . "\n";
+    echo '                    <button type="button" class="ukp-user-item" id="adUserLogout" role="menuitem"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></button>' . "\n";
     echo '                </div>' . "\n";
     echo '            </div>' . "\n";
     echo '        </div>' . "\n";
     echo '    </div>' . "\n";
     echo '</header>' . "\n";
-    echo '<div class="ad-scrim" id="adScrim"></div>' . "\n";
-    echo '<div class="ad-layout">' . "\n";
-    echo '    <aside class="ad-sidebar" id="adSidebar" aria-label="Admin navigation">' . "\n";
-    echo '        <nav class="ad-nav">' . "\n";
+    echo '<div class="ukp-scrim" id="adScrim"></div>' . "\n";
+    echo '<div class="ukp-layout">' . "\n";
+    echo '    <aside class="ukp-sidebar" id="adSidebar" aria-label="Admin navigation">' . "\n";
+    echo '        <nav class="ukp-nav">' . "\n";
     foreach (admin_nav_items() as $key => [$href, $label, $icon]) {
         $isActive = ($key === $active);
-        echo '            <a href="' . $href . '" class="ad-nav-item' . ($isActive ? ' active' : '') . '"'
+        echo '            <a href="' . $href . '" class="ukp-nav-item' . ($isActive ? ' active' : '') . '"'
             . ($isActive ? ' aria-current="page"' : '') . ' data-nav="' . $key . '">'
             . '<i class="' . $icon . '"></i><span>' . $label . '</span>'
-            . '<b class="ad-nav-badge" data-badge="' . $key . '" hidden></b></a>' . "\n";
+            . '<b class="ukp-nav-badge" data-badge="' . $key . '" hidden></b></a>' . "\n";
     }
     echo '        </nav>' . "\n";
-    echo '        <div class="ad-nav-foot">' . "\n";
-    echo '            <a href="#" class="ad-nav-item ad-nav-logout" id="adLogout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>' . "\n";
+    echo '        <div class="ukp-nav-foot">' . "\n";
+    echo '            <a href="#" class="ukp-nav-item ukp-nav-logout" id="adLogout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>' . "\n";
     echo '        </div>' . "\n";
     echo '    </aside>' . "\n";
-    echo '    <main class="ad-main" id="adMain">' . "\n";
+    echo '    <main class="ukp-main" id="adMain">' . "\n";
 }
 
 function admin_close(): void

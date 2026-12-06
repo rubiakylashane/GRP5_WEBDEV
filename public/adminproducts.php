@@ -46,7 +46,7 @@
 
         /* ---- Table ---- */
         .table-scroll { overflow-x: auto; }
-        .ad-main .panel .table-scroll table { min-width: 860px; }
+        .ukp-main .panel .table-scroll table { min-width: 860px; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 14px 18px; border-top: 1px solid #f0ecdc; font-size: 13px; text-align: left; vertical-align: middle; }
         th { border-top: none; background: #fbf8ec; color: #6b6551; text-transform: uppercase; letter-spacing: .05em; font-size: 11px; font-weight: 800; padding-top: 12px; padding-bottom: 12px; }
@@ -93,7 +93,7 @@
             body.admin-shell .tools input[type="text"], body.admin-shell .tools select { height: 44px; font-size: 16px; min-width: 0; width: 100%; } /* 16px stops iOS zooming in */
 
             /* List */
-            body.admin-shell .ad-main .panel .table-scroll > table.prod-table { min-width: 0; display: block; }
+            body.admin-shell .ukp-main .panel .table-scroll > table.prod-table { min-width: 0; display: block; }
             .prod-table thead { display: none; }
             .prod-table tbody { display: block; }
             body.admin-shell .prod-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 0; border-top: 1px solid #f0ecdc; }

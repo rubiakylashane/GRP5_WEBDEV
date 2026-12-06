@@ -5,3 +5,6 @@ public/images/uploaded/*
 !public/images/uploaded/.htaccess
 *.sqlite
 .DS_Store
+
+# upload package for hosting (contains passwords)
+deploy/

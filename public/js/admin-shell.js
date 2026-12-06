@@ -55,14 +55,14 @@
   function buildProfile() {
     if (profModal) return;
     profModal = document.createElement('div');
-    profModal.className = 'ad-overlay';
+    profModal.className = 'ukp-overlay';
     profModal.id = 'adProfModal';
     profModal.setAttribute('role', 'dialog');
     profModal.setAttribute('aria-modal', 'true');
     profModal.setAttribute('aria-labelledby', 'apTitle');
     profModal.innerHTML =
-      '<div class="ad-dialog ad-prof-dialog">' +
-        '<div class="ad-prof-head"><h2 id="apTitle">Edit profile</h2><p>Update your admin account details.</p><button type="button" class="ad-prof-close" id="apClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>' +
+      '<div class="ukp-dialog ukp-prof-dialog">' +
+        '<div class="ukp-prof-head"><h2 id="apTitle">Edit profile</h2><p>Update your admin account details.</p><button type="button" class="ukp-prof-close" id="apClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>' +
         '<div class="field"><label for="apName">Full name</label><input id="apName" type="text" maxlength="150" autocomplete="name"></div>' +
         '<div class="field"><label for="apUsername">Username</label><input id="apUsername" type="text" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. admin"></div>' +
         '<div class="field"><label for="apEmail">Email</label><input id="apEmail" type="email" maxlength="150" autocomplete="email"></div>' +
@@ -74,7 +74,7 @@
           '<div class="field"><label for="apPass2">Confirm password</label><input id="apPass2" type="password" maxlength="72" autocomplete="new-password"></div>' +
         '</div>' +
         '<div class="form-error" id="apError" role="alert"></div>' +
-        '<div class="ad-prof-actions"><button type="button" class="btn" id="apCancel">Cancel</button><button type="button" class="btn ok" id="apSave">Save changes</button></div>' +
+        '<div class="ukp-prof-actions"><button type="button" class="btn" id="apCancel">Cancel</button><button type="button" class="btn ok" id="apSave">Save changes</button></div>' +
       '</div>';
     document.body.appendChild(profModal);
     pf('apCancel').addEventListener('click', closeProfile);
@@ -168,10 +168,10 @@
   var menuBtn = document.getElementById('adMenuBtn');
   var scrim = document.getElementById('adScrim');
   function setMenu(open) {
-    body.classList.toggle('ad-menu-open', open);
+    body.classList.toggle('ukp-menu-open', open);
     if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
-  if (menuBtn) menuBtn.addEventListener('click', function () { setMenu(!body.classList.contains('ad-menu-open')); });
+  if (menuBtn) menuBtn.addEventListener('click', function () { setMenu(!body.classList.contains('ukp-menu-open')); });
   if (scrim) scrim.addEventListener('click', function () { setMenu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
   window.addEventListener('resize', function () { if (window.innerWidth > 900) setMenu(false); });

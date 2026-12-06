@@ -366,20 +366,8 @@ WHERE NOT EXISTS (SELECT 1 FROM users);
 -- A product can be in more than one category: products.category is the main one,
 -- extra ones go in product_extra_categories (set them on Edit Product).
 -- ---------------------------------------------------------------------
-DROP TEMPORARY TABLE IF EXISTS tmp_demo_products;
-CREATE TEMPORARY TABLE tmp_demo_products (
-    item_name      VARCHAR(150),
-    category       VARCHAR(50),
-    price          DECIMAL(10,2),
-    stock_quantity INT,
-    size           VARCHAR(20),
-    item_condition VARCHAR(30),
-    description    TEXT,
-    image_path     VARCHAR(255),
-    status         VARCHAR(20),
-    date_added     DATETIME
-);
-INSERT INTO tmp_demo_products
+-- (Hosting version: inserted directly, no temporary table - InfinityFree does not allow CREATE TEMPORARY TABLE)
+INSERT INTO products
 (item_name, category, price, stock_quantity, size, item_condition, description, image_path, status, date_added)
 VALUES
 (
@@ -508,10 +496,3 @@ VALUES
     'Pre-loved gray plaid short-sleeve blouse with a relaxed shape and button-front detail.',
     '/images/item16.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
 );
-
--- Copy the demo products only if the catalog is empty, then discard the staging table
-INSERT INTO products (item_name, category, price, stock_quantity, size, item_condition, description, image_path, status, date_added)
-SELECT item_name, category, price, stock_quantity, size, item_condition, description, image_path, status, date_added
-FROM tmp_demo_products
-WHERE NOT EXISTS (SELECT 1 FROM products);
-DROP TEMPORARY TABLE IF EXISTS tmp_demo_products;

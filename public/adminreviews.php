@@ -68,11 +68,11 @@
         }
 
         /* ---------- review dialog ---------- */
-        .ad-dialog.rv { --dp: 24px; padding: var(--dp); max-width: 720px; }
+        .ukp-dialog.rv { --dp: 24px; padding: var(--dp); max-width: 720px; }
         .dlg-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; }
         .dlg-img { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; border: 1px solid var(--line); flex: none; background: #f5f1e7; }
         .dlg-title { flex: 1; min-width: 0; }
-        .ad-dialog h3 { margin: 0 0 6px; font-size: 18px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+        .ukp-dialog h3 { margin: 0 0 6px; font-size: 18px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
         .dlg-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: var(--muted); }
         .dlg-x { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; margin: -4px -6px 0 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
         .dlg-x:hover, .dlg-x:focus-visible { background: var(--hover); outline: none; }
@@ -86,9 +86,9 @@
         .notice { border-left: 4px solid var(--gold); background: var(--gold-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; line-height: 1.5; }
         .notice.bad { border-left-color: var(--danger); background: var(--danger-soft); }
         .notice ul { margin: 6px 0 0 18px; padding: 0; }
-        .ad-dialog label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6b6551; }
-        .ad-dialog select, .ad-dialog textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit; background: #fff; margin-bottom: 10px; }
-        .ad-dialog textarea { min-height: 70px; resize: vertical; }
+        .ukp-dialog label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6b6551; }
+        .ukp-dialog select, .ukp-dialog textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit; background: #fff; margin-bottom: 10px; }
+        .ukp-dialog textarea { min-height: 70px; resize: vertical; }
         .hint { font-size: 12px; color: var(--muted); margin: -4px 0 10px; }
         /* action bar stays visible at the bottom while a long review scrolls */
         .dlg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: sticky; bottom: calc(var(--dp) * -1); margin: 14px calc(var(--dp) * -1) calc(var(--dp) * -1); padding: 12px var(--dp); background: #fff; border-top: 1px solid var(--line); }
@@ -103,7 +103,7 @@
         }
         @media (max-width: 600px) {
             body.admin-shell #overlay { align-items: flex-end; justify-content: center; padding: 0; }
-            body.admin-shell #overlay .ad-dialog.rv { --dp: 16px; max-width: none; max-height: 92vh; max-height: 92dvh; border-radius: 18px 18px 0 0; }
+            body.admin-shell #overlay .ukp-dialog.rv { --dp: 16px; max-width: none; max-height: 92vh; max-height: 92dvh; border-radius: 18px 18px 0 0; }
             .dlg-img { width: 48px; height: 48px; }
             .meta-grid { grid-template-columns: 1fr; gap: 8px; }
             .rv-body { max-height: 30vh; }
@@ -155,8 +155,8 @@
         </section>
     <?php admin_close(); ?>
 
-    <div class="ad-overlay" id="overlay">
-        <div class="ad-dialog wide rv" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="ukp-overlay" id="overlay">
+        <div class="ukp-dialog wide rv" role="dialog" aria-modal="true" aria-labelledby="dTitle">
             <div class="dlg-head">
                 <img class="dlg-img" id="dImg" src="./images/item1.jpg" alt="">
                 <div class="dlg-title">

@@ -89,34 +89,34 @@
         }
 
         /* ---- Right-sized text + spacing (these win over the shared admin styles) ---- */
-        .ad-main .form-section h3 { font-size: 18px; font-weight: 700; }
-        .ad-main .form-group label { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #333; }
-        .ad-main .form-section .form-group input[type="text"], .ad-main .form-section .form-group textarea, .ad-main .form-section .form-group select { font-size: 14px; padding: 10px 12px; line-height: 1.4; }
-        .ad-main .preview-note { font-size: 12px; line-height: 1.5; }
-        .ad-main .status-line { font-size: 12.5px; }
+        .ukp-main .form-section h3 { font-size: 18px; font-weight: 700; }
+        .ukp-main .form-group label { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #333; }
+        .ukp-main .form-section .form-group input[type="text"], .ukp-main .form-section .form-group textarea, .ukp-main .form-section .form-group select { font-size: 14px; padding: 10px 12px; line-height: 1.4; }
+        .ukp-main .preview-note { font-size: 12px; line-height: 1.5; }
+        .ukp-main .status-line { font-size: 12.5px; }
         @media (max-width: 700px) {
-            .ad-main .layout-container { gap: 16px; }
-            .ad-main .preview-section { padding: 14px; }
-            .ad-main .preview-box { height: 240px; margin-bottom: 10px; }
-            .ad-main .form-section { padding: 18px 14px; }
-            .ad-main .form-section h3 { font-size: 16px; margin-bottom: 14px; padding-bottom: 8px; }
-            .ad-main .form-group label { font-size: 12.5px; }
-            .ad-main .form-section .form-group input[type="text"], .ad-main .form-section .form-group textarea, .ad-main .form-section .form-group select { font-size: 15px; padding: 10px 12px; }
+            .ukp-main .layout-container { gap: 16px; }
+            .ukp-main .preview-section { padding: 14px; }
+            .ukp-main .preview-box { height: 240px; margin-bottom: 10px; }
+            .ukp-main .form-section { padding: 18px 14px; }
+            .ukp-main .form-section h3 { font-size: 16px; margin-bottom: 14px; padding-bottom: 8px; }
+            .ukp-main .form-group label { font-size: 12.5px; }
+            .ukp-main .form-section .form-group input[type="text"], .ukp-main .form-section .form-group textarea, .ukp-main .form-section .form-group select { font-size: 15px; padding: 10px 12px; }
             .pill-group { gap: 8px; }
             .pill-text { padding: 7px 13px; font-size: 13px; }
             .color-group { gap: 10px; }
             .color-swatch { width: 28px; height: 28px; }
             .btn-tag-add { padding: 10px 12px; font-size: 12px; white-space: nowrap; }
             .tag-chip { font-size: 12px; padding: 5px 10px; }
-            .ad-main .action-row { margin-top: 20px; padding-top: 16px; gap: 14px; }
-            .ad-main .action-row .form-group { max-width: none !important; }
-            .ad-main .action-buttons { flex-wrap: wrap; gap: 10px; }
-            .ad-main .action-buttons button { flex: 1 1 140px; padding: 12px 14px; font-size: 13px; letter-spacing: .02em; }
+            .ukp-main .action-row { margin-top: 20px; padding-top: 16px; gap: 14px; }
+            .ukp-main .action-row .form-group { max-width: none !important; }
+            .ukp-main .action-buttons { flex-wrap: wrap; gap: 10px; }
+            .ukp-main .action-buttons button { flex: 1 1 140px; padding: 12px 14px; font-size: 13px; letter-spacing: .02em; }
         }
         /* iPhones zoom into any field under 16px, so only they get 16px fields */
         @supports (-webkit-touch-callout: none) {
             @media (max-width: 700px) {
-                .ad-main .form-section .form-group input[type="text"], .ad-main .form-section .form-group textarea, .ad-main .form-section .form-group select { font-size: 16px; }
+                .ukp-main .form-section .form-group input[type="text"], .ukp-main .form-section .form-group textarea, .ukp-main .form-section .form-group select { font-size: 16px; }
             }
         }
     </style>

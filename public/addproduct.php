@@ -64,21 +64,21 @@
         /* ==== Mobile only (phones). Desktop / tablet layouts above are untouched. ==== */
         @media (max-width: 600px) {
             body.admin-shell { font-size: 14px; }
-            .ad-main .upload-section, .ad-main .form-section { padding: 16px; border-radius: 12px; }
-            .ad-main .upload-box { height: 190px; margin-bottom: 0; font-size: 14px; font-weight: 600; text-align: center; padding: 0 12px; }
+            .ukp-main .upload-section, .ukp-main .form-section { padding: 16px; border-radius: 12px; }
+            .ukp-main .upload-box { height: 190px; margin-bottom: 0; font-size: 14px; font-weight: 600; text-align: center; padding: 0 12px; }
             .upload-box i { font-size: 34px; margin-bottom: 8px; }
 
             /* Section titles + labels */
             .form-section h3 { font-size: 16px; font-weight: 800; margin-bottom: 14px; padding-bottom: 8px; }
             .form-section h3:not(:first-of-type) { margin-top: 8px; }
             .form-group > label { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6b6551; margin-bottom: 6px; }
-            .ad-main .form-row { gap: 12px; margin-bottom: 12px; }
+            .ukp-main .form-row { gap: 12px; margin-bottom: 12px; }
             .form-section .form-group { margin-bottom: 18px !important; }
             .form-section .form-row .form-group { margin-bottom: 0 !important; }
 
             /* Fields: 16px stops iOS zooming in, 44px tap height */
-            .ad-main .form-group input[type="text"], .ad-main .form-group select { height: 46px; padding: 0 12px; font-size: 16px; border-radius: 10px; }
-            .ad-main .form-group textarea { padding: 12px; font-size: 16px; line-height: 1.4; border-radius: 10px; min-height: 96px; }
+            .ukp-main .form-group input[type="text"], .ukp-main .form-group select { height: 46px; padding: 0 12px; font-size: 16px; border-radius: 10px; }
+            .ukp-main .form-group textarea { padding: 12px; font-size: 16px; line-height: 1.4; border-radius: 10px; min-height: 96px; }
             .form-group input:focus, .form-group textarea:focus, .form-group select:focus { box-shadow: 0 0 0 3px rgba(251, 206, 96, .35); }
 
             /* Pills: even spacing, comfortable tap size */
@@ -94,7 +94,7 @@
 
             /* Tags: input on its own row, Add Tag button full width under it */
             .tag-input-row { flex-wrap: wrap; gap: 8px; }
-            .ad-main .tag-input-row input { flex: 1 1 100%; }
+            .ukp-main .tag-input-row input { flex: 1 1 100%; }
             .btn-tag-add { flex: 1 1 100%; height: 44px; font-size: 13px; }
             .tag-chip { font-size: 13px; padding: 7px 12px; }
 

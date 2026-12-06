@@ -8,7 +8,7 @@
     <title>User Records | Admin | Uky Uky</title>
     <style>
         /* Page-specific bits only - cards, toolbar, table, pills and dialogs come from admin-shell.css (same as Products / Categories) */
-        .ad-main .panel .table-scroll table { min-width: 860px; }
+        .ukp-main .panel .table-scroll table { min-width: 860px; }
         th:nth-child(1) { width: 36%; }
         .cust-cell { display: flex; align-items: center; gap: 14px; min-width: 0; }
         .cust-avatar { flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 800; letter-spacing: .02em; background: var(--gold-soft); color: var(--charcoal); border: 1px solid #f3e2ac; text-transform: uppercase; }
@@ -104,8 +104,8 @@
             <p class="panel-note"><i class="fa-solid fa-circle-info"></i><span>Users are never permanently deleted. Deactivate blocks the account from logging in but keeps its orders, reviews and history; Reactivate restores access. Admin accounts are protected and can't be edited or deactivated here.</span></p>
         </section>
 
-    <div class="ad-overlay" id="custModal" role="dialog" aria-modal="true" aria-labelledby="custModalTitle">
-        <div class="ad-dialog cust-dialog">
+    <div class="ukp-overlay" id="custModal" role="dialog" aria-modal="true" aria-labelledby="custModalTitle">
+        <div class="ukp-dialog cust-dialog">
             <div class="cust-dialog-head">
                 <div class="stat-icon available"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
                 <div><h2 id="custModalTitle">Add User</h2><p id="custModalSub">Create a user account.</p></div>
