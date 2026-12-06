@@ -229,8 +229,16 @@
             renderRows(list);
         }
 
+        // A 401 means the login has expired (other errors keep their own message).
+        function sessionExpired() {
+            window.ukayToast('Your session has expired. Please log in again.', {type:'error'});
+            window.location.href = './login.php?next=' + encodeURIComponent('./adminvouchers.php');
+            return new Error('auth');
+        }
+
         async function fetchVouchers() {
             const res = await fetch('/api/admin/vouchers', { headers: authHeader() });
+            if (res.status === 401) throw sessionExpired();
             if (!res.ok) throw new Error('Failed to load vouchers');
             allVouchers = await res.json();
             applyFilter();
@@ -244,6 +252,7 @@
             if (!yes) { if (button) { button.disabled = false; button.textContent = button.dataset.label; } return; }
             try {
                 const res = await fetch('/api/admin/vouchers/' + id + '/status?isActive=' + isActive, { method: 'PUT', headers: authHeader() });
+                if (res.status === 401) throw sessionExpired();
                 if (!res.ok) throw new Error((await res.text()) || 'Failed to update voucher.');
                 window.ukayToast(isActive ? 'Voucher enabled.' : 'Voucher disabled.');
                 await fetchVouchers();
@@ -314,6 +323,7 @@
                     headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
                     body: JSON.stringify(body)
                 });
+                if (res.status === 401) throw sessionExpired();
                 if (!res.ok) throw new Error((await res.text()) || 'Could not save the voucher.');
                 closeModal();
                 window.ukayToast(creating ? 'Voucher created.' : 'Voucher updated.');
@@ -340,7 +350,7 @@
         $f('searchInput').addEventListener('input', applyFilter);
         $f('statusFilter').addEventListener('change', applyFilter);
 
-        fetchVouchers().catch(() => {
+        if (token && role === 'admin') fetchVouchers().catch(() => {
             $f('voucherRows').innerHTML = '<tr><td colspan="7" class="empty">Could not load vouchers.</td></tr>';
             window.ukayToast('Could not load vouchers.', { type: 'error' });
         });

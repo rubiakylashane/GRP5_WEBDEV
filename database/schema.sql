@@ -4,6 +4,8 @@
 -- ONE FILE = EVERYTHING. Import just this file (it has all tables, the default categories
 -- and, at the very bottom, optional demo data + demo accounts). There are no other .sql files.
 -- Works on MySQL 5.7+ / 8 and MariaDB 10.3+.
+-- NOTE: CHECK constraints are enforced on MySQL 8.0.16+ and MariaDB 10.2.1+. On MySQL 5.7 they are
+--       accepted but silently ignored (the PHP code still validates everything, so nothing breaks).
 --
 -- Tables (17):
 --   Accounts   : users, password_resets, addresses
@@ -12,25 +14,22 @@
 --   Vouchers   : vouchers, voucher_redemptions
 --   Messaging  : notifications, contact_messages, audit_logs
 --
--- WARNING: this file drops and recreates every table, so importing it
--- again erases all data. On hosts that do not allow CREATE DATABASE / USE,
--- remove those two lines below.
+-- SAFE TO RE-RUN: this file never drops or empties anything. Tables are created
+-- only if they do not exist yet, and the default categories / demo data are
+-- inserted only into tables that are still empty, so importing it again keeps all
+-- existing data. (To wipe everything on purpose, drop the database yourself.)
+-- On hosts that do not allow CREATE DATABASE / USE, remove those two lines below.
 -- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS g5_ukyuky CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE g5_ukyuky;
-
-SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS product_extra_categories, password_resets, voucher_redemptions, vouchers, contact_messages, audit_logs, notifications, review_reports, reviews, shipments, order_items, orders,
-    cart_items, addresses, products, categories, users;
-SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
 -- Accounts
 -- ---------------------------------------------------------------------
 
 -- Customers (role 'buyer') and admins
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     user_id               INT AUTO_INCREMENT PRIMARY KEY,
     full_name             VARCHAR(150) NOT NULL,
     username              VARCHAR(30)  NOT NULL UNIQUE,        -- lowercase letters, numbers, . and _ ; can be used to log in instead of the email
@@ -42,10 +41,10 @@ CREATE TABLE users (
     is_active             TINYINT(1) NOT NULL DEFAULT 1,       -- 0 = suspended
     created_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_users_role (role)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Forgot password: one row per 6-digit code that was emailed. Only a SHA-256 hash is stored (never the code itself).
-CREATE TABLE password_resets (
+CREATE TABLE IF NOT EXISTS password_resets (
     reset_id   INT AUTO_INCREMENT PRIMARY KEY,
     user_id    INT NOT NULL,
     token_hash CHAR(64) NOT NULL UNIQUE,
@@ -54,10 +53,10 @@ CREATE TABLE password_resets (
     attempts   TINYINT NOT NULL DEFAULT 0,        -- wrong 6-digit code guesses (locked after 5)
     INDEX idx_pr_user (user_id),
     CONSTRAINT fk_pr_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Saved shipping addresses
-CREATE TABLE addresses (
+CREATE TABLE IF NOT EXISTS addresses (
     address_id     INT AUTO_INCREMENT PRIMARY KEY,
     user_id        INT NOT NULL,
     recipient_name VARCHAR(150) NULL,
@@ -66,7 +65,7 @@ CREATE TABLE addresses (
     zip_code       VARCHAR(10)  NULL,
     is_default     TINYINT(1) NOT NULL DEFAULT 0,
     CONSTRAINT fk_a_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Catalog
@@ -75,17 +74,23 @@ CREATE TABLE addresses (
 -- Product categories, managed by admins on the Categories page.
 -- products.category stores the category NAME, so the customer pages keep working unchanged.
 -- Renaming a category also renames it on its products; a category that still has items cannot be deleted.
-CREATE TABLE categories (
+CREATE TABLE IF NOT EXISTS categories (
     category_id INT AUTO_INCREMENT PRIMARY KEY,
     name        VARCHAR(50) NOT NULL,
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_category_name (name)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO categories (name) VALUES ('Tops'), ('Bottoms'), ('Outerwear'), ('Bags'), ('Accessories'), ('Shirts');
+-- Default categories: only when the table is empty (so deleted/renamed categories are not brought back)
+INSERT INTO categories (name)
+SELECT d.name FROM (
+    SELECT 'Tops' AS name UNION ALL SELECT 'Bottoms' UNION ALL SELECT 'Outerwear'
+    UNION ALL SELECT 'Bags' UNION ALL SELECT 'Accessories' UNION ALL SELECT 'Shirts'
+) d
+WHERE NOT EXISTS (SELECT 1 FROM categories);
 
 -- Items for sale (the store catalog, managed by admins)
-CREATE TABLE products (
+CREATE TABLE IF NOT EXISTS products (
     product_id     INT AUTO_INCREMENT PRIMARY KEY,
     item_name      VARCHAR(150) NOT NULL,
     category       VARCHAR(50)  NOT NULL DEFAULT 'Tops',     -- a name from categories
@@ -99,25 +104,29 @@ CREATE TABLE products (
     image_path     VARCHAR(255) NOT NULL DEFAULT '/images/default-product.png',
     status         VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE', -- AVAILABLE / DRAFT / SOLD / DELETED (restorable)
     date_added     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_p_status_cat (status, category)
-) ENGINE=InnoDB;
+    CONSTRAINT chk_p_price  CHECK (price > 0),     -- the app also rejects 0 (a free item cannot be listed)
+    CONSTRAINT chk_p_stock  CHECK (stock_quantity >= 0),
+    CONSTRAINT chk_p_status CHECK (status IN ('AVAILABLE','DRAFT','SOLD','DELETED')),
+    INDEX idx_p_status_cat (status, category),
+    INDEX idx_p_added (date_added)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- A product can be in more than one category: products.category is the MAIN one, these rows are the ADDITIONAL ones.
 -- (New-arrival status only depends on products.date_added, never on categories.)
-CREATE TABLE product_extra_categories (
+CREATE TABLE IF NOT EXISTS product_extra_categories (
     product_id INT         NOT NULL,
     category   VARCHAR(50) NOT NULL,
     PRIMARY KEY (product_id, category),
     INDEX idx_pec_category (category),
     CONSTRAINT fk_pec_product FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Shopping and orders
 -- ---------------------------------------------------------------------
 
 -- Shopping cart rows
-CREATE TABLE cart_items (
+CREATE TABLE IF NOT EXISTS cart_items (
     cart_id    INT AUTO_INCREMENT PRIMARY KEY,
     user_id    INT NOT NULL,
     product_id INT NOT NULL,
@@ -125,11 +134,12 @@ CREATE TABLE cart_items (
     added_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_c_user    FOREIGN KEY (user_id)    REFERENCES users(user_id)       ON DELETE CASCADE,
     CONSTRAINT fk_c_product FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
+    CONSTRAINT chk_c_qty CHECK (quantity > 0),
     UNIQUE KEY uq_cart_user_product (user_id, product_id)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Orders placed by customers
-CREATE TABLE orders (
+CREATE TABLE IF NOT EXISTS orders (
     order_id         INT AUTO_INCREMENT PRIMARY KEY,
     buyer_id         INT NOT NULL,
     order_status     VARCHAR(20) NOT NULL DEFAULT 'PENDING', -- PENDING / PACKED / SHIPPED / DELIVERED / CANCELLED
@@ -143,12 +153,17 @@ CREATE TABLE orders (
     discount_amount  DECIMAL(10,2) NULL,                   -- peso discount from the voucher (already taken off total_amount)
     order_date       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_o_buyer FOREIGN KEY (buyer_id) REFERENCES users(user_id),
-    INDEX idx_o_buyer (buyer_id),
-    INDEX idx_o_status (order_status)
-) ENGINE=InnoDB;
+    CONSTRAINT chk_o_status CHECK (order_status IN ('PENDING','PACKED','SHIPPED','DELIVERED','CANCELLED')),
+    CONSTRAINT chk_o_total  CHECK (total_amount >= 0),
+    CONSTRAINT chk_o_fee    CHECK (shipping_fee IS NULL OR shipping_fee >= 0),
+    CONSTRAINT chk_o_disc   CHECK (discount_amount IS NULL OR discount_amount >= 0),
+    INDEX idx_o_buyer_date (buyer_id, order_date),   -- "my orders" list; also serves the buyer_id foreign key
+    INDEX idx_o_status (order_status),
+    INDEX idx_o_date (order_date)                    -- analytics / newest-first lists
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Line items of an order (price is frozen at purchase time)
-CREATE TABLE order_items (
+CREATE TABLE IF NOT EXISTS order_items (
     order_item_id     INT AUTO_INCREMENT PRIMARY KEY,
     order_id          INT NOT NULL,
     product_id        INT NOT NULL,
@@ -156,11 +171,12 @@ CREATE TABLE order_items (
     price_at_purchase DECIMAL(10,2) NOT NULL,
     CONSTRAINT fk_oi_order   FOREIGN KEY (order_id)   REFERENCES orders(order_id) ON DELETE CASCADE,
     CONSTRAINT fk_oi_product FOREIGN KEY (product_id) REFERENCES products(product_id),
-    CONSTRAINT chk_oi_qty CHECK (quantity > 0)
-) ENGINE=InnoDB;
+    CONSTRAINT chk_oi_qty CHECK (quantity > 0),
+    CONSTRAINT chk_oi_price CHECK (price_at_purchase >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Delivery tracking, exactly one per order
-CREATE TABLE shipments (
+CREATE TABLE IF NOT EXISTS shipments (
     shipment_id             INT AUTO_INCREMENT PRIMARY KEY,
     order_id                INT NOT NULL,
     status                  VARCHAR(20) NOT NULL DEFAULT 'PENDING',
@@ -170,16 +186,17 @@ CREATE TABLE shipments (
     shipped_date            DATETIME NULL,
     delivered_date          DATETIME NULL,
     CONSTRAINT fk_s_order FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE,
+    CONSTRAINT chk_s_status CHECK (status IN ('PENDING','PACKED','SHIPPED','DELIVERED','CANCELLED')),
     UNIQUE KEY uq_shipment_order (order_id),
     UNIQUE KEY uq_shipment_tracking (tracking_number)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Product reviews written by customers who received the item (verified purchase).
 --   status: PUBLISHED = visible to everyone
 --           PENDING   = held back automatically (bad words / links) until an admin approves it
 --           HIDDEN    = removed by an admin (kept in the database, shown only to the author and admins)
 --   A customer may edit their own review for 7 days after posting it (checked on the server); edited_at records it.
-CREATE TABLE reviews (
+CREATE TABLE IF NOT EXISTS reviews (
     review_id         INT AUTO_INCREMENT PRIMARY KEY,
     product_id        INT NOT NULL,
     user_id           INT NOT NULL,
@@ -196,15 +213,17 @@ CREATE TABLE reviews (
     CONSTRAINT fk_r_product FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
     CONSTRAINT fk_r_user    FOREIGN KEY (user_id)    REFERENCES users(user_id)       ON DELETE CASCADE,
     CONSTRAINT fk_r_order   FOREIGN KEY (order_id)   REFERENCES orders(order_id)     ON DELETE SET NULL,
+    CONSTRAINT fk_r_mod     FOREIGN KEY (moderated_by) REFERENCES users(user_id)     ON DELETE SET NULL,
+    CONSTRAINT chk_r_status CHECK (status IN ('PUBLISHED','PENDING','HIDDEN')),
     CONSTRAINT chk_r_rating CHECK (rating BETWEEN 1 AND 5),
     UNIQUE KEY uq_review_user_product (user_id, product_id),
     INDEX idx_r_product_status (product_id, status),
     INDEX idx_r_status (status)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- "Report this review" from other customers. One report per customer per review.
 -- resolved = 1 once an admin has looked at it (kept, or the review was hidden).
-CREATE TABLE review_reports (
+CREATE TABLE IF NOT EXISTS review_reports (
     report_id  INT AUTO_INCREMENT PRIMARY KEY,
     review_id  INT NOT NULL,
     user_id    INT NOT NULL,
@@ -214,16 +233,17 @@ CREATE TABLE review_reports (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_rr_review FOREIGN KEY (review_id) REFERENCES reviews(review_id) ON DELETE CASCADE,
     CONSTRAINT fk_rr_user   FOREIGN KEY (user_id)   REFERENCES users(user_id)     ON DELETE CASCADE,
+    CONSTRAINT chk_rr_reason CHECK (reason IN ('OFFENSIVE','SPAM','OFF_TOPIC','PERSONAL_INFO','FAKE','OTHER')),
     UNIQUE KEY uq_report_user_review (user_id, review_id),
     INDEX idx_rr_review (review_id, resolved)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Messaging and logs
 -- ---------------------------------------------------------------------
 
 -- In-app notifications
-CREATE TABLE notifications (
+CREATE TABLE IF NOT EXISTS notifications (
     notification_id  INT AUTO_INCREMENT PRIMARY KEY,
     user_id          INT NOT NULL,
     title            VARCHAR(150) NOT NULL,
@@ -234,10 +254,10 @@ CREATE TABLE notifications (
     CONSTRAINT fk_n_user  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
     CONSTRAINT fk_n_order FOREIGN KEY (related_order_id) REFERENCES orders(order_id) ON DELETE SET NULL,
     INDEX idx_n_user (user_id, is_read)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Contact form messages (guests and customers write, admins read and reply)
-CREATE TABLE contact_messages (
+CREATE TABLE IF NOT EXISTS contact_messages (
     message_id   INT AUTO_INCREMENT PRIMARY KEY,
     user_id      INT NULL,                                  -- NULL = guest
     sender_name  VARCHAR(150) NOT NULL,
@@ -253,27 +273,29 @@ CREATE TABLE contact_messages (
     created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_cm_user  FOREIGN KEY (user_id)    REFERENCES users(user_id) ON DELETE SET NULL,
     CONSTRAINT fk_cm_admin FOREIGN KEY (replied_by) REFERENCES users(user_id) ON DELETE SET NULL,
+    CONSTRAINT chk_cm_status CHECK (status IN ('NEW','READ','REPLIED','ARCHIVED')),
+    CONSTRAINT chk_cm_topic  CHECK (topic IN ('General','Order','Product','Account','Feedback','Other')),
     INDEX idx_cm_status (status, created_at),
     INDEX idx_cm_user (user_id),
     INDEX idx_cm_ip (ip_address, created_at)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Record of admin AND customer actions (user_id is whoever did it; users.role says which)
-CREATE TABLE audit_logs (
+CREATE TABLE IF NOT EXISTS audit_logs (
     log_id         INT AUTO_INCREMENT PRIMARY KEY,
     user_id        INT NOT NULL,
     action         VARCHAR(120) NOT NULL,
     table_affected VARCHAR(60)  NOT NULL,
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_al_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_al_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE RESTRICT,   -- the audit trail must outlive any user row
     INDEX idx_al_user (user_id),
     INDEX idx_al_created (created_at)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- Vouchers (created by admins on the Vouchers page, typed in by customers at checkout)
 -- ---------------------------------------------------------------------
-CREATE TABLE vouchers (
+CREATE TABLE IF NOT EXISTS vouchers (
     voucher_id      INT AUTO_INCREMENT PRIMARY KEY,
     code            VARCHAR(30)  NOT NULL UNIQUE,          -- stored in UPPERCASE
     description     VARCHAR(150) NULL,
@@ -287,11 +309,18 @@ CREATE TABLE vouchers (
     starts_at       DATETIME NULL,
     expires_at      DATETIME NULL,
     is_active       TINYINT(1) NOT NULL DEFAULT 1,
-    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_v_value CHECK (discount_value > 0),
+    CONSTRAINT chk_v_pct   CHECK (discount_type <> 'PERCENT' OR discount_value <= 100),
+    CONSTRAINT chk_v_min   CHECK (min_spend >= 0),
+    CONSTRAINT chk_v_max   CHECK (max_discount IS NULL OR max_discount > 0),
+    CONSTRAINT chk_v_limit CHECK (usage_limit IS NULL OR usage_limit >= 1),
+    CONSTRAINT chk_v_per   CHECK (per_user_limit >= 1),
+    CONSTRAINT chk_v_used  CHECK (used_count >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- One row per order that used a voucher (removed again if the order is cancelled)
-CREATE TABLE voucher_redemptions (
+CREATE TABLE IF NOT EXISTS voucher_redemptions (
     redemption_id   INT AUTO_INCREMENT PRIMARY KEY,
     voucher_id      INT NOT NULL,
     user_id         INT NOT NULL,
@@ -301,9 +330,10 @@ CREATE TABLE voucher_redemptions (
     CONSTRAINT fk_vr_voucher FOREIGN KEY (voucher_id) REFERENCES vouchers(voucher_id),
     CONSTRAINT fk_vr_user    FOREIGN KEY (user_id)    REFERENCES users(user_id),
     CONSTRAINT fk_vr_order   FOREIGN KEY (order_id)   REFERENCES orders(order_id),
-    INDEX idx_vr_voucher_user (voucher_id, user_id),
-    INDEX idx_vr_order (order_id)
-) ENGINE=InnoDB;
+    CONSTRAINT chk_vr_disc CHECK (discount_amount >= 0),
+    UNIQUE KEY uq_vr_order (order_id),               -- an order can use at most one voucher (orders.voucher_code holds one)
+    INDEX idx_vr_voucher_user (voucher_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 -- =====================================================================
@@ -316,9 +346,13 @@ CREATE TABLE voucher_redemptions (
 -- ---------------------------------------------------------------------
 -- Accounts
 -- ---------------------------------------------------------------------
-INSERT INTO users (full_name, username, email, password_hash, role, contact_no) VALUES
-('Admin User', 'admin',     'admin@ukayukay.test', '$2y$10$qyBs6E3kQvD1Ox4uruQXouou0LBV1MzfqYqANjllXZdOpFa6S6NIG', 'admin', '09170000000'),
-('Demo Buyer', 'demobuyer', 'buyer@ukayukay.test', '$2y$10$p9AKZT7GBlZqpb.eElSBQeddWuCufPjUSWwXSZVmqJsGSwBgXCy7K', 'buyer', '09170000000');
+-- Demo accounts: only when there are no users at all (never re-creates a deleted demo admin)
+INSERT INTO users (full_name, username, email, password_hash, role, contact_no)
+SELECT d.* FROM (
+    SELECT 'Admin User' AS full_name, 'admin' AS username, 'admin@ukayukay.test' AS email, '$2y$10$qyBs6E3kQvD1Ox4uruQXouou0LBV1MzfqYqANjllXZdOpFa6S6NIG' AS password_hash, 'admin' AS role, '09170000000' AS contact_no UNION ALL
+    SELECT 'Demo Buyer', 'demobuyer', 'buyer@ukayukay.test', '$2y$10$p9AKZT7GBlZqpb.eElSBQeddWuCufPjUSWwXSZVmqJsGSwBgXCy7K', 'buyer', '09170000000'
+) d
+WHERE NOT EXISTS (SELECT 1 FROM users);
 
 -- ---------------------------------------------------------------------
 -- Products (names and descriptions match the photos in public/images;
@@ -331,7 +365,20 @@ INSERT INTO users (full_name, username, email, password_hash, role, contact_no) 
 -- A product can be in more than one category: products.category is the main one,
 -- extra ones go in product_extra_categories (set them on Edit Product).
 -- ---------------------------------------------------------------------
-INSERT INTO products
+DROP TEMPORARY TABLE IF EXISTS tmp_demo_products;
+CREATE TEMPORARY TABLE tmp_demo_products (
+    item_name      VARCHAR(150),
+    category       VARCHAR(50),
+    price          DECIMAL(10,2),
+    stock_quantity INT,
+    size           VARCHAR(20),
+    item_condition VARCHAR(30),
+    description    TEXT,
+    image_path     VARCHAR(255),
+    status         VARCHAR(20),
+    date_added     DATETIME
+);
+INSERT INTO tmp_demo_products
 (item_name, category, price, stock_quantity, size, item_condition, description, image_path, status, date_added)
 VALUES
 (
@@ -399,4 +446,71 @@ VALUES
     'Bottoms', 99, 1, 'M', 'Good',
     'Washed gray denim shorts with a star patch and a zip cargo pocket.',
     '/images/bottoms.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Vintage Layered Ruffle Top',
+    'Tops', 145, 1, 'M', 'Good',
+    'Gray fitted top with a black lace-trimmed neckline, paired with a layered black skirt. Pre-loved and suitable for casual or dressed-up styling.',
+    '/images/item9.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Blue Wide-Leg Denim Jeans',
+    'Bottoms', 160, 1, 'M', 'Good',
+    'Pre-loved blue wide-leg denim jeans with a relaxed fit and gently worn finish. The listing photo shows the jeans only.',
+    '/images/jeans-only.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Vintage Dark Toggle Jacket',
+    'Outerwear', 220, 1, 'M', 'Good',
+    'Dark charcoal vintage-style jacket with a stand collar and traditional toggle closures. A versatile layering piece.',
+    '/images/item11.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'White Casual Button Shirt',
+    'Shirts', 110, 1, 'L', 'Good',
+    'Light-colored short-sleeve button shirt with a relaxed fit and subtle chest pocket detail.',
+    '/images/item12.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Burgundy Textured Blouse',
+    'Tops', 95, 1, 'S', 'Good',
+    'Burgundy short-sleeve blouse with a textured finish, collared neckline and button-front detail.',
+    '/images/item13.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Gray Relaxed Button-Up Shirt',
+    'Shirts', 125, 1, 'M', 'Like New',
+    'Gray short-sleeve button-up shirt with a clean, minimalist look. Gently used and in very good condition.',
+    '/images/item14.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Beige Everyday Overshirt',
+    'Outerwear', 190, 1, 'L', 'Like New',
+    'Beige long-sleeve overshirt with a contrasting collar and simple button closure. Easy to layer over everyday outfits.',
+    '/images/outerwear.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Dusty Rose Short-Sleeve Blouse',
+    'Tops', 105, 1, 'M', 'Good',
+    'Dusty rose short-sleeve blouse with a collared neckline and a softly structured silhouette.',
+    '/images/tops.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Black Athletic Graphic T-Shirt',
+    'Shirts', 95, 1, 'M', 'Good',
+    'Pre-loved black athletic-style graphic T-shirt with white piping and a relaxed short-sleeve fit.',
+    '/images/shirts.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Gray Plaid Short-Sleeve Blouse',
+    'Tops', 115, 1, 'M', 'Good',
+    'Pre-loved gray plaid short-sleeve blouse with a relaxed shape and button-front detail.',
+    '/images/item16.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
 );
+
+-- Copy the demo products only if the catalog is empty, then discard the staging table
+INSERT INTO products (item_name, category, price, stock_quantity, size, item_condition, description, image_path, status, date_added)
+SELECT item_name, category, price, stock_quantity, size, item_condition, description, image_path, status, date_added
+FROM tmp_demo_products
+WHERE NOT EXISTS (SELECT 1 FROM products);
+DROP TEMPORARY TABLE IF EXISTS tmp_demo_products;

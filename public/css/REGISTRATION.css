@@ -567,3 +567,213 @@ button {
     }
 
 }
+
+/* ==========================================================================
+   LOGIN-STYLE SIZING (same small fonts / compact look as login.php)
+   + blurred homepage as the page background
+   ========================================================================== */
+/* Background = the homepage, blurred and dimmed (same look as the login popup on the homepage) */
+html {
+    background: #1a1a1a !important;
+}
+
+body {
+    background: transparent !important;
+}
+
+.reg-bg {
+    position: fixed;
+    top: -20px;
+    left: -20px;
+    width: calc(100% + 40px);
+    height: calc(100% + 40px);
+    border: 0;
+    z-index: -2;
+    pointer-events: none;
+    filter: blur(5px);
+}
+
+.reg-bg-dim {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
+
+#registrationForm.frame9 {
+    position: relative;
+    z-index: 1;
+}
+
+#registrationForm.frame9 {
+    min-height: 0;
+    padding: 30px 16px;
+}
+
+#registrationForm .frame10 {
+    width: 92%;
+    max-width: 560px;
+    padding: 30px 36px;
+    border: 1px solid #ededed;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+
+.logo-container {
+    padding-top: 0;
+    margin-bottom: 15px;
+}
+
+.form-logo {
+    height: auto;
+    max-width: 95px;
+}
+
+#registrationForm .form-body {
+    padding: 0;
+    gap: 0;
+}
+
+#registrationForm .form-title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.5;
+    margin: 0 0 4px;
+}
+
+#registrationForm .form-subtitle {
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0 0 20px;
+}
+
+/* label on the left, field on the right (original layout) with the small login-style fonts */
+#registrationForm .form-row,
+#registrationForm .address-row {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 4px 16px;
+    align-items: center;
+}
+
+/* the reason a field is rejected, written under the field */
+#registrationForm .field-error {
+    grid-column: 2;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #c0392b;
+}
+#registrationForm .field-error[hidden] { display: none; }
+#registrationForm .field-error::before { content: '\26A0\00a0'; }
+
+#registrationForm .form-row label,
+#registrationForm .address-row label {
+    display: block;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.02em;
+    line-height: 18px;
+    text-transform: uppercase;
+    color: #000;
+}
+
+#registrationForm .form-row input,
+#registrationForm .form-row select,
+#registrationForm .form-row textarea,
+#registrationForm .address-row input {
+    min-height: 42px;
+    height: 42px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    font-size: 14px !important;
+}
+
+#registrationForm .address-row textarea,
+#registrationForm .form-row textarea {
+    height: auto;
+    min-height: 72px;
+}
+
+#registrationForm .form-row input::placeholder,
+#registrationForm .form-row textarea::placeholder {
+    font-size: 14px;
+}
+
+#registrationForm .input-with-icon.has-eye > input {
+    padding-right: 42px !important;
+}
+
+#registrationForm .validation-icon {
+    width: 22px;
+    height: 22px;
+    margin-left: 6px;
+}
+
+#registrationForm .password-strength-row {
+    margin: -8px 0 0 166px;
+    gap: 4px;
+}
+
+#registrationForm .strength-track,
+#registrationForm #passwordStrengthBar {
+    height: 6px !important;
+    min-height: 6px;
+}
+
+#registrationForm #passwordStrengthLabel {
+    font-size: 12px !important;
+    line-height: 1.4;
+}
+
+#registerStatus {
+    font-size: 12px;
+}
+
+#registrationForm .signup-prompt {
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+#registrationForm .next-container {
+    padding-top: 0;
+    margin: 12px 0 0;
+}
+
+#registrationForm .frame-2367variant12 {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    padding: 12px;
+    border-radius: 4px;
+    font-size: 14px !important;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+#registrationForm .next-container.two-btn {
+    gap: 10px;
+}
+
+#registrationForm .next-container.two-btn .frame-2367variant12 {
+    width: auto;
+    flex: 1;
+}
+
+@media (max-width: 900px) {
+    #registrationForm .form-row,
+    #registrationForm .address-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    #registrationForm .field-error { grid-column: 1; }
+    #registrationForm .password-strength-row { margin-left: 0; }
+}
+
+@media (max-width: 480px) {
+    #registrationForm .frame10 { padding: 20px; }
+    #registrationForm .form-title { font-size: 15px; }
+    #registrationForm .form-subtitle { font-size: 13px; }
+    #registrationForm .form-body { padding: 0; }
+}
+
+#registrationForm .next-container.two-btn { align-items: stretch; }
+
+#registrationForm .field-error.ok { color: #2e7d32; }
+#registrationForm .field-error.ok::before { content: '\2713\00a0'; }

@@ -23,7 +23,7 @@
 <body class="admin-shell">
     <?php admin_open('orders'); ?>
         <h1>Orders</h1>
-        <p>Move each order through PENDING, PACKED, SHIPPED and DELIVERED. You can undo the last step, or cancel an order that has not shipped yet.</p>
+        <p>Move each order through PENDING, PACKED, SHIPPED and DELIVERED. You can undo the last step, or cancel an order that has not shipped yet. A cancelled order is final.</p>
         <div class="summary" aria-label="Order summary">
             <div class="stat-card"><div class="stat-icon "><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg></div><div><div class="stat-label">Total orders</div><div class="stat-value" id="sumTotal">-</div></div></div>
             <div class="stat-card"><div class="stat-icon "><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.41L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.41L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></svg></div><div><div class="stat-label">Pending</div><div class="stat-value" id="sumPending">-</div></div></div>
@@ -68,6 +68,18 @@
             return res.json();
         }
 
+        // The server sends long lists in chunks; keep asking until a short chunk comes back, so no old record is cut off.
+        async function fetchAll(url, size) {
+            size = size || 500;
+            const rows = [];
+            for (let offset = 0; ; offset += size) {
+                const part = await api(url + (url.indexOf('?') < 0 ? '?' : '&') + 'limit=' + size + '&offset=' + offset);
+                rows.push(...part);
+                if (part.length < size) break;
+            }
+            return rows;
+        }
+
         const FLOW = ['PENDING', 'PACKED', 'SHIPPED', 'DELIVERED'];
         let all = [];
         function renderSummary() {
@@ -88,7 +100,8 @@
             const tbody = document.getElementById('rows');
             if (!list.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">No orders found.</td></tr>'; return; }
             tbody.innerHTML = list.map(o => {
-                const next = FLOW[FLOW.indexOf(o.orderStatus) + 1];
+                const idx = FLOW.indexOf(o.orderStatus);
+                const next = idx === -1 ? undefined : FLOW[idx + 1];   // CANCELLED is not in the flow, so it has no next step
                 return '<tr><td>#' + esc(o.orderId) + '</td><td>' + esc(o.buyerName) + '<br><small>' + esc(o.buyerEmail) + '</small></td>' +
                     '<td>' + (o.orderDate ? new Date(o.orderDate).toLocaleString() : '-') + '</td>' +
                     '<td>&#8369;' + Number(o.totalAmount).toFixed(2) + '</td><td>' + esc(o.paymentMethod) + '</td>' +
@@ -96,7 +109,7 @@
                     actions(o, next) + '</td></tr>';
             }).join('');
         }
-        // Next step, plus the two exceptions: undo the last step, or cancel (not shipped yet)
+        // Next step, plus the two exceptions: undo the last step, or cancel (not shipped yet; cancelled orders have no actions)
         function actions(o, next) {
             const st = o.orderStatus, id = o.orderId, out = [];
             if (next) out.push('<button class="btn ok" onclick="advance(' + id + ',\'' + next + '\', this)">Mark ' + next + '</button>');
@@ -119,7 +132,7 @@
             runAction(button, 'Cancel order #' + id + '? The items go back to stock and the customer is notified. This cannot be undone.', {title:'Cancel order', confirmText:'CANCEL ORDER'}, '/api/admin/orders/' + id + '/cancel', 'Order cancelled.');
         }
         async function load() {
-            try { all = await api('/api/admin/orders'); render(); }
+            try { all = await fetchAll('/api/admin/orders'); render(); }
             catch (e) { document.getElementById('rows').innerHTML = '<tr><td colspan="7" class="empty">Could not load orders.</td></tr>'; }
         }
         async function advance(id, status, button) {
@@ -132,7 +145,7 @@
         }
         document.getElementById('search').addEventListener('input', render);
         document.getElementById('statusFilter').addEventListener('change', render);
-        load();
+        if (token && role === 'admin') load();
     </script>
 <?php admin_scripts(); ?>
 </body>

@@ -18,28 +18,32 @@
     <script defer src="./js/password-visibility.js"></script>
     <style>
         /* each page keeps the same 20px row spacing the form-body had originally */
-        #registrationForm .reg-page { display: flex; flex-direction: column; gap: 20px; }
+        #registrationForm .reg-page { display: flex; flex-direction: column; gap: 14px; }
         #registrationForm .reg-page[hidden] { display: none !important; }
         #registrationForm .next-container[hidden] { display: none !important; }
         #registrationForm .next-container.two-btn { justify-content: space-between; }
-        #registrationForm .btn-back-step { min-width: 130px; height: 45px; padding: 0 20px; border: 1px solid #222; background: #fff; color: #222; cursor: pointer; font-family: 'Inter', sans-serif !important; font-size: 16px !important; font-weight: 600; transition: 0.2s ease; }
+        #registrationForm .btn-back-step { flex: 1; min-width: 0; padding: 12px; line-height: 1.2; border: 1px solid #222; border-radius: 4px; background: #fff; color: #222; cursor: pointer; font-family: 'Inter', sans-serif !important; font-size: 14px !important; font-weight: 700; transition: 0.2s ease; }
         #registrationForm .btn-back-step:hover { background: #222; color: #fff; }
         #registrationForm select.invalid-input { border-color: #ef4444 !important; }
         #registrationForm .form-row select:focus { border-color: #fbce60; }
         #registrationForm .form-row select:disabled { background: #f3f3f3; color: #888; cursor: not-allowed; }
         .success-popup { background: rgba(0,0,0,.55) !important; padding: 16px; }
-        .success-popup .success-popup-content { position: relative; width: 100%; max-width: 400px; padding: 40px 30px 30px; border-radius: 8px; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
-        .success-popup-close { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: 0; background: none; font-size: 28px; line-height: 32px; color: #444; cursor: pointer; border-radius: 50%; padding: 0; }
+        .success-popup .success-popup-content { position: relative; width: 100%; max-width: 420px; padding: 36px 32px 28px; border-radius: 4px; border-top: 4px solid #fbce60; box-shadow: 0 16px 40px rgba(0,0,0,.3); text-align: center; }
+        .success-popup-close { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: 0; background: none; font-size: 26px; line-height: 32px; color: #666; cursor: pointer; border-radius: 4px; padding: 0; }
         .success-popup-close:hover { background: #f2f2f2; color: #000; }
-        .success-popup-icon { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; background: #fbce60; display: flex; align-items: center; justify-content: center; }
-        .success-popup .success-popup-content h3 { margin: 0 0 10px; font-size: 22px; font-weight: 700; }
-        .success-popup .success-popup-content p { margin: 0 0 22px; }
+        .success-popup .success-popup-content h3 { margin: 0 0 12px; font-size: 18px; font-weight: 700; letter-spacing: .01em; color: #111; }
+        .success-popup .success-popup-content p { margin: 0 0 8px; font-size: 14px; line-height: 1.6; color: #444; }
+        .success-popup .success-popup-content .success-popup-note { margin: 0 0 24px; font-size: 13px; color: #777; }
         .success-popup-btn { display: block; width: 100%; padding: 12px; background: #fbce60; border: 0; border-radius: 4px; font-size: 14px; font-weight: 700; letter-spacing: .02em; color: #000; cursor: pointer; transition: background-color .2s; }
         .success-popup-btn:hover { background: #f5c34f; }
     </style>
 </head>
 
 <body>
+
+<!-- Blurred homepage behind the form, same as the login popup on the homepage -->
+<iframe class="reg-bg" src="./index.php" title="" tabindex="-1" aria-hidden="true" loading="eager"></iframe>
+<div class="reg-bg-dim" aria-hidden="true"></div>
 
 <form id="registrationForm" class="frame9">
 
@@ -89,6 +93,7 @@
                         name="middleName"
                         placeholder="Optional middle name"
                     >
+                    <button type="button" class="validation-icon" id="middleNameError" hidden></button>
                 </div>
             </div>
 
@@ -121,6 +126,7 @@
                         name="suffix"
                         placeholder="Optional suffix (e.g. Jr., III)"
                     >
+                    <button type="button" class="validation-icon" id="suffixError" hidden></button>
                 </div>
             </div>
 
@@ -197,7 +203,7 @@
                     id="passwordStrengthLabel"
                     aria-live="polite"
                 >
-                    Enter a password
+                    Use 8+ characters with uppercase, lowercase, a number and a symbol (! @ # $ %)
                 </div>
 
             </div>
@@ -358,15 +364,13 @@
 
         <button type="button" class="success-popup-close" id="successClose" aria-label="Close">&times;</button>
 
-        <div class="success-popup-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-
         <h3 id="successTitle">Registration Successful</h3>
 
-        <p>Your account was created and your address was saved. You can now log in and start shopping.</p>
+        <p>Thank you for registering with Uky Uky. Your account has been created successfully.</p>
 
-        <button type="button" class="success-popup-btn" id="successLoginBtn">Go to log in</button>
+        <p class="success-popup-note">You may now log in using your username or email address.</p>
+
+        <button type="button" class="success-popup-btn" id="successLoginBtn">Proceed to Log In</button>
 
     </div>
 
@@ -387,53 +391,69 @@ let formSubmitted = false;
 
 /* PASSWORD STRENGTH */
 
+/* PASSWORD STRENGTH
+   Weak   = breaks at least one rule below (the label says which)
+   Good   = follows every rule (8-11 characters)
+   Strong = follows every rule AND is 12+ characters
+   Rules: 8-72 characters, upper + lower case, a number, a symbol, no spaces,
+   no 4 same characters in a row, not your username / email name. */
+
+function passwordMissing(p) {
+    const miss = [];
+    if (p.length < 8) miss.push('at least 8 characters');
+    if (!/[a-z]/.test(p)) miss.push('a lowercase letter');
+    if (!/[A-Z]/.test(p)) miss.push('an uppercase letter');
+    if (!/\d/.test(p)) miss.push('a number');
+    if (!/[^A-Za-z0-9\s]/.test(p)) miss.push('a symbol (! @ # $ %)');
+    return miss;
+}
+
 function getPasswordStrength(password) {
 
     if (!password) {
         return {
-            label: 'Enter a password',
+            label: 'Use 8+ characters with uppercase, lowercase, a number and a symbol (! @ # $ %)',
             width: '0%',
             color: '#d1d5db'
         };
     }
 
-    let score = 0;
+    const missing = passwordMissing(password);
+    const other = passwordProblem(
+        password,
+        document.getElementById('username').value,
+        document.getElementById('email').value
+    );
 
-    if (password.length >= 8) score++;
-    if (password.length >= 10) score++;
-    if (/[a-z]/.test(password)) score++;
-    if (/[A-Z]/.test(password)) score++;
-    if (/[0-9]/.test(password)) score++;
-    if (/[^A-Za-z0-9]/.test(password)) score++;
-
-    if (password.length < 8) {
+    if (missing.length) {
         return {
-            label: 'Weak password',
+            label: 'Weak - still needs ' + missing.join(', ')
+                + (/\s/.test(password) ? '. Spaces are not allowed' : ''),
             width: '30%',
             color: '#ef4444'
         };
     }
 
-    if (score >= 5) {
+    if (other) {
         return {
-            label: 'Strong password',
+            label: 'Weak - ' + other.charAt(0).toLowerCase() + other.slice(1),
+            width: '30%',
+            color: '#ef4444'
+        };
+    }
+
+    if (password.length >= 12) {
+        return {
+            label: 'Strong - meets every rule and is 12+ characters',
             width: '100%',
             color: '#22c55e'
         };
     }
 
-    if (score >= 3) {
-        return {
-            label: 'Medium password',
-            width: '65%',
-            color: '#f59e0b'
-        };
-    }
-
     return {
-        label: 'Weak password',
-        width: '30%',
-        color: '#ef4444'
+        label: 'Good - meets every rule. Use 12+ characters to make it Strong',
+        width: '65%',
+        color: '#f59e0b'
     };
 }
 
@@ -454,6 +474,7 @@ function updatePasswordMeter() {
 passwordInput.addEventListener('input', updatePasswordMeter);
 passwordInput.addEventListener('change', updatePasswordMeter);
 passwordInput.addEventListener('focus', updatePasswordMeter);
+['username', 'email'].forEach(id => document.getElementById(id).addEventListener('input', updatePasswordMeter));
 
 window.addEventListener('load', () => {
 
@@ -481,19 +502,28 @@ function passwordProblem(p, username, email) {
     return '';
 }
 
-function isPasswordAcceptable(password) {
+/* NAMES: letters only (no numbers), a real minimum, not just spaces or symbols */
 
-    const strength = getPasswordStrength(password);
-
-    return strength.label === 'Medium password' ||
-           strength.label === 'Strong password';
+function nameProblem(label, value, required, minLetters) {
+    if (!value) return required ? label + ' is required' : '';
+    if (/\d/.test(value)) return label + ' cannot contain numbers';
+    if (!/^\p{L}[\p{L}\p{M}'\u2019.\- ]*$/u.test(value)) {
+        return label + " can only use letters, spaces, apostrophes ('), hyphens (-) and periods, and must start with a letter";
+    }
+    const letters = (value.match(/\p{L}/gu) || []).length;
+    if (letters < minLetters) return label + ' must have at least ' + minLetters + (minLetters === 1 ? ' letter' : ' letters');
+    if (/['\u2019.\-]{2,}/.test(value)) return label + ' has repeated punctuation';
+    if (/(\p{L})\1{3,}/iu.test(value)) return label + ' does not look like a real name';
+    return '';
 }
 
 /* VALIDATION */
 
 const validationFields = [
     'firstName',
+    'middleName',
     'lastName',
+    'suffix',
     'email',
     'username',
     'password',
@@ -506,7 +536,7 @@ const validationFields = [
     'zipCode'
 ];
 
-function showValidationError(fieldId, message) {
+function showValidationError(fieldId, message, force) {
 
     const button = document.getElementById(fieldId + 'Error');
     const input = document.getElementById(fieldId);
@@ -516,13 +546,27 @@ function showValidationError(fieldId, message) {
     button.title = message;
     button.setAttribute('aria-label', message || 'No error');
 
-    if (message && formSubmitted) {
+    // The reason is written under the field, so nobody has to hover the red x
+    const row = input.closest('.form-row, .address-row');
+    let note = row ? row.querySelector('.field-error') : null;
+
+    if (row && !note) {
+        note = document.createElement('div');
+        note.className = 'field-error';
+        note.id = fieldId + 'Reason';
+        note.setAttribute('role', 'alert');
+        row.appendChild(note);
+    }
+
+    if (message && (formSubmitted || force)) {
 
         button.hidden = false;
         button.classList.add('active');
 
         input.classList.add('invalid-input');
         input.setAttribute('aria-invalid', 'true');
+
+        if (note) { note.className = 'field-error'; note.textContent = message; note.hidden = false; }
 
     } else {
 
@@ -532,7 +576,20 @@ function showValidationError(fieldId, message) {
         input.classList.remove('invalid-input');
         input.removeAttribute('aria-invalid');
 
+        if (note) { note.textContent = ''; note.hidden = true; }
+
     }
+}
+
+// Tells the person which field is blocking them and why
+function blockedMessage() {
+    const bad = registrationForm.querySelector('.invalid-input');
+    const note = bad && bad.closest('.form-row, .address-row') && bad.closest('.form-row, .address-row').querySelector('.field-error');
+    const label = bad && bad.closest('.form-row, .address-row') && bad.closest('.form-row, .address-row').querySelector('label');
+    if (note && note.textContent) {
+        return "Can't continue - " + (label ? label.textContent.trim() + ': ' : '') + note.textContent + '.';
+    }
+    return 'Please complete all required fields correctly.';
 }
 
 function validateField(fieldId) {
@@ -547,23 +604,35 @@ function validateField(fieldId) {
 
         case 'firstName':
 
-            if (!value) {
-                message = 'First name is required';
-            }
+            message = nameProblem('First name', value, true, 2);
+
+            break;
+
+        case 'middleName':
+
+            message = nameProblem('Middle name', value, false, 1);
 
             break;
 
         case 'lastName':
 
-            if (!value) {
-                message = 'Last name is required';
+            message = nameProblem('Last name', value, true, 2);
+
+            break;
+
+        case 'suffix':
+
+            if (value && !/^(jr|sr|ii|iii|iv|v|vi|vii|viii|ix|x)\.?$/i.test(value)) {
+                message = 'Suffix must be like Jr., Sr., II, III or IV';
             }
 
             break;
 
         case 'email':
 
-            if (!/^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+-]{1,64}(?<!\.)@([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/.test(value)) {
+            if (takenValues.email.has(value.toLowerCase())) {
+                message = 'That email is already registered. Try logging in instead';
+            } else if (!/^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+-]{1,64}(?<!\.)@([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/.test(value)) {
                 message = 'Enter a valid email address (e.g. name@gmail.com)';
             }
 
@@ -571,8 +640,20 @@ function validateField(fieldId) {
 
         case 'username':
 
-            if (!/^[a-z][a-z0-9._]{2,18}[a-z0-9]$/i.test(value) || /[._]{2}/.test(value)) {
-                message = 'Username: 4-20 characters, starts with a letter, ends with a letter or number; letters, numbers, . and _ only (no two in a row)';
+            if (!value) {
+                message = 'Username is required';
+            } else if (value.length < 4 || value.length > 20) {
+                message = 'Username must be 4-20 characters (now ' + value.length + ')';
+            } else if (!/^[a-z0-9._]+$/i.test(value)) {
+                message = 'Username can only use letters, numbers, . and _ (no spaces or other symbols)';
+            } else if (!/^[a-z]/i.test(value)) {
+                message = 'Username must start with a letter';
+            } else if (!/[a-z0-9]$/i.test(value)) {
+                message = 'Username must end with a letter or a number';
+            } else if (/[._]{2}/.test(value)) {
+                message = 'Username cannot have two dots or underscores in a row';
+            } else if (takenValues.username.has(value.toLowerCase())) {
+                message = 'That username is already taken. Please choose another one';
             }
 
             break;
@@ -697,6 +778,101 @@ function bindFieldValidation(fieldId) {
 }
 
 validationFields.forEach(bindFieldValidation);
+
+/* ---------- NO DUPLICATES: ask the server if the username / email is free ---------- */
+
+const takenValues = { username: new Set(), email: new Set() };
+const availabilityCache = {};
+
+// true = free, false = already used, null = could not check (the server still checks when you register)
+async function isAvailable(kind, value) {
+    const v = value.trim().toLowerCase();
+    if (!v) return null;
+    const key = kind + ':' + v;
+    if (key in availabilityCache) return availabilityCache[key];
+    try {
+        const r = await fetch('./api/auth/check-availability?' + kind + '=' + encodeURIComponent(v));
+        if (!r.ok) return null;
+        const data = await r.json();
+        const free = !!(data[kind] && data[kind].available);
+        availabilityCache[key] = free;
+        if (!free) takenValues[kind].add(v);
+        return free;
+    } catch (e) {
+        return null;
+    }
+}
+
+function setFieldNote(fieldId, text, ok) {
+    const input = document.getElementById(fieldId);
+    const row = input && input.closest('.form-row, .address-row');
+    const note = row && row.querySelector('.field-error');
+    if (!note) return;
+    note.className = 'field-error' + (ok ? ' ok' : '');
+    note.textContent = text;
+    note.hidden = !text;
+}
+
+// Runs while typing (after a short pause) and when leaving the field
+function liveAvailability(fieldId) {
+    const input = document.getElementById(fieldId);
+    let timer = null;
+
+    const takenMsg = fieldId === 'username'
+        ? 'That username is already taken. Please choose another one'
+        : 'That email is already registered. Try logging in instead';
+
+    const run = async () => {
+        const value = input.value.trim();
+        if (!value) return;
+
+        // validateField only shows its message after the first NEXT / REGISTER click
+        const formatOk = validateField(fieldId);
+        if (!formatOk) {
+            if (takenValues[fieldId].has(value.toLowerCase())) showValidationError(fieldId, takenMsg, true);
+            return;
+        }
+
+        setFieldNote(fieldId, 'Checking...', true);
+        const free = await isAvailable(fieldId, value);
+        if (input.value.trim() !== value) return;   // typed something else meanwhile
+
+        if (free === false) {
+            showValidationError(fieldId, takenMsg, true);
+        } else if (free === true) {
+            showValidationError(fieldId, '');
+            setFieldNote(fieldId, fieldId === 'username' ? 'Username is available' : '', true);
+        } else {
+            setFieldNote(fieldId, '', false);
+        }
+    };
+
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        if (!formSubmitted) showValidationError(fieldId, '');
+        setFieldNote(fieldId, '', false);
+        timer = setTimeout(run, 450);
+    });
+    input.addEventListener('blur', () => { clearTimeout(timer); run(); });
+}
+
+
+// Names: tell the person right away (when leaving the box), not only on NEXT
+['firstName', 'middleName', 'lastName', 'suffix'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('blur', () => {
+        if (!el.value.trim()) return;
+        const saved = formSubmitted;
+        formSubmitted = true;
+        validateField(id);
+        formSubmitted = saved;
+    });
+    el.addEventListener('input', () => { if (!formSubmitted) showValidationError(id, ''); });
+});
+
+liveAvailability('username');
+liveAvailability('email');
+
 
 /* LINKED ADDRESS DROPDOWNS: Province -> City / Municipality -> Barangay
    Data: official Philippine Standard Geographic Code (PSGC) API. If it can't be reached,
@@ -903,7 +1079,7 @@ registrationForm.noValidate = true;
 
 /* TWO-PAGE FLOW */
 
-const page1Fields = ['firstName', 'lastName', 'email', 'username', 'password', 'confirmPassword'];
+const page1Fields = ['firstName', 'middleName', 'lastName', 'suffix', 'email', 'username', 'password', 'confirmPassword'];
 const page2Fields = ['contactNumber', 'street', 'barangay', 'city', 'province', 'zipCode'];
 let currentPage = 1;
 
@@ -923,7 +1099,7 @@ function showPage(n) {
     if (first) first.focus();
 }
 
-function goToPage2() {
+async function goToPage2() {
 
     formSubmitted = true;
 
@@ -931,7 +1107,21 @@ function goToPage2() {
     page1Fields.forEach(id => { if (!validateField(id)) ok = false; });
 
     if (!ok) {
-        registerStatus.textContent = 'Please complete all required fields correctly.';
+        registerStatus.textContent = blockedMessage();
+        const bad = registrationForm.querySelector('#regPage1 .invalid-input');
+        if (bad) bad.focus();
+        return;
+    }
+
+    // Not allowed to continue with a username / email that already has an account
+    const nextBtn = document.getElementById('stepNextBtn');
+    nextBtn.disabled = true;
+    const [uFree, eFree] = [await isAvailable('username', document.getElementById('username').value),
+                            await isAvailable('email', document.getElementById('email').value)];
+    nextBtn.disabled = false;
+    if (uFree === false || eFree === false) {
+        validateField('username'); validateField('email');
+        registerStatus.textContent = blockedMessage();
         const bad = registrationForm.querySelector('#regPage1 .invalid-input');
         if (bad) bad.focus();
         return;
@@ -964,8 +1154,7 @@ registrationForm.addEventListener('submit', async (event) => {
             showPage(1);
         }
 
-        registerStatus.textContent =
-            'Please complete all required fields correctly.';
+        registerStatus.textContent = blockedMessage();
 
         const invalidInput = registrationForm.querySelector('.invalid-input');
 
@@ -1034,6 +1223,13 @@ registrationForm.addEventListener('submit', async (event) => {
             // Username / email problems are on page 1: take the person back there
             if (/username|email/i.test(errorText)) {
                 showPage(1);
+                if (/username is already taken/i.test(errorText)) {
+                    takenValues.username.add(document.getElementById('username').value.trim().toLowerCase());
+                    formSubmitted = true; validateField('username');
+                } else if (/email is already registered/i.test(errorText)) {
+                    takenValues.email.add(document.getElementById('email').value.trim().toLowerCase());
+                    formSubmitted = true; validateField('email');
+                }
             }
 
             registerStatus.textContent =
@@ -1098,6 +1294,6 @@ function showSuccessPopup() {
 
 </script>
 
-<script src="./js/back-button.js" data-target=".frame10" data-offset="22px 0 -6px 28px" data-fallback="./login.php"></script>
+<script src="./js/back-button.js" data-target=".frame10" data-fallback="./login.php"></script>
 </body>
 </html>

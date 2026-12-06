@@ -1,3 +1,4 @@
+
 /* ==========================================================================
    HOMEPAGE BRAND THEME VARIABLES
    ========================================================================== */
@@ -19,7 +20,7 @@ body {
 }
 
 /* ==========================================================================
-   GLOBAL STRUCTURE & SECTION REPAIR (Pushes View All to the far right)
+   GLOBAL STRUCTURE
    ========================================================================== */
 .section-container {
     padding: 40px 5%;
@@ -59,14 +60,14 @@ body {
 }
 
 /* ==========================================================================
-   1. TRANSPARENT NAVIGATION OVERLAY HEADER (FIGMA EXACT MATCH)
+   1. NAVIGATION
    ========================================================================== */
 .navbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 0 5%;
-    background-color: rgba(32, 34, 38, 0.00);
+    background-color: rgba(32, 34, 38, 0);
     border-bottom: none;
     position: fixed;
     top: 0;
@@ -110,7 +111,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #ffffff; 
+    color: #ffffff;
     transition: transform 0.2s;
 }
 
@@ -120,7 +121,7 @@ body {
 
 .toggle-container {
     display: flex;
-    background-color: rgba(255, 255, 255, 0.2); 
+    background-color: rgba(255, 255, 255, 0.2);
     padding: 3px;
     border-radius: 30px;
     border: 1px solid rgba(255, 255, 255, 0.3);
@@ -165,16 +166,16 @@ body {
 }
 
 /* ==========================================================================
-   2. HERO BLOCK (FIXED: LEFT-ALIGNED CONTENT & FULL VIEWPORT BLEED)
+   2. HERO BLOCK
    ========================================================================== */
 .hero-carousel {
     position: relative;
-    height: 85vh; 
+    height: 85vh;
     background-color: #111111;
     overflow: hidden;
     display: flex;
-    align-items: flex-end; 
-    justify-content: flex-start; 
+    align-items: flex-end;
+    justify-content: flex-start;
     width: 100%;
 }
 
@@ -198,7 +199,7 @@ body {
 }
 
 .slide.active {
-    opacity: 0.65; 
+    opacity: 0.65;
 }
 
 .hero-overlay {
@@ -214,17 +215,17 @@ body {
 .hero-content {
     position: relative;
     z-index: 10;
-    text-align: left; 
+    text-align: left;
     color: #ffffff;
     width: 100%;
     max-width: 850px;
-    padding-left: 5%; 
-    padding-bottom: 80px; 
+    padding-left: 5%;
+    padding-bottom: 80px;
     box-sizing: border-box;
 }
 
 .hero-content h1 {
-    font-size: 64px; 
+    font-size: 64px;
     font-weight: 900;
     letter-spacing: -0.02em;
     line-height: 1.05;
@@ -242,7 +243,7 @@ body {
 
 .hero-buttons {
     display: flex;
-    justify-content: flex-start; 
+    justify-content: flex-start;
     gap: 16px;
 }
 
@@ -300,7 +301,7 @@ body {
 .next { right: 40px; }
 
 /* ==========================================================================
-   3. TRUST FEATURES STRIP (VERTICAL BORDER DIVIDERS)
+   3. TRUST FEATURES STRIP
    ========================================================================== */
 .features-bar {
     display: flex;
@@ -318,7 +319,7 @@ body {
     justify-content: center;
     flex: 1 1 0;
     gap: 12px;
-    padding: 20px 20px;
+    padding: 20px;
     border-right: 1px solid #e5e4da;
     box-sizing: border-box;
 }
@@ -341,13 +342,13 @@ body {
 }
 
 .feature-item p {
-    margin: 2px 0 0 0;
+    margin: 2px 0 0;
     font-size: 10px;
     color: #777777;
 }
 
 /* ==========================================================================
-   4. SHOP BY CATEGORY (HIGH-RESOLUTION FULL IMAGE BOXES - NO SQUARES)
+   4. SHOP BY CATEGORY
    ========================================================================== */
 .category-grid {
     display: flex;
@@ -359,16 +360,16 @@ body {
 
 .category-card {
     flex: 1 1 0;
-    min-width: 0; /* Prevents uneven card widths */
-    background: transparent !important; /* 🔥 Clears background boxes entirely */
-    border: none !important; /* 🔥 Ensures zero restrictive borders */
+    min-width: 0;
+    background: transparent !important;
+    border: none !important;
     text-align: center;
     cursor: pointer;
     transition: transform 0.3s ease;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-end; /* Keeps descriptions pinned flush to base line */
+    justify-content: flex-end;
     padding: 0;
     text-decoration: none;
 }
@@ -378,14 +379,14 @@ body {
 }
 
 .category-card img {
-    width: 100%; /* Spans across entire grid slot smoothly */
-    aspect-ratio: 1 / 1; /* Every category picture is the exact same square size */
+    width: 100%;
+    aspect-ratio: 1 / 1;
     height: auto;
-    max-height: 140px; 
-    object-fit: contain; /* shows the WHOLE product picture (cover cropped it, which looked zoomed in) */
+    max-height: 140px;
+    object-fit: contain;
     display: block;
     background: transparent !important;
-    margin-bottom: 14px; 
+    margin-bottom: 14px;
 }
 
 .category-card span {
@@ -398,23 +399,24 @@ body {
     margin-top: auto;
 }
 
-/* Shop by Category - mobile: equal-size cards in a clean grid */
 @media (max-width: 1000px) {
     .category-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px 12px;
     }
+
     .category-card {
         width: 100%;
         justify-content: flex-start;
     }
+
     .category-card img {
         width: 100%;
         max-width: none;
-        max-height: 160px; /* the pictures are small (140px), so don't stretch them bigger than this */
+        max-height: 160px;
         aspect-ratio: 1 / 1;
-        object-fit: contain; /* whole product visible, no cropping / zoom */
+        object-fit: contain;
     }
 }
 
@@ -423,6 +425,7 @@ body {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 16px 12px;
     }
+
     .category-card img {
         margin-bottom: 8px;
     }
@@ -740,7 +743,7 @@ body {
 }
 
 /* ==========================================================================
-   6. OUR STORY SECTION (YELLOW CONTAINER BLOCK)
+   6. OUR STORY SECTION
    ========================================================================== */
 .our-story-section {
     background-color: #f9d162;
@@ -809,7 +812,7 @@ body {
 }
 
 /* ==========================================================================
-   7. REAL FITS INSTAGRAM GRID (8 COLUMNS ELEMENTS)
+   7. INSTAGRAM GRID
    ========================================================================== */
 .instagram-grid {
     display: grid;
@@ -839,7 +842,7 @@ body {
 .insta-follow-card p {
     font-size: 10px;
     font-weight: 700;
-    margin: 0 0 8px 0;
+    margin: 0 0 8px;
     letter-spacing: 0.05em;
 }
 
@@ -891,7 +894,9 @@ body {
     margin: 0;
 }
 
-/* Solid background for pages without a dark hero image */
+/* ==========================================================================
+   NAVIGATION BACKGROUNDS
+   ========================================================================== */
 .navbar.solid-bg {
     background-color: rgba(0, 0, 0, 0.85);
     backdrop-filter: blur(5px);
@@ -904,27 +909,27 @@ body {
     color: #ffffff;
 }
 
-/* --- LOGIN MODAL OVERLAY --- */
+/* ==========================================================================
+   LOGIN MODAL
+   ========================================================================== */
 .login-modal-overlay {
-    display: none; /* Hidden by default */
+    display: none;
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent dimming */
-    backdrop-filter: blur(5px); /* Elegant blur effect over the homepage */
-    z-index: 10000; /* Ensures it sits on top of navigation and hero slides */
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    z-index: 10000;
     justify-content: center;
     align-items: center;
 }
 
-/* Class to show the modal via JavaScript */
 .login-modal-overlay.active {
     display: flex;
 }
 
-/* Visual hint for login-protected actions */
 .requires-login {
     opacity: 0.92;
 }
@@ -938,7 +943,6 @@ body {
     cursor: pointer;
 }
 
-/* White Cutout Container (Styled to match your login screenshot) */
 .login-modal-overlay .login-wrapper {
     background: #ffffff;
     padding: 40px;
@@ -951,7 +955,6 @@ body {
     text-align: center;
 }
 
-/* Close button style inside the popup card */
 .close-modal-btn {
     position: absolute;
     top: 15px;
@@ -969,7 +972,6 @@ body {
     color: #333;
 }
 
-/* Form Group Layout styling alignment */
 .login-modal-overlay .form-group {
     text-align: left;
     margin-bottom: 20px;
@@ -993,7 +995,7 @@ body {
 
 .login-modal-overlay .btn-login {
     width: 100%;
-    background-color: #f7d070; /* Yellow accent color matched from screenshot */
+    background-color: #f7d070;
     border: none;
     padding: 14px;
     font-weight: bold;
@@ -1043,9 +1045,8 @@ body {
     color: rgba(255, 255, 255, 0.7);
 }
 
-/* When the .active class is added via JS, the input expands */
 .search-container.active .search-input {
-    width: 160px; /* Adjust this to make the bar wider or narrower */
+    width: 160px;
     opacity: 1;
     padding-left: 5px;
 }

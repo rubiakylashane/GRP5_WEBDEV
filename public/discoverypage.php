@@ -1,6 +1,6 @@
 <?php require_once __DIR__.'/../includes/config.php'; ?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <link rel="icon" type="image/png" href="./images/logo.png">
     <title>Discover Products | Uky Uky</title>
@@ -9,176 +9,13 @@
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="./css/homepage.css">
-    <link rel="stylesheet" href="./css/discoverypage.css">
     <link rel="stylesheet" href="./css/discoveryglobal.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700&display=swap" rel="stylesheet" />
-      <link rel="stylesheet" href="./css/ui-consistency.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./css/ui-consistency.css">
+    <link rel="stylesheet" href="./css/product-card.css">
+    <link rel="stylesheet" href="./css/site-polish.css">
+    <link rel="stylesheet" href="./css/discoverypage.css">
     <script defer src="./js/password-visibility.js"></script>
-    <style>
-      .navbar .brand-logo { height: 36px; width: auto; }
-      /* Filter buttons: same flat, square, uppercase style as the shop's other buttons (btn-primary / btn-dark) */
-      .filter-bar { width: 100%; max-width: 1000px; margin: 22px auto 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
-      .filter-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-      .filter-chip { padding: 12px 24px; border: 1px solid #000; background: #fff; color: #000; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; cursor: pointer; border-radius: 0; transition: all 0.2s ease; }
-      .filter-chip:hover { background: #000; color: #fff; transform: translateY(-1px); }
-      .filter-chip.active { background: #fbce60; border-color: #fbce60; color: #000; }
-      .filter-chip.active:hover { background: #f5c44c; border-color: #f5c44c; color: #000; }
-      .filter-chip.chip-new { background: #000; color: #fff; }
-      .filter-chip.chip-new:hover { background: #fbce60; border-color: #fbce60; color: #000; }
-      .filter-chip.chip-new.active { background: #fbce60; border-color: #fbce60; color: #000; }
-      .new-badge { position: absolute; top: 10px; left: 10px; z-index: 2; background: #fbce60; color: #000; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; padding: 5px 9px; pointer-events: none; }
-      .hero-search-section { margin-top: 90px; }
-
-      /* ---------- Customer reviews (overall, whole shop) ---------- */
-      .reviews-section { max-width: 980px; margin: 40px auto 0; padding: 36px 0 70px; border-top: 1px solid #e5e2d3; box-sizing: border-box; font-family: 'Inter', sans-serif; color: #111; }
-      .reviews-section h2 { font-size: 24px; font-weight: 800; margin: 0 0 6px; text-align: center; letter-spacing: .02em; }
-      .rv-summary { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 22px; color: #555; font-size: 14px; }
-      .rv-summary b { font-size: 22px; color: #111; }
-      .rv-star-on { color: #f2b705; } .rv-star-off { color: #d9d6c9; }
-      .rv-item { border-top: 1px solid #e5e2d3; padding: 18px 0; display: flex; gap: 14px; }
-      .rv-item.mine { background: #fffbea; margin: 0 -12px; padding: 18px 12px; border-radius: 8px; border-top-color: transparent; }
-      .rv-thumb { flex: 0 0 56px; width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid #eee; background: #f4f2e6; }
-      .rv-body { min-width: 0; flex: 1; }
-      .rv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; }
-      .rv-verified { color: #2e7d32; font-size: 12px; font-weight: 600; }
-      .rv-muted { color: #777; font-size: 12px; }
-      .rv-product { display: inline-block; margin-top: 2px; font-size: 12px; font-weight: 700; color: #6b5200; text-decoration: underline; }
-      .rv-text { margin: 8px 0 0; font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
-      .rv-actions { margin-top: 8px; font-size: 12px; display: flex; gap: 10px; }
-      .rv-actions a, .rv-link { color: #6b5200; font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; text-decoration: underline; font-family: inherit; }
-      .rv-empty { color: #777; padding: 18px 0; text-align: center; }
-      .rv-more-wrap { text-align: center; margin-top: 10px; }
-      .rv-more { padding: 12px 28px; border: 1px solid #000; background: #fff; color: #000; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: all .2s; }
-      .rv-more:hover { background: #000; color: #fff; }
-      .rv-more:disabled { opacity: .5; cursor: default; }
-      .rv-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10000; }
-      .rv-overlay.open { display: flex; }
-      .rv-dialog { background: #fff; border-radius: 12px; padding: 22px; width: 100%; max-width: 420px; font-family: 'Inter', sans-serif; }
-      .rv-dialog h3 { margin: 0 0 4px; font-size: 18px; }
-      .rv-dialog p { font-size: 13px; color: #777; margin: 0 0 14px; }
-      .rv-dialog label { display: block; font-size: 12px; font-weight: 700; margin: 10px 0 6px; }
-      .rv-dialog select, .rv-dialog textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-family: inherit; box-sizing: border-box; }
-      .rv-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-      .rv-btn { border: 1px solid #cfcab6; background: #fff; color: #111; padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer; }
-      .rv-btn-primary { background: #fbce60; border-color: #fbce60; }
-      @media (max-width: 980px) { .reviews-section { margin-left: 24px; margin-right: 24px; } }
-      @media (max-width: 640px) { .reviews-section { margin: 28px 16px 0; padding: 28px 0 50px; } .rv-thumb { flex-basis: 46px; width: 46px; height: 46px; } }
-
-      /* Product card overlay (desktop = shown on hover) */
-      .item-hover-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.15); opacity: 0; transition: opacity 0.3s; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; box-sizing: border-box; }
-      .ov-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-      .ov-name { background: #1a1a1a; color: #fff; font-size: 10px; font-weight: 700; padding: 6px 10px; text-transform: uppercase; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .ov-zoom { flex: 0 0 auto; background: #fff; width: 28px; height: 28px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 13px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
-      .ov-bottom { display: grid; grid-template-columns: 1fr 1fr; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
-      .ov-price { background: #1a1a1a; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 8px; }
-      .btn-add-cart-action { background: #fff; color: #000; border: 1px solid #1a1a1a; font-size: 10px; font-weight: 700; text-transform: uppercase; cursor: pointer; padding: 8px; }
-
-      /* ---------- Mobile ---------- */
-      /* Page / category title (DISCOVER, TOPS, NEW ARRIVALS...) is centered on every screen size */
-      .hero-search-section .discover { max-width: none; text-align: center; }
-
-      /* Filter button (only used on phones; desktop keeps the always-visible chips) */
-      .filter-toggle { display: none; }
-      @media (max-width: 640px) {
-        .filter-toggle { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 44px; margin: 0 -14px 0 4px; padding: 0; border: 0; border-left: 1px solid #000; background: #fff; color: #000; font-size: 16px; cursor: pointer; }
-        .filter-toggle[aria-expanded="true"] { background: #000; color: #fff; }
-        .filter-dot { position: absolute; top: 9px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #fbce60; border: 1px solid #000; }
-        .filter-dot[hidden] { display: none; }
-        .filter-bar { display: none; }
-        .filter-bar.open { display: block; animation: filterIn .16s ease-out; }
-        @keyframes filterIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-      }
-
-      @media (max-width: 640px) {
-        /* header block sits right under the navbar (same 90px header as the homepage) */
-        .navbar .brand-logo { height: 36px; width: auto; }
-        .hero-search-section { margin-top: 90px; padding: 12px 14px 4px !important; gap: 0 !important; }
-        .hero-search-section .discover { max-width: none !important; text-align: center; font-size: 24px; line-height: 34px; padding: 0 44px !important; box-sizing: border-box; }
-        .hero-search-section #globalBackBtn { top: 12px !important; left: 8px !important; }
-        .search-bar { height: auto; max-width: 100%; margin-top: 10px; }
-        .frame2 { width: 100%; height: 44px; padding: 0 14px; flex-wrap: nowrap; box-shadow: 2px 3px 0 rgba(0,0,0,0.18); }
-        .hero-search-section .search { min-width: 0; }
-        #searchResultsMeta { margin-top: 8px !important; font-size: 12px !important; }
-        #searchResultsHint[data-kind="popular"] { display: none; }   /* the chips below already cover the categories */
-        #searchResultsHint { margin-top: 2px !important; font-size: 11px !important; }
-
-        /* category filter: wraps into a tidy 3-column grid, no sideways scrolling */
-        .filter-bar { margin-top: 12px; }
-        .filter-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-        .filter-chip { min-width: 0; padding: 12px 2px; font-size: 11px; letter-spacing: 0.03em; text-align: center; white-space: nowrap; transform: none !important; }
-        .filter-chip.chip-new { grid-column: span 2; }
-
-        .section-container { padding: 0; }
-
-        /* product cards: compact, always-visible info strip at the bottom */
-        .new-badge { top: 6px; left: 6px; font-size: 9px; padding: 4px 7px; }
-        .item-hover-overlay { background: transparent; padding: 0; justify-content: flex-end; }
-        .ov-top { display: block; }
-        .ov-zoom { display: none; }
-        .ov-name { font-size: 10px; padding: 6px 8px; letter-spacing: 0.02em; }
-        .ov-bottom { box-shadow: none; }
-        .ov-price { font-size: 11px; padding: 0 6px; min-height: 36px; }
-        .btn-add-cart-action { font-size: 10px; padding: 0 4px; min-height: 36px; line-height: 1.1; }
-      }
-      @media (max-width: 340px) {
-        .filter-row { gap: 6px; }
-        .filter-chip { font-size: 10px; letter-spacing: 0.01em; }
-      }
-
-      /* Force aligned product grid */
-#dynamicMasonryContainer {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    grid-auto-flow: row !important;
-    gap: 24px !important;
-    width: 100% !important;
-    max-width: 1240px !important;
-    margin: 0 auto !important;
-    padding: 30px 24px 50px !important;
-    box-sizing: border-box;
-    align-items: start !important;
-    column-count: auto !important;
-}
-
-#dynamicMasonryContainer > .discovery-product-card {
-    grid-column: auto !important;
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-    aspect-ratio: 4 / 5;
-    position: relative;
-    min-width: 0;
-    overflow: hidden;
-    cursor: pointer;
-    background: #f3f3f3;
-}
-
-.discovery-product-image {
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover;
-    display: block;
-}
-
-@media (max-width: 1024px) {
-    #dynamicMasonryContainer {
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        gap: 18px !important;
-    }
-}
-
-@media (max-width: 640px) {
-    #dynamicMasonryContainer {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 12px !important;
-        padding: 20px 14px !important;
-    }
-}
-      #dynamicMasonryContainer > div:not(.discovery-product-card) { grid-column: 1 / -1; box-sizing: border-box; }
-      #dynamicMasonryContainer .item-hover-overlay { z-index: 1; }
-      @media (hover: none) { #dynamicMasonryContainer .item-hover-overlay { opacity: 1 !important; } }
-      @media (max-width: 640px) { .hero-search-section .search { min-width: 0; } }
-    </style>
 </head>
   <body>
     <!-- Navbar (same header as the homepage) -->
@@ -191,7 +28,7 @@
                 <input type="text" id="searchInputField" class="search-input" placeholder="Search items...">
             </div>
 
-            <img src="./images/logo.png" alt="Uky Uky" class="brand-logo">
+            <a href="./index.php" class="brand-link" aria-label="Uky Uky - go to the homepage" title="Home"><img src="./images/logo.png" alt="Uky Uky" class="brand-logo"></a>
         </div>
         <div class="nav-right">
             <button class="icon-btn home-trigger" aria-label="Home" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
@@ -200,35 +37,49 @@
         </div>
     </header>      
       
-    <!-- Search Section -->
-    <section class="hero-search-section">
-      <h1 class="discover" id="discoveryTitle">DISCOVER</h1>
-      <div class="search-bar">
-        <div class="frame2">
-          <input class="search" id="discoverySearch" placeholder="Search items..." type="text" />
-          <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true" style="cursor:pointer;" onclick="runSearch()"></i>
-          <button type="button" class="filter-toggle" id="filterToggle" aria-label="Filter by category" aria-expanded="false" aria-controls="filterBar">
-            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-            <span class="filter-dot" id="filterDot" hidden></span>
-          </button>
-        </div>
+    <!-- Page header: title, search, category tabs -->
+    <section class="dc-hero">
+      <div class="dc-head">
+        <h1 class="dc-title" id="discoveryTitle">DISCOVER</h1>
       </div>
-            <p id="searchResultsMeta" style="margin-top:10px;text-align:center;color:#444;font-size:13px;font-family:'Inter', sans-serif;"></p>
-            <p id="searchResultsHint" style="margin-top:6px;text-align:center;color:#777;font-size:12px;font-family:'Inter', sans-serif;"></p>
-      <!-- Category filter chips -->
-      <div class="filter-bar" id="filterBar">
-        <div class="filter-row" id="categoryChips"></div>
+
+      <div class="dc-search" role="search">
+        <input class="dc-search-input" id="discoverySearch" placeholder="Search items..." type="text" autocomplete="off" aria-label="Search items" />
+        <button type="button" class="dc-search-clear" id="searchClear" aria-label="Clear search" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <button type="button" class="dc-search-btn" id="searchSubmit" aria-label="Search" onclick="runSearch()"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
       </div>
+
+      <!-- Category tabs (built from the list in the script below) -->
+      <nav class="dc-tabs" id="filterBar" aria-label="Categories">
+        <div class="dc-tabs-row" id="categoryChips"></div>
+      </nav>
     </section>
 
-    <!-- Dynamic Masonry Grid -->
-    <section class="section-container">
-        <div id="dynamicMasonryContainer" class="masonry-grid">
-            <div class="loading-placeholder" style="width: 100%; text-align: center; padding: 60px 20px; color: #666; font-family: 'Inter', sans-serif;">
-                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 24px; margin-bottom: 15px; color: #111;"></i>
-                <p>Loading curated vintage pieces...</p>
-            </div>
+    <!-- Results -->
+    <section class="dc-results">
+      <div class="dc-toolbar">
+        <p class="dc-count" id="searchResultsMeta" aria-live="polite"></p>
+        <div class="dc-sort" id="resultsToolbar">
+          <label for="sortSelect">SORT BY</label>
+          <div class="dc-sort-wrap">
+            <select id="sortSelect" aria-label="Sort items">
+              <option value="newest">Newest first</option>
+              <option value="price-asc">Price: low to high</option>
+              <option value="price-desc">Price: high to low</option>
+              <option value="name">Name: A to Z</option>
+            </select>
+            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+          </div>
         </div>
+      </div>
+
+      <!-- Products load here from the database (/api/products) -->
+      <div id="dynamicMasonryContainer" class="dc-grid">
+        <div class="grid-message loading-placeholder" style="text-align:center;padding:60px 20px;color:#666;">
+          <i class="fa-solid fa-circle-notch fa-spin" style="font-size:24px;margin-bottom:15px;color:#111;"></i>
+          <p>Loading curated vintage pieces...</p>
+        </div>
+      </div>
     </section>
 
 
@@ -255,22 +106,24 @@
       </div>
     </div>
 
-    <footer style="background-color: #111111; color: #ffffff; padding: 60px 0; text-align: center; font-family: 'Inter', sans-serif;">
-      <div style="display: flex; justify-content: center; gap: 40px; margin-bottom: 20px;">
-        <b style="font-size: 14px; letter-spacing: 0.05em;">PRIVACY POLICY</b>
-        <b style="font-size: 14px; letter-spacing: 0.05em;">ABOUT UKAY</b>
-        <a href="./contact.php" style="color:#fff; text-decoration:none;"><b style="font-size: 14px; letter-spacing: 0.05em;">CONTACT US</b></a>
+    <footer class="main-footer">
+      <div class="footer-links">
+        <a href="#">PRIVACY POLICY</a>
+        <a href="./faqs.php">FAQS</a>
+        <a href="./contact.php">CONTACT US</a>
       </div>
-      <div style="display: flex; justify-content: center; gap: 20px; font-size: 20px; margin-bottom: 20px;">
-        <i class="fa-solid fa-globe"></i>
-        <i class="fa-brands fa-instagram"></i>
+      <div class="footer-socials">
+        <a href="#" aria-label="Website"><i class="fa-solid fa-globe"></i></a>
+        <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+        <a href="#" aria-label="X"><i class="fa-brands fa-x-twitter"></i></a>
       </div>
-      <div style="font-size: 12px; color: #666666;">© Ukay 2026</div>
+      <p class="copyright">© Ukay 2026</p>
     </footer>
     
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="./js/notify.js"></script>
     <script src="./js/app.js"></script>
+    <script src="./js/product-card.js"></script>
     <script>
         const userId = sessionStorage.getItem('currentUserId');
         const token = sessionStorage.getItem('authToken');
@@ -298,9 +151,6 @@
         if (isNewViewEarly()) {
             const t = document.getElementById('discoveryTitle');
             t.textContent = 'NEW ARRIVALS';
-            t.style.maxWidth = 'none';
-            t.style.paddingLeft = '56px';          // keep clear of the back button
-            t.style.boxSizing = 'border-box';
             document.getElementById('discoverySearch').placeholder = 'Search new arrivals...';
         }
         function isNewViewEarly() { return (urlParams.get('filter') || '').toLowerCase() === 'new'; }
@@ -313,44 +163,39 @@
         const filterParam = (urlParams.get('filter') || '').toLowerCase();
         const isNewView = filterParam === 'new';
         const chipsContainer = document.getElementById('categoryChips');
-        const chipDefs = [
-            { label: 'ALL', href: './discoverypage.php', active: !categoryParam && !isNewView },
-            { label: 'NEW ARRIVALS', href: './discoverypage.php?filter=new', active: isNewView, cls: 'chip-new' },
-            { label: 'TOPS',        cat: 'TOPS' },
-            { label: 'BOTTOMS',     cat: 'BOTTOMS' },
-            { label: 'OUTERWEAR',   cat: 'OUTERWEAR' },
-            { label: 'BAGS',        cat: 'BAGS' },
-            { label: 'ACCESSORIES', cat: 'ACCESSORIES' },
-            { label: 'SHIRTS',      cat: 'SHIRTS' }
-        ];
-        chipDefs.forEach(function(d) {
-            const href = d.href || ('./discoverypage.php?category=' + encodeURIComponent(d.cat));
-            const active = d.active !== undefined ? d.active : (!isNewView && categoryParam.toUpperCase() === d.cat);
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'filter-chip' + (d.cls ? ' ' + d.cls : '') + (active ? ' active' : '');
-            chip.textContent = d.label;
-            chip.addEventListener('click', function() { window.location.href = href; });
-            chipsContainer.appendChild(chip);
-        });
-
-        // Filter button (phones): opens/closes the category list; dot shows a filter is applied.
-        (function () {
-            const toggle = document.getElementById('filterToggle');
-            const bar = document.getElementById('filterBar');
-            const dot = document.getElementById('filterDot');
-            if (!toggle || !bar) return;
-            if (categoryParam || isNewView) dot.hidden = false;
-            function setOpen(open) {
-                bar.classList.toggle('open', open);
-                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            }
-            toggle.addEventListener('click', function () { setOpen(!bar.classList.contains('open')); });
-            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
-            document.addEventListener('click', function (e) {
-                if (!bar.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
+        // Tabs come from the Categories page (database), so a category an admin adds shows up here.
+        // If the list cannot be loaded, fall back to the original six so the page still works.
+        const FALLBACK_CATEGORIES = ['Tops', 'Bottoms', 'Outerwear', 'Bags', 'Accessories', 'Shirts'];
+        function buildChips(names) {
+            chipsContainer.innerHTML = '';
+            const chipDefs = [
+                { label: 'ALL', href: './discoverypage.php', active: !categoryParam && !isNewView },
+                { label: 'NEW ARRIVALS', href: './discoverypage.php?filter=new', active: isNewView, cls: 'chip-new' }
+            ].concat(names.map(function(n) { return { label: String(n).toUpperCase(), cat: String(n).toUpperCase() }; }));
+            chipDefs.forEach(function(d) {
+                const href = d.href || ('./discoverypage.php?category=' + encodeURIComponent(d.cat));
+                const active = d.active !== undefined ? d.active : (!isNewView && categoryParam.toUpperCase() === d.cat);
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'dc-tab' + (active ? ' is-active' : '');
+                chip.textContent = d.label;
+                if (active) chip.setAttribute('aria-current', 'page');
+                chip.addEventListener('click', function() { window.location.href = href; });
+                chipsContainer.appendChild(chip);
             });
-        })();
+            // make sure the active tab is visible when the tab row scrolls sideways (phones)
+            const act = chipsContainer.querySelector('.is-active');
+            if (act && chipsContainer.scrollWidth > chipsContainer.clientWidth) {
+                chipsContainer.scrollLeft = Math.max(0, act.offsetLeft - 16);
+            }
+        }
+        buildChips(FALLBACK_CATEGORIES);   // show something right away, then replace with the real list
+        fetch(window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/')) + '/api/categories')
+            .then(function(r) { return r.ok ? r.json() : Promise.reject(); })
+            .then(function(list) {
+                if (Array.isArray(list) && list.length) buildChips(list.map(function(c) { return c.name; }));
+            })
+            .catch(function() { /* keep the fallback tabs */ });
 
         // New arrivals = products added within the last 7 days.
         const NEW_DAYS = 7;
@@ -377,124 +222,111 @@
             return './' + path.trim().replace(/^(?:\.\/|\/)+/, '');
         }
 
+        // Sorting (Newest is the order the list already arrives in)
+        let currentSort = 'newest';
+        function sortList(list) {
+            const l = list.slice();
+            if (currentSort === 'price-asc')  l.sort(function(a, b) { return parseFloat(a.price || 0) - parseFloat(b.price || 0); });
+            if (currentSort === 'price-desc') l.sort(function(a, b) { return parseFloat(b.price || 0) - parseFloat(a.price || 0); });
+            if (currentSort === 'name')       l.sort(function(a, b) { return String(a.itemName || '').localeCompare(String(b.itemName || '')); });
+            return l;
+        }
+
+        // Result count (left side of the toolbar)
+        function setMeta(count, query) {
+            const meta = document.getElementById('searchResultsMeta');
+            if (!meta) return;
+            const noun = isNewView ? (count === 1 ? 'new arrival' : 'new arrivals') : (count === 1 ? 'item' : 'items');
+            meta.textContent = query ? count + ' ' + noun + ' for \u201c' + query + '\u201d' : count + ' ' + noun;
+        }
+
+        // Discover card: large image + NEW badge, name and price underneath.
+        // Hover (or always on touch): quick view + ADD TO CART on the image.
+        function buildCard(p) {
+            const esc = UkayProductCard.esc;
+            const pid = p.productId || p.id;
+            const name = p.itemName || 'Item';
+            const price = parseFloat(p.price || 0).toFixed(2);
+            const open = function () { window.location.href = './ItemDescription.php?productId=' + encodeURIComponent(pid); };
+
+            const card = document.createElement('article');
+            card.className = 'dc-card';
+            card.tabIndex = 0;
+            card.setAttribute('role', 'link');
+            card.setAttribute('aria-label', name + ', \u20b1' + price);
+            card.innerHTML =
+                '<div class="dc-media">' +
+                    (recentIds.has(pid) ? '<span class="dc-badge">NEW</span>' : '') +
+                    '<img src="' + esc(normalizeImg(p.imagePath || p.imageUrl)) + '" alt="' + esc(name) + '" class="dc-img" loading="lazy" onerror="this.onerror=null;this.src=\'./images/item1.jpg\'">' +
+                    '<div class="dc-actions">' +
+                        '<button type="button" class="dc-quick" aria-label="Quick view ' + esc(name) + '"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>' +
+                        '<button type="button" class="btn-add-cart-action dc-add" data-product-id="' + esc(pid) + '" data-product-name="' + esc(name) + '">ADD TO CART</button>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="dc-info">' +
+                    '<h3 class="dc-name">' + esc(name) + '</h3>' +
+                    '<p class="dc-price">\u20b1' + price + '</p>' +
+                '</div>';
+
+            card.addEventListener('click', function (e) {
+                if (e.target.closest('.dc-add')) return;
+                open();
+            });
+            card.addEventListener('keydown', function (e) {
+                if (e.target !== card) return;
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+            });
+            card.querySelector('.dc-add').addEventListener('click', function (e) {
+                e.stopPropagation();
+                UkayProductCard.addToCart(pid, name);
+            });
+            return card;
+        }
+
         function renderProducts(products) {
             const container = document.getElementById('dynamicMasonryContainer');
+            container.removeAttribute('aria-busy');
+            const toolbar = document.getElementById('resultsToolbar');
+            if (toolbar) toolbar.hidden = !products || products.length < 2;
             if (!products || products.length === 0) {
-                container.innerHTML = '<div style="text-align:center;padding:60px;color:#666;"><i class="fa-solid fa-box-open" style="font-size:48px;color:#ccc;margin-bottom:15px;display:block;"></i><p>No items found.</p></div>';
+                const hasQuery = document.getElementById('discoverySearch').value.trim() !== '';
+                container.innerHTML = '<div class="grid-message empty-state"><i class="fa-solid fa-box-open" aria-hidden="true"></i><p>No items found.</p>' +
+                    (hasQuery ? '<button type="button" class="btn-clear-search" id="emptyClear">CLEAR SEARCH</button>' : '<a class="btn-clear-search" href="./discoverypage.php">BROWSE ALL ITEMS</a>') + '</div>';
+                const ec = document.getElementById('emptyClear');
+                if (ec) ec.addEventListener('click', clearSearch);
                 return;
             }
             container.innerHTML = '';
-            
-            // Render products in an aligned responsive grid
-            products.forEach(function(p) {
-                    const pid = p.productId || p.id;
-                    const img = normalizeImg(p.imagePath || p.imageUrl);
-                    const name = p.itemName || 'Item';
-                    const price = parseFloat(p.price || 0).toFixed(2);
-                    const itemDiv = document.createElement('div');
-                    itemDiv.className = 'discovery-product-card';
-                    itemDiv.innerHTML = `
-                        ${recentIds.has(pid) ? '<span class="new-badge">NEW</span>' : ''}
-                        <img src="${img}" alt="${name}" class="discovery-product-image" onerror="this.onerror=null;this.src='./images/item1.jpg'">
-                        
-                        <div class="item-hover-overlay">
-                            <div class="ov-top">
-                                <div class="ov-name">${name}</div>
-                                <div class="ov-zoom"><i class="fa-solid fa-magnifying-glass"></i></div>
-                            </div>
-                            <div class="ov-bottom">
-                                <div class="ov-price">₱${price}</div>
-                                <button class="btn-add-cart-action" data-product-id="${pid}" data-product-name="${name}">ADD TO CART</button>
-                            </div>
-                        </div>
-                    `;
-                    
-                    // Interaction listeners
-                    const overlay = itemDiv.querySelector('.item-hover-overlay');
-                    itemDiv.addEventListener('mouseenter', () => overlay.style.opacity = '1');
-                    itemDiv.addEventListener('mouseleave', () => overlay.style.opacity = '0');
-                    
-                    // Deep item details routing
-                    itemDiv.addEventListener('click', function(e) {
-                        if (e.target.closest('.btn-add-cart-action')) return;
-                        window.location.href = './ItemDescription.php?productId=' + pid;
-                    });
-                    
-                    // Add to cart execution
-                    const cartBtn = itemDiv.querySelector('.btn-add-cart-action');
-                    cartBtn.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                        if (!userId || !token) {
-                            ukayToast('Please log in to add items to your cart.', { type: 'info' });
-                            setTimeout(function () {
-                                window.location.href = './login.php?next=' + encodeURIComponent(window.location.href);
-                            }, 1200);
-                            return;
-                        }
-                        
-                        // Integrated headers payload prevents the 401/403 connection blocks
-                        fetch('/api/cart/add?userId=' + encodeURIComponent(userId) + '&productId=' + encodeURIComponent(pid), {
-                            method: 'POST', 
-                            headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader())
-                        })
-                        .then(response => { 
-                            if (!response.ok) return response.text().then(t => { throw new Error(t); });
-                            ukayToast('Added ' + name + ' to your cart.', { type: 'success', action: { label: 'VIEW CART', href: './shoppingcart.php' } });
-                        })
-                        .catch(err => ukayToast('Cart addition failed: ' + (err.message || 'Please try again.'), { type: 'error' }));
-                    });
-                    
-                    container.appendChild(itemDiv);
-            });
+            sortList(products).forEach(function(p) { container.appendChild(buildCard(p)); });
         }
 
-        // Suggested keywords = the categories and the most common words in the item names we actually have.
-        const STOP_WORDS = new Set(['the','and','for','with','a','an','of','in','on','to','set','pcs','size']);
-        function buildKeywords(list) {
-            const counts = {};
-            list.forEach(function(p) {
-                (Array.isArray(p.categories) && p.categories.length ? p.categories : [p.category]).forEach(function(c) {
-                    const cat = (c || '').trim().toLowerCase();
-                    if (cat) counts[cat] = (counts[cat] || 0) + 100;        // categories first
-                });
-                (p.itemName || '').toLowerCase().split(/[^a-z0-9]+/).forEach(function(w) {
-                    if (w.length >= 3 && !STOP_WORDS.has(w) && !/^\d+$/.test(w)) counts[w] = (counts[w] || 0) + 1;
-                });
-            });
-            return Object.keys(counts).filter(function(w) { return !counts[w + 's']; })   // 'bag' is covered by 'bags'
-                .sort(function(a, b) { return counts[b] - counts[a] || a.localeCompare(b); }).slice(0, 8);
+        // Clear (x) button inside the search box
+        const searchInput = document.getElementById('discoverySearch');
+        const searchClearBtn = document.getElementById('searchClear');
+        function syncClear() { searchClearBtn.hidden = searchInput.value === ''; }
+        function clearSearch() {
+            searchInput.value = '';
+            syncClear();
+            if (searchParam) { window.location.href = window.location.pathname + window.location.search.replace(/([?&])search=[^&]*&?/, '$1').replace(/[?&]$/, ''); return; }
+            runSearch();
+            searchInput.focus();
         }
+        searchInput.addEventListener('input', syncClear);
+        searchClearBtn.addEventListener('click', clearSearch);
+        syncClear();
 
-        function renderKeywordHint(prefix) {
-            const hint = document.getElementById('searchResultsHint');
-            if (!hint) return;
-            const words = buildKeywords(allProducts);
-            hint.textContent = '';
-            hint.dataset.kind = /^no matches/i.test(prefix) ? 'nomatch' : 'popular';
-            if (!words.length) return;
-            hint.appendChild(document.createTextNode(prefix));
-            words.forEach(function(w, i) {
-                const a = document.createElement('a');
-                a.href = '#';
-                a.textContent = w;
-                a.style.cssText = 'color:#000;font-weight:700;text-decoration:underline;';
-                a.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    document.getElementById('discoverySearch').value = w;
-                    runSearch();
-                });
-                hint.appendChild(a);
-                if (i < words.length - 1) hint.appendChild(document.createTextNode(', '));
-            });
-        }
+        document.getElementById('sortSelect').addEventListener('change', function() {
+            currentSort = this.value;
+            runSearch();
+        });
+
+        // Skeleton cards while the products load
+        UkayProductCard.skeletons(document.getElementById('dynamicMasonryContainer'), 8);
 
         function runSearch() {
-            const meta = document.getElementById('searchResultsMeta');
-            const hint = document.getElementById('searchResultsHint');
             const query = document.getElementById('discoverySearch').value.trim().toLowerCase();
             if (!query) {
-                if (meta) meta.textContent = (isNewView ? 'Showing ' + allProducts.length + ' new arrivals' : 'Showing all ' + allProducts.length + ' items');
-                renderKeywordHint('Popular keywords: ');
+                setMeta(allProducts.length);
                 renderProducts(allProducts);
                 return;
             }
@@ -503,14 +335,7 @@
                 return (p.itemName || '').toLowerCase().includes(query) ||
                         (Array.isArray(p.categories) && p.categories.length ? p.categories : [p.category]).some(function(c) { return (c || '').toLowerCase().includes(query); });
             });
-            if (meta) {
-                const noun = filtered.length === 1 ? 'item' : 'items';
-                meta.textContent = 'Showing ' + filtered.length + ' ' + noun + ' for "' + query + '"';
-            }
-            if (hint) {
-                if (filtered.length === 0) renderKeywordHint('No matches. Try: ');
-                else hint.textContent = '';
-            }
+            setMeta(filtered.length, query);
             renderProducts(filtered);
         }
 
@@ -519,9 +344,14 @@
         });
 
         // Load targeted data views based on parameters
-        const apiUrl = categoryParam
-            ? '/api/products?category=' + encodeURIComponent(categoryParam)
-            : '/api/products';
+        const apiBase = window.location.pathname.substring(
+    0,
+    window.location.pathname.lastIndexOf('/')
+);
+
+const apiUrl = categoryParam
+    ? apiBase + '/api/products?category=' + encodeURIComponent(categoryParam)
+    : apiBase + '/api/products';
 
         fetch(apiUrl)
             .then(r => r.ok ? r.json() : [])
@@ -534,10 +364,7 @@
                 if (searchParam) {
                     runSearch();
                 } else {
-                    const meta = document.getElementById('searchResultsMeta');
-                    const hint = document.getElementById('searchResultsHint');
-                    if (meta) meta.textContent = (isNewView ? 'Showing ' + allProducts.length + ' new arrivals' : 'Showing all ' + allProducts.length + ' items');
-                    renderKeywordHint('Popular keywords: ');
+                    setMeta(allProducts.length);
                     renderProducts(allProducts);
                 }
             })
@@ -651,7 +478,9 @@
       });
     </script>
 <script src="./js/cart-badge.js"></script>
-  <script src="./js/back-button.js" data-target=".hero-search-section" data-fallback="./index.php"></script>
+  <script src="./js/back-button.js" data-target=".dc-head" data-fallback="./index.php"></script>
 <script src="./js/notifications.js"></script>
+<script src="./js/site-polish.js"></script>
+<script src="./js/privacy-policy.js"></script>
 </body>
 </html>

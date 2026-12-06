@@ -118,7 +118,7 @@
 <body class="admin-shell">
     <?php admin_open('reviews'); ?>
         <h1>Reviews</h1>
-        <p>Every product review from customers. Reviews that are held by the automatic check or reported by customers show up under <b>Needs attention</b>. Hiding a review removes it from the shop and tells the customer why; nothing is erased unless you delete it permanently.</p>
+        <p>Every product review from customers. New and edited reviews wait for your approval before they appear in the shop, and reviews reported by customers are flagged too. Both show up under <b>Needs attention</b>. Hiding a review removes it from the shop and tells the customer why; nothing is erased unless you delete it permanently.</p>
         <div class="summary cols-4 rv-stats" aria-label="Review summary - select a box to filter the list">
             <button type="button" class="stat-card stat-btn" data-filter="" aria-pressed="false"><div class="stat-icon "><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div><div><div class="stat-label">Total reviews</div><div class="stat-value" id="sumTotal">-</div><div class="stat-sub">all reviews, any status</div></div></button>
             <button type="button" class="stat-card stat-btn" data-filter="ATTENTION" aria-pressed="false"><div class="stat-icon deleted"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></div><div><div class="stat-label">Needs attention</div><div class="stat-value" id="sumAttention">-</div><div class="stat-sub">held or reported</div></div></button>
@@ -137,7 +137,7 @@
                         <option value="ATTENTION">Needs attention</option>
                         <option value="">All reviews</option>
                         <option value="PUBLISHED">Published</option>
-                        <option value="PENDING">Held (auto-check)</option>
+                        <option value="PENDING">Waiting for approval</option>
                         <option value="HIDDEN">Hidden</option>
                     </select>
                     <select id="ratingFilter" aria-label="Filter by rating">
@@ -218,6 +218,18 @@
             return res.json();
         }
 
+        // The server sends long lists in chunks; keep asking until a short chunk comes back, so no old record is cut off.
+        async function fetchAll(url, size) {
+            size = size || 500;
+            const rows = [];
+            for (let offset = 0; ; offset += size) {
+                const part = await api(url + (url.indexOf('?') < 0 ? '?' : '&') + 'limit=' + size + '&offset=' + offset);
+                rows.push(...part);
+                if (part.length < size) break;
+            }
+            return rows;
+        }
+
         let all = [];
         let current = null;
         const needsAttention = r => r.status === 'PENDING' || r.openReports > 0;
@@ -265,7 +277,7 @@
         }
 
         async function load() {
-            try { all = await api('/api/admin/reviews'); render(); }
+            try { all = await fetchAll('/api/admin/reviews'); render(); }
             catch (e) { document.getElementById('rows').innerHTML = '<tr class="empty-row"><td colspan="5" class="empty">Could not load reviews. Make sure database/schema.sql has been imported.</td></tr>'; }
         }
 
@@ -282,7 +294,7 @@
                 '<div class="meta-box"><div class="k">Posted</div><div class="v">' + esc(fmt(r.createdAt)) + '</div>' + (r.editedAt ? '<div class="s">Edited ' + esc(fmt(r.editedAt)) + '</div>' : '') + '</div>';
             document.getElementById('dBody').textContent = r.comment || '';
             let n = '';
-            if (r.status === 'PENDING') n += '<div class="notice"><b>Held by the automatic check:</b> ' + esc(r.moderationReason || 'needs a look') + '. It is not visible in the shop until you approve it.</div>';
+            if (r.status === 'PENDING') n += '<div class="notice"><b>Waiting for approval</b>' + (r.moderationReason ? ' (flagged: ' + esc(r.moderationReason) + ')' : '') + '. It is not visible in the shop until you approve it.</div>';
             if (r.status === 'HIDDEN') n += '<div class="notice bad"><b>Hidden</b>' + (r.moderatedBy ? ' by ' + esc(r.moderatedBy) : '') + (r.moderatedAt ? ' on ' + esc(fmt(r.moderatedAt)) : '') + '.<br>Reason shown to the customer: ' + esc(r.moderationReason || '-') + '</div>';
             if (r.openReports) {
                 n += '<div class="notice bad"><b>' + r.openReports + ' open report' + (r.openReports > 1 ? 's' : '') + ':</b><ul>' +
@@ -358,7 +370,7 @@
         document.getElementById('search').addEventListener('input', render);
         document.getElementById('statusFilter').addEventListener('change', render);
         document.getElementById('ratingFilter').addEventListener('change', render);
-        load();
+        if (token && role === 'admin') load();
     </script>
 <?php admin_scripts(); ?>
 </body>

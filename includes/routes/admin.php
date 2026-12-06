@@ -31,7 +31,8 @@ route('GET', '/api/admin/stats', function () {
         'newMessages'    => $newMessages,
         'pendingReviews' => $pendingReviews,
         'pendingOrders'  => $one("SELECT COUNT(*) FROM orders WHERE order_status = 'PENDING'"),
-        'revenue'        => (float)q("SELECT COALESCE(SUM(total_amount),0) FROM orders WHERE order_status <> 'CANCELLED'")->fetchColumn(),
+        // Revenue = money actually earned: delivered orders only (pending, packed, shipped and cancelled orders are left out).
+        'revenue'        => (float)q("SELECT COALESCE(SUM(total_amount),0) FROM orders WHERE order_status = 'DELIVERED'")->fetchColumn(),
     ];
 });
 
@@ -152,6 +153,10 @@ route('PUT', '/api/admin/users/(\d+)', function (int $id) {
     }
     if ($address) {
         sync_default_address($id, $fullName, $contact ?: null, $address);
+    } else {
+        // Address cleared: remove the saved default checkout address too, so the old one is not offered again.
+        // Past orders keep their own copy of the shipping address, so nothing else is affected.
+        q('DELETE FROM addresses WHERE user_id = ? AND is_default = 1', [$id]);
     }
     audit($aid, "Updated user account #$id", 'users');
     return map_user(q('SELECT * FROM users WHERE user_id = ?', [$id])->fetch());
@@ -319,25 +324,29 @@ route('DELETE', '/api/admin/categories/(\d+)', function (int $id) {
 // ---------- Orders ----------
 route('GET', '/api/admin/orders', function () {
     admin_id();
-    $rows = q('SELECT o.*, u.full_name AS buyer_name, u.email AS buyer_email FROM orders o
-               JOIN users u ON u.user_id = o.buyer_id ORDER BY o.order_id DESC LIMIT 500')->fetchAll();
+    [$limit, $offset] = page_window(500, 1000);
+    $rows = q("SELECT o.*, u.full_name AS buyer_name, u.email AS buyer_email FROM orders o
+               JOIN users u ON u.user_id = o.buyer_id ORDER BY o.order_id DESC LIMIT $limit OFFSET $offset")->fetchAll();
     return array_map(fn($r) => map_order($r) + ['buyerName' => $r['buyer_name'], 'buyerEmail' => $r['buyer_email']], $rows);
 });
 
-// Sold line items (one row per item bought, cancelled orders left out) - used by Analytics
+// Sold line items (one row per item bought, delivered orders only) - used by Analytics
 // to work out revenue per category for any month / year the admin picks.
 route('GET', '/api/admin/sales-items', function () {
     admin_id();
-    $rows = q("SELECT o.order_id, o.order_date, oi.quantity, oi.price_at_purchase, p.category
+    [$limit, $offset] = page_window(20000, 5000);
+    $rows = q("SELECT o.order_id, o.order_date, oi.quantity, oi.price_at_purchase, p.category, p.product_id, p.item_name
                FROM order_items oi
                JOIN orders o   ON o.order_id   = oi.order_id
                JOIN products p ON p.product_id = oi.product_id
-               WHERE o.order_status <> 'CANCELLED'
-               ORDER BY o.order_date DESC LIMIT 20000")->fetchAll();
+               WHERE o.order_status = 'DELIVERED'
+               ORDER BY o.order_date DESC, oi.order_item_id DESC LIMIT $limit OFFSET $offset")->fetchAll();
     return array_map(fn($r) => [
         'orderId'         => (int)$r['order_id'],
         'orderDate'       => iso($r['order_date']),
         'category'        => $r['category'],
+        'productId'       => (int)$r['product_id'],
+        'productName'     => $r['item_name'],
         'quantity'        => (int)$r['quantity'],
         'priceAtPurchase' => (float)$r['price_at_purchase'],
     ], $rows);
@@ -346,8 +355,9 @@ route('GET', '/api/admin/sales-items', function () {
 // ---------- Audit logs ----------
 route('GET', '/api/admin/audit-logs', function () {
     admin_id();
-    $rows = q('SELECT a.*, u.full_name, u.role FROM audit_logs a
-               LEFT JOIN users u ON u.user_id = a.user_id ORDER BY a.log_id DESC LIMIT 1000')->fetchAll();
+    [$limit, $offset] = page_window(1000, 1000);
+    $rows = q("SELECT a.*, u.full_name, u.role FROM audit_logs a
+               LEFT JOIN users u ON u.user_id = a.user_id ORDER BY a.log_id DESC LIMIT $limit OFFSET $offset")->fetchAll();
     return array_map(fn($r) => [
         'logId'         => (int)$r['log_id'],
         'adminId'       => (int)$r['user_id'],   // kept so older pages still work
@@ -420,7 +430,8 @@ function admin_open_reports(array $reviewIds): array
 
 route('GET', '/api/admin/reviews', function () {
     admin_id();
-    $rows = q(admin_review_select() . ' ORDER BY r.review_id DESC LIMIT 2000')->fetchAll();
+    [$limit, $offset] = page_window(2000, 1000);
+    $rows = q(admin_review_select() . " ORDER BY r.review_id DESC LIMIT $limit OFFSET $offset")->fetchAll();
     $reports = admin_open_reports(array_map(fn($r) => (int)$r['review_id'], $rows));
     return array_map(fn($r) => admin_review_item($r, $reports[(int)$r['review_id']] ?? []), $rows);
 });

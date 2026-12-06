@@ -121,6 +121,18 @@
             return res.json();
         }
 
+        // The server sends long lists in chunks; keep asking until a short chunk comes back, so no old record is cut off.
+        async function fetchAll(url, size) {
+            size = size || 500;
+            const rows = [];
+            for (let offset = 0; ; offset += size) {
+                const part = await api(url + (url.indexOf('?') < 0 ? '?' : '&') + 'limit=' + size + '&offset=' + offset);
+                rows.push(...part);
+                if (part.length < size) break;
+            }
+            return rows;
+        }
+
         let all = [];
         let current = null;
 
@@ -154,7 +166,7 @@
         }
 
         async function load() {
-            try { all = await api('/api/admin/messages'); render(); }
+            try { all = await fetchAll('/api/admin/messages'); render(); }
             catch (e) { document.getElementById('rows').innerHTML = '<tr><td colspan="6" class="empty">Could not load messages. Make sure database/schema.sql has been imported.</td></tr>'; }
         }
 
@@ -193,6 +205,7 @@
         document.getElementById('dSend').onclick = async () => {
             const text = document.getElementById('dReply').value.trim();
             if (!text) { toast('Write a reply first.', 'error'); return; }
+            if (current.adminReply && !(await ask('This message has already been replied to. Send another reply? The customer will be emailed again.', 'Send another reply?', 'SEND'))) return;
             const btn = document.getElementById('dSend'); btn.disabled = true;
             try {
                 const m = await api('/api/admin/messages/' + current.messageId + '/reply', 'POST', { reply: text });
@@ -219,7 +232,7 @@
 
         document.getElementById('search').addEventListener('input', render);
         document.getElementById('statusFilter').addEventListener('change', render);
-        load();
+        if (token && role === 'admin') load();
     </script>
 <?php admin_scripts(); ?>
 </body>

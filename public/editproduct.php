@@ -552,8 +552,8 @@
             }
 
             const price = parseFloat(priceValue.replace(/,/g, ''));
-            if (Number.isNaN(price) || price < 0) {
-                setStatus('Please enter a valid price.', 'error');
+            if (Number.isNaN(price) || price <= 0) {
+                setStatus('Price must be more than 0.', 'error');
                 return;
             }
 
@@ -580,33 +580,8 @@
             setStatus('', '');
 
             try {
-                if (selectedImageFile) {
-                    const imageForm = new FormData();
-                    imageForm.append('image', selectedImageFile);
-
-                    const imageResponse = await fetch(`/api/products/${encodeURIComponent(productId)}/image`, {
-                        method: 'PUT',
-                        headers: buildRequestHeaders(),
-                        body: imageForm
-                    });
-
-                    if (!imageResponse.ok) {
-                        let text = await imageResponse.text();
-                        try {
-                            const json = JSON.parse(text);
-                            text = json?.message || json?.error || text;
-                        } catch (_) {
-                            // not JSON
-                        }
-                        throw new Error(text || 'Failed to upload product image.');
-                    }
-
-                    const imageUpdatedProduct = await imageResponse.json();
-                    if (imageUpdatedProduct?.imagePath) {
-                        body.imagePath = imageUpdatedProduct.imagePath;
-                    }
-                }
-
+                // Save the details first. The photo is uploaded only after they are accepted, so a rejected
+                // form can never leave a changed photo behind.
                 const response = await fetch(`/api/products/${encodeURIComponent(productId)}`, {
                     method: 'PUT',
                     headers: {
@@ -627,6 +602,30 @@
                     throw new Error(text || 'Failed to update product.');
                 }
 
+                if (selectedImageFile) {
+                    const imageForm = new FormData();
+                    imageForm.append('image', selectedImageFile);
+
+                    const imageResponse = await fetch(`/api/products/${encodeURIComponent(productId)}/image`, {
+                        method: 'PUT',
+                        headers: buildRequestHeaders(),
+                        body: imageForm
+                    });
+
+                    if (!imageResponse.ok) {
+                        let text = await imageResponse.text();
+                        try {
+                            const json = JSON.parse(text);
+                            text = json?.message || json?.error || text;
+                        } catch (_) {
+                            // not JSON
+                        }
+                        const partial = new Error('Your changes were saved, but the new photo could not be uploaded: ' + (text || 'upload failed') + ' Please choose the photo again and save.');
+                        partial.partial = true;
+                        throw partial;
+                    }
+                }
+
                 setStatus('Product updated successfully.', 'success');
                 selectedImageFile = null;
                 setTimeout(() => {
@@ -634,7 +633,7 @@
                 }, 500);
             } catch (error) {
                 console.error('Update failed', error);
-                setStatus('Unable to update product: ' + error.message, 'error');
+                setStatus(error.partial ? error.message : 'Unable to update product: ' + error.message, 'error');
             } finally {
                 saveProductButton.disabled = false;
                 saveProductButton.textContent = 'SAVE CHANGES';

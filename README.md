@@ -112,57 +112,67 @@ webdev/
 
 ## Running the System Locally (step by step)
 
-1. **Start MySQL.** Open the XAMPP Control Panel and start **MySQL** (and **Apache** if you want phpMyAdmin).
-2. **Import the database.** Open `http://localhost/phpmyadmin`. With **no database selected**, click **Import**, choose `database/schema.sql` and click **Import**. The script creates the `g5_ukyuky` database, all 17 tables, the default categories and the demo accounts and products.
-3. **Create your local configuration.** In the `includes/` folder, create a file named `config.local.php` (it is git-ignored, so it is never committed):
+The setup is the same in both options: (1) start the database, (2) import `database/schema.sql`, (3) check the configuration, (4) start the website.
 
-   ```php
-   <?php
-   define('DB_HOST', '127.0.0.1');
-   define('DB_PORT', '3306');
-   define('DB_NAME', 'g5_ukyuky');
-   define('DB_USER', 'root');
-   define('DB_PASS', '');                    // XAMPP's default root password is empty
-   define('JWT_SECRET', 'any-long-random-string');
+### Step 1: Import the database
+
+Both options use the same database file. Open `http://localhost/phpmyadmin` (or any MySQL client), choose **Import**, select `database/schema.sql`, and run it. The script creates the `g5_ukyuky` database, all 17 tables, the default categories, and optional demo data.
+
+The import is safe to run more than once: it never drops or empties a table. Tables are created only if they do not exist, and the default categories, demo accounts, and demo products are added only while their tables are still empty, so existing data is kept. To start completely fresh, drop the `g5_ukyuky` database yourself and import again.
+
+### Step 2: Choose how to run the website
+
+#### Option A: XAMPP
+
+1. **Install and start XAMPP.** Open the XAMPP Control Panel and start **Apache** and **MySQL**.
+2. **Place the project files.** Copy the contents of the project's `public/` folder into `C:\xampp\htdocs\`. Copy the project's `includes/` folder to `C:\xampp\includes\`. The `includes` folder must be beside `htdocs`, not inside the public web root, because the PHP pages load it using `../includes/`.
+3. **Import the database** (Step 1 above).
+4. **Check the configuration** (see [Configuration](#configuration)). The defaults work for a standard XAMPP install, so you only need `config.local.php` if your MySQL settings differ.
+5. **Open the system.** Visit `http://localhost/` in your browser.
+
+#### Option B: PHP's built-in development server
+
+This option runs the project from its existing folder structure without copying files into `htdocs`.
+
+1. **Install the requirements.** Make sure PHP 8+ and MySQL/MariaDB are installed, and that PHP has the `pdo_mysql` extension enabled.
+2. **Start MySQL.** Start your MySQL or MariaDB service.
+3. **Import the database** (Step 1 above).
+4. **Check the configuration** (see [Configuration](#configuration)).
+5. **Open a terminal in the project folder.** The current directory must be the folder that contains `public/`, `includes/`, and `database/`.
+6. **Start the server:**
+
+   ```bash
+   php -S 127.0.0.1:8000 -t public public/router.php
    ```
 
    `includes/config.local.php.example` shows every available setting.
 4. **Start the website.** Open a terminal in the project folder (the one that contains `public/`, `includes/` and `database/`) and run:
 
-   ```bash
-   C:\xampp\php\php.exe -S localhost:8000 -t public public/router.php
-   ```
+Stop the server by pressing `Ctrl + C` in the terminal.
 
-   (If `php` is on your PATH you can use `php -S localhost:8000 -t public public/router.php`.) Keep this terminal open while you use the site.
-5. **Open the system.** Visit `http://localhost:8000`.
+## Configuration
 
-Stop the server with `Ctrl + C`. If MySQL does not start, or you see database errors, check that MySQL is running in XAMPP.
+Default settings are in `includes/config.php`. They use host `127.0.0.1`, port `3306`, database `g5_ukyuky`, username `root`, and an empty password.
 
-## Default Demo Accounts
+To change anything, copy `includes/config.local.php.example` to `includes/config.local.php` and edit it. This file is read on every request, so no restart is needed. It is excluded from Git, so do not commit it or any production credentials. Each setting can also be given as an environment variable.
 
-| Role | Email | Username | Password |
-|---|---|---|---|
-| Administrator | `admin@ukayukay.test` | `admin` | `Admin@12345` |
-| Customer | `buyer@ukayukay.test` | `demobuyer` | `Buyer@12345` |
-
-Either the email or the username can be used to log in. The customer account cannot open the administrator pages. These are demonstration accounts only: change or remove them on a real site.
-
-## Account Rules
-
-- **Email:** must be a real-looking address; throwaway/disposable email providers are rejected.
-- **Username:** 4-20 characters; lowercase letters, numbers, `.` and `_`; starts with a letter and ends with a letter or number; no two `.`/`_` in a row.
-- **Password:** 8-72 characters with uppercase, lowercase, a number and a symbol; no spaces; not a common password; cannot contain the username or the email name.
-- Passwords are stored only as hashes (`password_hash`). All database queries use prepared statements.
+| Setting | Purpose |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Database connection, if different from the defaults. |
+| `JWT_SECRET` | Secret used to sign login tokens. **Set a unique, strong value (about 64 random characters) before deployment.** Never use the placeholder on a public server. |
+| `APP_URL` | The public website address, for example `https://your-site-address`. Recommended on hosting. |
+| `CONTACT_EMAIL` | Public support email address shown on the Contact page. |
+| `SMTP_*`, `MAIL_FROM`, `RESET_SHOW_LINK` | Password-reset email. See [Forgot Password](#forgot-password-email-setup). |
 
 ## Forgot Password (email setup)
 
-The reset works with a 6-digit code that expires in 5 minutes. A wrong code is locked after 5 attempts, and only a hash of the code is stored in the database.
+The reset works with a 6-digit code that expires in 5 minutes. A wrong code is counted, and after 5 wrong attempts the code is locked and the customer must request a new one. Only a hash of the code is stored in the database. Each account can request up to 5 codes per hour.
 
-1. The customer enters their email or username on **Forgot password**.
+1. The customer enters the email they registered with on **Forgot password**. (Usernames are not accepted here, and an email that is not registered is rejected.)
 2. The system emails a 6-digit code.
-3. The customer types the code on the same page, then chooses a new password.
+3. The customer types the code on the same page, then chooses a new password within 10 minutes.
 
-To send real email, create a dedicated Gmail account for the shop (do not use a personal account), turn on 2-Step Verification, and create an **App Password** at `myaccount.google.com/apppasswords`. Then add this to `includes/config.local.php`:
+To send real email, create a dedicated Gmail account for the shop (do not use a personal account), turn on 2-Step Verification, and create an App Password at `myaccount.google.com/apppasswords`. Then add this to `includes/config.local.php` (the examples are also in `includes/config.local.php.example`):
 
 ```php
 define('SMTP_HOST', 'smtp.gmail.com');
@@ -174,71 +184,22 @@ define('MAIL_FROM', 'your-shop-gmail@gmail.com');   // must match SMTP_USER for 
 define('APP_URL', 'https://your-site-address');     // on the hosted site; the logo in the email loads from here
 ```
 
-Restart the server after changing the file. If an email is not sent, the reason is written to the server's error log on a line starting with `[ukay-mail]`. For a demo without email, `define('RESET_SHOW_LINK', true);` shows the code on the page (testing only).
+The file is read on every request, so no restart is needed. If an email is not sent, the SMTP error is written to the server's error log on a line starting with `[ukay-mail]`, followed by a `[ukay-reset]` line. For a demo without email, add `define('RESET_SHOW_LINK', true);` to the same file and the code is shown on the page (testing only; keep it off on a real site).
 
-Free hosts such as InfinityFree block PHP `mail()` and most SMTP ports; they allow SMTP on port 587, which is why the settings above use it.
+Free hosts such as InfinityFree heavily restrict PHP `mail()` and block most outgoing ports, but they allow SMTP on port 587, which is why the settings above use it (port 465 is blocked).
 
-## Payments
+## Demo Accounts and First Login
 
-Payment is simulated for this school project. Cash on Delivery places the order directly. GCash and card details are validated, and only a masked summary (for example `Visa ending 4242`) is saved; the full card number and CVV are never sent to the server. No real money is charged.
+The demo accounts are created by `schema.sql` only when the `users` table is empty (and only if the demo-data section at the bottom of the file has not been removed).
 
-## Database Tables (17)
+Either the email or the username can be used to log in. The customer account cannot open the administrator pages. These are demonstration accounts only: change or remove them on a real site.
 
-| Table | Purpose |
-|---|---|
-| `users` | Customer and administrator accounts (hashed passwords, role, active/suspended) |
-| `password_resets` | Hashed 6-digit reset codes with expiry and attempt count |
-| `addresses` | Saved shipping addresses of customers |
-| `categories` | Product categories managed by the admin |
-| `products` | Items for sale (price, stock, size, condition, status, image) |
-| `product_extra_categories` | Additional categories for a product |
-| `cart_items` | Items in each customer's shopping cart |
-| `orders` | Orders placed by customers (status, total, shipping, payment summary, voucher) |
-| `order_items` | Line items of each order with the price at purchase time |
-| `shipments` | Delivery tracking, one per order |
-| `reviews` | Product reviews from verified buyers, with moderation status |
-| `review_reports` | Reports of inappropriate reviews |
-| `vouchers` | Discount codes created by the admin |
-| `voucher_redemptions` | Which order used which voucher |
-| `notifications` | In-app notifications for customers and admins |
-| `contact_messages` | Messages from the Contact page and the admin's replies |
-| `audit_logs` | Record of administrator and customer actions |
+Log in on the login page. The administrator account opens the admin portal; the customer account cannot access it.
 
-## Entity Relationship Diagram
+## Before Going Live
 
-```mermaid
-erDiagram
-    users ||--o{ addresses : has
-    users ||--o{ password_resets : requests
-    users ||--o{ cart_items : has
-    users ||--o{ orders : places
-    users ||--o{ reviews : writes
-    users ||--o{ review_reports : files
-    users ||--o{ notifications : receives
-    users ||--o{ audit_logs : performs
-    users ||--o{ contact_messages : sends
-    users ||--o{ voucher_redemptions : uses
-    products ||--o{ cart_items : "is in"
-    products ||--o{ order_items : "is sold as"
-    products ||--o{ reviews : receives
-    products ||--o{ product_extra_categories : "also in"
-    orders ||--|{ order_items : contains
-    orders ||--o| shipments : "is tracked by"
-    orders ||--o{ voucher_redemptions : applies
-    orders ||--o{ reviews : "verifies"
-    vouchers ||--o{ voucher_redemptions : "is redeemed in"
-    reviews ||--o{ review_reports : "is reported by"
-```
-
-`products.category` stores the category name from `categories` (no foreign key), so renaming a category also renames it on its products.
-
-## Configuration Notes
-
-- Database settings can be set in `includes/config.local.php` or through environment variables: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASS`.
-- Set a unique, strong `JWT_SECRET` before deployment. Do not use the development placeholder secret on a public server.
-- `CONTACT_EMAIL` sets the public support email address.
-- **Never commit `config.local.php`** (database password, JWT secret, email App Password). Keep `config.local.php.example` free of real values.
-
-## Important Database Warning
-
-`database/schema.sql` is the project's complete database setup file. It drops and recreates the application's tables before rebuilding them. **Importing it again will erase existing application data.** Export or back up the database before importing the file into a database that already contains records.
+- Change or delete the demo accounts and demo products.
+- Set a unique `JWT_SECRET` and the real `APP_URL`.
+- Configure SMTP so password-reset emails are delivered, and make sure `RESET_SHOW_LINK` is off.
+- Keep `includes/` outside the public web root.
+- Back up the database regularly.

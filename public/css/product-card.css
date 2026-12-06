@@ -1,0 +1,204 @@
+/* ==========================================================================
+   SHARED PRODUCT CARD  (Discovery page format)
+   Used by: discoverypage.php (all products) and index.php (New Arrivals).
+   One card, one hover: dark name tag + zoom dot on top, price + ADD TO CART
+   along the bottom. Built by js/product-card.js.
+   ========================================================================== */
+
+/* ---------- Card ---------- */
+.discovery-product-card {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    cursor: pointer;
+    background: #f3f3f3;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.discovery-product-card .discovery-product-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* ---------- Hover overlay ---------- */
+.discovery-product-card .item-hover-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.15);
+    opacity: 0;
+    transition: opacity 0.3s;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px;
+    box-sizing: border-box;
+    z-index: 1;
+}
+
+.discovery-product-card:hover .item-hover-overlay,
+.discovery-product-card:focus-visible .item-hover-overlay,
+.discovery-product-card:focus-within .item-hover-overlay {
+    opacity: 1;
+}
+
+.discovery-product-card:focus-visible {
+    outline: 3px solid #fbce60;
+    outline-offset: 2px;
+}
+
+.discovery-product-card .ov-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.discovery-product-card .ov-name {
+    background: #1a1a1a;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 6px 10px;
+    text-transform: uppercase;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.discovery-product-card .ov-zoom {
+    flex: 0 0 auto;
+    background: #fff;
+    color: #000;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 13px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.discovery-product-card .ov-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.discovery-product-card .ov-price {
+    background: #1a1a1a;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+}
+
+.discovery-product-card .btn-add-cart-action {
+    background: #fff;
+    color: #000;
+    border: 1px solid #1a1a1a;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, color 0.2s;
+}
+
+.discovery-product-card .btn-add-cart-action:hover,
+.discovery-product-card .btn-add-cart-action:focus-visible {
+    background: #fbce60;
+    color: #000;
+}
+
+/* ---------- NEW badge ---------- */
+.discovery-product-card .new-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    background: #fbce60;
+    color: #000;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 5px 9px;
+    pointer-events: none;
+}
+
+/* On cards with a NEW badge, drop the name tag below the badge so neither covers the other
+   (desktop hover layout only; phones show a bottom strip, so nothing overlaps there) */
+@media (min-width: 641px) {
+    .discovery-product-card .new-badge ~ .item-hover-overlay .ov-top { margin-top: 26px; }
+}
+
+/* ---------- Shared product grid ---------- */
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    width: 100%;
+    box-sizing: border-box;
+    align-items: start;
+}
+
+.product-grid > .grid-message {
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+    .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+}
+
+@media (max-width: 640px) {
+    .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+    /* phones: compact, always-visible info strip at the bottom */
+    .discovery-product-card .new-badge { top: 6px; left: 6px; font-size: 9px; padding: 4px 7px; }
+    .discovery-product-card .item-hover-overlay { background: transparent; padding: 0; justify-content: flex-end; }
+    .discovery-product-card .ov-top { display: block; }
+    .discovery-product-card .ov-zoom { display: none; }
+    .discovery-product-card .ov-name { font-size: 10px; padding: 6px 8px; letter-spacing: 0.02em; }
+    .discovery-product-card .ov-bottom { box-shadow: none; }
+    .discovery-product-card .ov-price { font-size: 11px; padding: 0 6px; min-height: 36px; }
+    .discovery-product-card .btn-add-cart-action { font-size: 10px; padding: 0 4px; min-height: 36px; line-height: 1.1; }
+}
+
+/* touch screens have no hover, so the info strip is always shown */
+@media (hover: none) {
+    .discovery-product-card .item-hover-overlay { opacity: 1; }
+}
+
+/* ---------- Loading skeleton (same 4:5 shape as a card) ---------- */
+.product-skeleton {
+    aspect-ratio: 4 / 5;
+    background: linear-gradient(100deg, #efede2 30%, #f8f6ea 50%, #efede2 70%);
+    background-size: 200% 100%;
+    animation: ukSkeleton 1.3s ease-in-out infinite;
+}
+
+@keyframes ukSkeleton {
+    from { background-position: 100% 0; }
+    to   { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .product-skeleton { animation: none; }
+    .discovery-product-card .item-hover-overlay { transition: none; }
+}

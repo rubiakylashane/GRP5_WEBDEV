@@ -220,9 +220,17 @@
             renderRows(filtered);
         }
 
+        // A 401 means the login has expired (a 403 here can be a normal rule, e.g. "Admin accounts cannot be modified").
+        function sessionExpired() {
+            window.ukayToast('Your session has expired. Please log in again.', {type:'error'});
+            window.location.href = './login.php?next=' + encodeURIComponent('./admincustomers.php');
+            return new Error('auth');
+        }
+
         async function fetchUsers() {
             const url = '/api/admin/users';   // all users (customers + admins)
             const res = await fetch(url, { headers: authHeader() });
+            if (res.status === 401) throw sessionExpired();
             if (!res.ok) throw new Error('Failed to load users');
             allUsers = await res.json();
             applyClientFilter();
@@ -237,7 +245,8 @@
             const url = '/api/admin/users/' + userId + '/status?isActive=' + isActive;
             try {
                 const res = await fetch(url, { method: 'PUT', headers: authHeader() });
-                if (!res.ok) throw new Error('Failed to update account status.');
+                if (res.status === 401) throw sessionExpired();
+                if (!res.ok) throw new Error((await res.text()) || 'Failed to update account status.');
                 window.ukayToast(isActive ? 'User account reactivated.' : 'User account deactivated.');
                 await fetchUsers();
             } catch (error) {
@@ -297,6 +306,7 @@
                     headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
                     body: JSON.stringify(body)
                 });
+                if (res.status === 401) throw sessionExpired();
                 if (!res.ok) throw new Error((await res.text()) || 'Could not save the user.');
                 closeModal();
                 window.ukayToast(creating ? 'User added.' : 'User updated.');
@@ -323,7 +333,7 @@
         document.getElementById('statusFilter').addEventListener('change', applyClientFilter);
         document.getElementById('roleFilter').addEventListener('change', applyClientFilter);
 
-        fetchUsers().catch(() => {
+        if (token && role === 'admin') fetchUsers().catch(() => {
             document.getElementById('userRows').innerHTML = '<tr><td colspan="6" class="empty">Could not load users.</td></tr>'; window.ukayToast('Could not load user records.', {type:'error'});
         });
     </script>

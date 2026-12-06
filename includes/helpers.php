@@ -88,6 +88,15 @@ function qs_int(string $key): ?int
     return (isset($_GET[$key]) && ctype_digit((string)$_GET[$key])) ? (int)$_GET[$key] : null;
 }
 
+// ?limit=&offset= for the admin list endpoints. With no limit given the old fixed cap ($default) applies,
+// so a page that does not ask for more keeps working exactly as before.
+function page_window(int $default, int $max): array
+{
+    $limit = max(1, min(qs_int('limit') ?? $default, $max));
+    $offset = qs_int('offset') ?? 0;
+    return [$limit, $offset];
+}
+
 function qs_bool(string $key): bool
 {
     $v = strtolower((string)($_GET[$key] ?? ''));

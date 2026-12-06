@@ -102,18 +102,29 @@
         .loader { text-align:center; padding:30px; color:#666; }
         .empty-cart { text-align:center; padding:40px; }
 
-        /* Order success dialog */
-        #orderSuccessDialog { position:fixed; inset:0; margin:auto; width:min(420px, calc(100% - 32px)); max-height:calc(100% - 32px); overflow:auto; border:0; border-radius:12px; padding:32px 24px; background:#faf9ee; color:#171717; text-align:center; box-shadow:0 16px 60px rgba(0,0,0,.25); }
-        #orderSuccessDialog::backdrop { background:rgba(0,0,0,.6); }
-        .order-success-icon { display:grid; place-items:center; width:68px; height:68px; margin:0 auto 20px; border-radius:50%; background:#fbce60; font-size:30px; }
-        #orderSuccessDialog h2 { font-size:22px; line-height:1.3; margin-bottom:12px; }
-        #orderSuccessDialog p { font-size:14px; line-height:1.6; color:#555; }
-        .order-success-number { background:#efede2; padding:14px; margin:20px 0; border-radius:6px; overflow-wrap:anywhere; }
-        .order-success-number span { display:block; font-size:11px; letter-spacing:1px; margin-bottom:6px; }
-        .order-success-number strong { font-size:20px; }
-        #orderSuccessDialog .order-success-link { display:block; padding:14px 10px; margin-top:10px; border:1px solid #171717; border-radius:4px; font-size:13px; font-weight:700; text-decoration:none; color:#171717; }
-        #orderSuccessDialog .order-success-primary { background:#171717; color:white; }
-        #orderSuccessDialog .order-success-link:focus-visible { outline:3px solid #b58100; outline-offset:3px; }
+        /* Order success dialog (matches the site's confirmation notices) */
+        #orderSuccessDialog { position:fixed; inset:0; margin:auto; width:min(420px, calc(100% - 32px)); max-height:calc(100% - 32px); overflow:auto; border:0; border-radius:10px; padding:0; background:#fff; color:#111; text-align:left; box-shadow:0 24px 60px rgba(0,0,0,.32); font-family:Inter,Arial,sans-serif; }
+        #orderSuccessDialog[open] { animation:orderSuccessIn .28s ease-out; }
+        #orderSuccessDialog[open]::backdrop { animation:orderSuccessFade .28s ease-out; }
+        #orderSuccessDialog::backdrop { background:rgba(0,0,0,.55); }
+        @keyframes orderSuccessIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+        @keyframes orderSuccessFade { from { opacity:0; } to { opacity:1; } }
+        .order-success-bar { height:6px; background:#fbce60; }
+        .order-success-body { padding:30px 32px 32px; }
+        .order-success-eyebrow { margin:0 0 10px; font-size:11px; font-weight:800; letter-spacing:.16em; color:#8a6a00; }
+        #orderSuccessDialog h2 { margin:0 0 10px; font-size:24px; font-weight:800; letter-spacing:.01em; line-height:1.25; }
+        #orderSuccessDialog p.order-success-text { margin:0; font-size:14px; line-height:1.65; color:#555; }
+        .order-success-number { margin:24px 0 26px; padding:16px 18px; background:#faf9ee; border:1px solid #ece7cf; border-left:4px solid #fbce60; border-radius:6px; overflow-wrap:anywhere; }
+        .order-success-number span { display:block; margin-bottom:4px; font-size:10px; font-weight:800; letter-spacing:.14em; color:#777; }
+        .order-success-number strong { font-size:22px; font-weight:800; letter-spacing:.04em; color:#111; }
+        .order-success-actions { display:grid; gap:10px; }
+        #orderSuccessDialog .order-success-link { display:block; padding:14px 16px; border:1px solid #000; border-radius:4px; background:#fff; color:#000; font:800 12px Inter,Arial,sans-serif; letter-spacing:.1em; text-align:center; text-decoration:none; cursor:pointer; transition:background .15s,color .15s,border-color .15s; }
+        #orderSuccessDialog .order-success-link:hover { background:#f2f2f2; }
+        #orderSuccessDialog .order-success-primary { background:#000; color:#fff; }
+        #orderSuccessDialog .order-success-primary:hover, #orderSuccessDialog .order-success-primary:active { background:#fbce60; color:#000; }
+        #orderSuccessDialog .order-success-link:focus-visible { outline:2px solid #fbce60; outline-offset:2px; }
+        @media (max-width:420px) { .order-success-body { padding:24px 20px 24px; } #orderSuccessDialog h2 { font-size:21px; } }
+        @media (prefers-reduced-motion:reduce) { #orderSuccessDialog[open], #orderSuccessDialog[open]::backdrop { animation:none; } }
 
         /* ---------- RESPONSIVE ---------- */
         .checkout-left, .checkout-right, .item-meta, .address-info, .shipping-label { min-width:0; }
@@ -334,12 +345,17 @@
     </div>
 
     <dialog id="orderSuccessDialog" aria-labelledby="orderSuccessTitle" aria-describedby="orderSuccessDescription">
-        <div class="order-success-icon" aria-hidden="true"><i class="fa-solid fa-check"></i></div>
-        <h2 id="orderSuccessTitle">ORDER PLACED SUCCESSFULLY!</h2>
-        <p id="orderSuccessDescription">Thank you for shopping with Uky Uky! Your order has been successfully placed.</p>
-        <div class="order-success-number"><span>ORDER NUMBER</span><strong id="orderSuccessNumber"></strong></div>
-        <a class="order-success-link order-success-primary" href="./ordermanagement.php" autofocus>VIEW MY ORDERS</a>
-        <a class="order-success-link" href="./index.php">CONTINUE SHOPPING</a>
+        <div class="order-success-bar" aria-hidden="true"></div>
+        <div class="order-success-body">
+            <p class="order-success-eyebrow">ORDER CONFIRMATION</p>
+            <h2 id="orderSuccessTitle">Order Placed Successfully</h2>
+            <p class="order-success-text" id="orderSuccessDescription">Thank you for your purchase. Your order has been received and is now being processed. Please keep the order number below for your reference.</p>
+            <div class="order-success-number"><span>ORDER NUMBER</span><strong id="orderSuccessNumber"></strong></div>
+            <div class="order-success-actions">
+                <a class="order-success-link order-success-primary" href="./ordermanagement.php" autofocus>VIEW MY ORDERS</a>
+                <a class="order-success-link" href="./index.php">CONTINUE SHOPPING</a>
+            </div>
+        </div>
     </dialog>
 
     <script src="./js/jquery-3.6.0.min.js"></script>

@@ -109,6 +109,48 @@ function normalize_username(string $u): string
     return strtolower(trim($u));
 }
 
+// ---------- Names: letters only (no numbers), a real minimum, not just spaces or symbols ----------
+const NAME_SUFFIXES = ['jr', 'sr', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
+
+function name_part_problem(string $label, ?string $v, bool $required, int $minLetters = 2): ?string
+{
+    $v = trim((string)$v);
+    if ($v === '') {
+        return $required ? "$label is required." : null;
+    }
+    if (preg_match('/\d/u', $v)) {
+        return "$label cannot contain numbers.";
+    }
+    if (!preg_match('/^\p{L}[\p{L}\p{M}\'’.\- ]*$/u', $v)) {
+        return "$label can only use letters, spaces, apostrophes, hyphens and periods, and must start with a letter.";
+    }
+    if (preg_match_all('/\p{L}/u', $v) < $minLetters) {
+        return "$label must have at least $minLetters letters.";
+    }
+    if (preg_match('/[\'’.\-]{2,}/u', $v)) {
+        return "$label has repeated punctuation.";
+    }
+    if (preg_match('/(\p{L})\1{3,}/iu', $v)) {
+        return "$label does not look like a real name.";
+    }
+    return null;
+}
+
+function suffix_problem(?string $v): ?string
+{
+    $v = trim((string)$v);
+    if ($v === '') {
+        return null;
+    }
+    return in_array(strtolower(rtrim($v, '.')), NAME_SUFFIXES, true) ? null : 'Suffix must be like Jr., Sr., II, III or IV.';
+}
+
+// A whole name typed in one box (profile page): same rules.
+function full_name_problem(string $v): ?string
+{
+    return name_part_problem('Full name', $v, true, 2);
+}
+
 function check_username(string $u, bool $allowReserved = false): void
 {
     // 4-20 chars, starts with a letter, ends with a letter/number, only . and _ in between (never two in a row)
@@ -154,6 +196,22 @@ function sync_default_address(int $userId, string $fullName, ?string $phone, ?st
         [$userId, $fullName, $phone, $street, $zip]);
 }
 
+// Live "is it free?" check used by the Create Account page (username / email).
+route('GET', '/api/auth/check-availability', function () {
+    $out = [];
+    $u = strtolower(trim((string)($_GET['username'] ?? '')));
+    if ($u !== '') {
+        require_username_column();
+        $reserved = in_array($u, RESERVED_USERNAMES, true);
+        $out['username'] = ['available' => !$reserved && !username_taken($u), 'reserved' => $reserved];
+    }
+    $e = strtolower(trim((string)($_GET['email'] ?? '')));
+    if ($e !== '') {
+        $out['email'] = ['available' => !q('SELECT 1 FROM users WHERE email = ?', [$e])->fetch()];
+    }
+    return $out;
+});
+
 route('POST', '/api/auth/register', function () {
     $b = body_json();
     $email = strtolower(str_field($b, 'email', 150, true));
@@ -169,6 +227,15 @@ route('POST', '/api/auth/register', function () {
     }
     if (!$fullName) {
         fail(400, 'Full name is required.');
+    }
+    // Check each part so the message says exactly which one is wrong
+    $problem = name_part_problem('First name', str_field($b, 'firstName', 50), isset($b['firstName']))
+        ?? name_part_problem('Middle name', str_field($b, 'middleName', 50), false, 1)
+        ?? name_part_problem('Last name', str_field($b, 'lastName', 50), isset($b['lastName']))
+        ?? suffix_problem(str_field($b, 'suffix', 10))
+        ?? full_name_problem($fullName);
+    if ($problem) {
+        fail(400, $problem);
     }
     if ($problem = email_problem($email)) {
         fail(400, $problem);
@@ -286,6 +353,9 @@ route('PUT', '/api/profile/(\d+)', function (int $id) {
     $params = [];
     if (array_key_exists('fullName', $b)) {
         $v = clean_text(str_field($b, 'fullName', 150, true));
+        if ($problem = full_name_problem((string)$v)) {
+            fail(400, $problem);
+        }
         $sets[] = 'full_name = ?';
         $params[] = $v;
     }
@@ -527,12 +597,11 @@ function find_reset_user(string $login): ?array
     if ($login === '') {
         return null;
     }
+    // Password reset works with the registered email only (usernames are not accepted).
     if (strpos($login, '@') === false) {
-        require_username_column();
+        return null;
     }
-    $row = strpos($login, '@') !== false
-        ? q('SELECT * FROM users WHERE email = ?', [$login])->fetch()
-        : q('SELECT * FROM users WHERE username = ?', [$login])->fetch();
+    $row = q('SELECT * FROM users WHERE email = ?', [$login])->fetch();
     return ($row && (int)$row['is_active'] === 1) ? $row : null;
 }
 
@@ -549,7 +618,7 @@ function find_valid_reset(string $token): array
     return $row;
 }
 
-// Step 1: email OR username -> a 6-digit code by email. The answer is always the same, so nobody can use this to find out who has an account.
+// Step 1: registered email -> a 6-digit code by email. An email that is not registered is rejected with an error and no code is sent.
 route('POST', '/api/auth/forgot-password', function () {
     $b = body_json();
     $login = strtolower((string)str_field($b, array_key_exists('login', $b) ? 'login' : 'email', 150, true));
@@ -557,7 +626,7 @@ route('POST', '/api/auth/forgot-password', function () {
 
     $row = find_reset_user($login);
     if (!$row) {
-        return $reply;
+        fail(404, 'This email address is not registered. Please enter the email you used to sign up.');
     }
     $recent = (int)q('SELECT COUNT(*) FROM password_resets WHERE user_id = ? AND created_at >= ?',
         [$row['user_id'], date('Y-m-d H:i:s', time() - 3600)])->fetchColumn();
