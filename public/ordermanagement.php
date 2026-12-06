@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Purchases | Uky Uky</title>
@@ -237,7 +237,7 @@
 
     <header class="navbar">
         <div style="display: flex; align-items: center; gap: 30px;">
-            <img src="./images/logo.png" style="height: 36px; width: auto; cursor:pointer;" alt="Logo" onclick="window.location.href='./index.php'">
+            <img src="./images/LOGO.png" style="height: 36px; width: auto; cursor:pointer;" alt="Logo" onclick="window.location.href='./index.php'">
         </div>
         <div data-notif-mount style="display: flex; align-items: center; gap: 24px;">
             <button class="nav-icon-btn" aria-label="Home" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>

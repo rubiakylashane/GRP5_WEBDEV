@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FAQs | Uky Uky</title>
@@ -15,7 +15,7 @@
 
     <header class="navbar solid-bg">
         <div class="nav-left">
-            <a href="./index.php"><img src="./images/logo.png" alt="Uky Uky" class="brand-logo"></a>
+            <a href="./index.php"><img src="./images/LOGO.png" alt="Uky Uky" class="brand-logo"></a>
         </div>
         <div class="nav-right">
             <a href="./index.php" class="icon-btn" aria-label="Home"><i class="fa-solid fa-house"></i></a>

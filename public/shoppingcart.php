@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Shopping Cart | Uky Uky</title>
@@ -114,7 +114,7 @@
     <header class="navbar" style="background-color: rgba(36, 36, 36, 0.50); backdrop-filter: blur(8px); position: fixed; top: 0; left: 0; width: 100%; height: 90px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; box-sizing: border-box; z-index: 9999;">
         <div class="nav-left" style="display: flex; align-items: center; gap: 30px;">
             <button onclick="window.location.href='./discoverypage.php'" style="background:none; border:none; color:white; font-size:20px; cursor:pointer;"><i class="fa-solid fa-magnifying-glass"></i></button>
-            <img src="./images/logo.png" style="height: 36px; width: auto; cursor:pointer;" onclick="window.location.href='./index.php'" alt="Logo">
+            <img src="./images/LOGO.png" style="height: 36px; width: auto; cursor:pointer;" onclick="window.location.href='./index.php'" alt="Logo">
         </div>
         <div class="nav-right" style="display: flex; align-items: center; gap: 24px;">
             <button onclick="window.location.href='./index.php'" style="color:white; background:none; border:none; font-size:20px; cursor:pointer;"><i class="fa-solid fa-house"></i></button>

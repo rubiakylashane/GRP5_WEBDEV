@@ -105,7 +105,7 @@
     logoImg.onerror = function () {
       if (this.dataset.triedFallback !== '1') {
         this.dataset.triedFallback = '1';
-        this.src = './images/logo.png';
+        this.src = './images/LOGO.png';
       } else {
         this.style.display = 'none';
       }

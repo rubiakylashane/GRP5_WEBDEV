@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home | Uky Uky</title>
@@ -29,7 +29,7 @@
                 <input type="text" id="searchInputField" class="search-input" placeholder="Search items...">
             </div>
             
-            <a href="./index.php" class="brand-link" aria-label="Uky Uky - go to the homepage" title="Home"><img src="./images/logo.png" alt="Uky Uky" class="brand-logo"></a>
+            <a href="./index.php" class="brand-link" aria-label="Uky Uky - go to the homepage" title="Home"><img src="./images/LOGO.png" alt="Uky Uky" class="brand-logo"></a>
         </div>
         <div class="nav-right">
             <button class="icon-btn home-trigger" aria-label="Home" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>

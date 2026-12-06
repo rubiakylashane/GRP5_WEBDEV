@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Product Review | Uky Uky</title>
@@ -94,7 +94,7 @@
 <header class="navbar">
     <div class="nav-left">
         <button class="icon-btn" type="button"><i class="fa-solid fa-magnifying-glass"></i></button>
-        <a href="index.php"><img src="./images/logo.png" class="brand-logo" alt="Uky Uky"></a>
+        <a href="index.php"><img src="./images/LOGO.png" class="brand-logo" alt="Uky Uky"></a>
     </div>
 
     <div class="nav-right">

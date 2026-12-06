@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/png" href="./images/logo.png">
+    <link rel="icon" type="image/png" href="./images/LOGO.png">
     <meta charset="utf-8" />
     <meta name="viewport" content="initial-scale=1, width=device-width" />
     <title>Checkout | Uky Uky</title>
@@ -188,7 +188,7 @@
     <header>
         <div style="display:flex;align-items:center;gap:20px;">
             <button class="nav-btn" onclick="window.location.href='./index.php'"><i class="fa-solid fa-magnifying-glass"></i></button>
-            <img src="./images/logo.png" style="height:36px;cursor:pointer;" alt="Logo" onclick="window.location.href='./index.php'">
+            <img src="./images/LOGO.png" style="height:36px;cursor:pointer;" alt="Logo" onclick="window.location.href='./index.php'">
         </div>
         <div data-notif-mount style="display:flex;align-items:center;gap:20px;">
             <button class="nav-btn" onclick="window.location.href='./index.php'"><i class="fa-solid fa-house"></i></button>
