@@ -212,7 +212,16 @@
         '.ukn-del{position:absolute;top:8px;right:8px;background:none;border:0;color:#aaa;font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:4px}' +
         '.ukn-del:hover{color:#000;background:#eee}' +
         '.ukn-empty{padding:34px 16px;text-align:center;color:#777;font-size:13px}' +
-        '@media (max-width:520px){.ukn-panel{position:fixed;left:8px;right:8px;top:80px;width:auto;max-width:none}}';
+        '@media (max-width:520px){.ukn-panel{position:fixed;left:8px;right:8px;top:80px;width:auto;max-width:none}}' +
+        /* Same text sizes everywhere (page styles like ".navbar button{font-size:18px}" must not leak into the panel) */
+        '.ukn-panel{-webkit-text-size-adjust:100%;text-size-adjust:100%}' +
+        '.ukn-panel .ukn-head strong{font-size:14px!important}' +
+        '.ukn-panel .ukn-tools button{font-size:12px!important;font-weight:700!important;line-height:1.2!important}' +
+        '.ukn-panel .ukn-title{font-size:13px!important;line-height:1.3!important}' +
+        '.ukn-panel .ukn-msg{font-size:13px!important}' +
+        '.ukn-panel .ukn-time{font-size:11px!important}' +
+        '.ukn-panel .ukn-del{font-size:18px!important}' +
+        '.ukn-panel .ukn-empty{font-size:13px!important}';
 
     function svgBell() {
         return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +

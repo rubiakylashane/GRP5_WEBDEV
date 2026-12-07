@@ -234,7 +234,9 @@ function assert_order_access(array $o, array $u): void
 
 route('GET', '/api/orders/customer/(\d+)', function (int $uid) {
     require_self($uid, true);
-    return array_map('map_order', q('SELECT * FROM orders WHERE buyer_id = ? ORDER BY order_id DESC', [$uid])->fetchAll());
+    $rows = q('SELECT * FROM orders WHERE buyer_id = ? ORDER BY order_id DESC', [$uid])->fetchAll();
+    $n = count($rows);   // newest first, so the newest order has the highest number and the oldest is #1
+    return array_map(fn($r, $i) => map_order($r, $n - $i), $rows, array_keys($rows));
 });
 
 route('GET', '/api/orders/(\d+)/items', function (int $id) {

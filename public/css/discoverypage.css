@@ -234,7 +234,7 @@ body { background-color: var(--bg-cream, #faf9ee); }
     position: relative;
     aspect-ratio: 4 / 5;           /* every image the same size */
     overflow: hidden;
-    background: var(--dc-sand);
+    background: #eee8d6;   /* warm sand behind the photo: white studio backgrounds blend into it instead of showing as plain white */
 }
 .dc-img {
     display: block;
@@ -242,6 +242,7 @@ body { background-color: var(--bg-cream, #faf9ee); }
     height: 100%;
     object-fit: cover;
     object-position: center;
+    mix-blend-mode: multiply;   /* white background of the photo takes the colour of the card */
     transition: transform 0.35s ease;
 }
 .dc-card:hover .dc-img { transform: scale(1.04); }

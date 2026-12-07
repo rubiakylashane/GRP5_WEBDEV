@@ -489,11 +489,19 @@ function notification_link(array $r, string $role): ?string
 
 function map_notification(array $r, string $role): array
 {
+    // Customers see their own order number ("Order #2"), not the store-wide id. Admins keep the real order id.
+    $orderNo = null;
+    $message = $r['message'];
+    if ($r['related_order_id'] !== null && $role !== 'admin') {
+        $orderNo = buyer_order_no((int)$r['user_id'], (int)$r['related_order_id']);
+        $message = preg_replace('/#' . (int)$r['related_order_id'] . '\b/', '#' . $orderNo, (string)$message);
+    }
     return [
         'notificationId' => (int)$r['notification_id'],
         'title'          => $r['title'],
-        'message'        => $r['message'],
+        'message'        => $message,
         'relatedOrderId' => $r['related_order_id'] !== null ? (int)$r['related_order_id'] : null,
+        'relatedOrderNo' => $orderNo ?? ($r['related_order_id'] !== null ? (int)$r['related_order_id'] : null),
         'isRead'         => (int)$r['is_read'] === 1,
         'link'           => notification_link($r, $role),
         'createdAt'      => iso($r['created_at']),

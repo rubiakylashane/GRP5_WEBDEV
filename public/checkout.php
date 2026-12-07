@@ -37,7 +37,10 @@
         .address-full { font-size:13px; color:#555; }
         .address-select { margin-top:12px; width:100%; padding:10px; border:1px solid #ddd; border-radius:4px; font-family:'Inter'; font-size:13px; }
         .address-form { margin-top:14px; display:none; flex-direction:column; gap:10px; }
-        .address-form input { padding:10px; border:1px solid #ddd; border-radius:4px; font-family:'Inter'; font-size:13px; }
+        .address-form input, .address-form select { padding:10px; border:1px solid #ddd; border-radius:4px; font-family:'Inter'; font-size:13px; background:#fff; }
+        .address-form select:disabled { background:#f5f5f5; color:#999; cursor:not-allowed; }
+        .address-form .field-bad { border-color:#d93025; }
+        .address-form-error { color:#d93025; font-size:12px; font-weight:600; min-height:0; }
         .btn-sm { padding:8px 16px; border:none; border-radius:4px; font-size:12px; font-weight:700; cursor:pointer; }
         .btn-yellow { background:#fbce60; color:#000; }
         .btn-outline { background:white; border:1px solid #ccc; color:#333; }
@@ -129,7 +132,7 @@
         /* ---------- RESPONSIVE ---------- */
         .checkout-left, .checkout-right, .item-meta, .address-info, .shipping-label { min-width:0; }
         .item-name, .address-full, .address-name { overflow-wrap:anywhere; }
-        .address-form input, .address-select { width:100%; }
+        .address-form input, .address-form select, .address-select { width:100%; }
 
         /* Tablet: stack the form sections and the order summary */
         @media (max-width: 900px) {
@@ -160,7 +163,7 @@
             .shipping-label, .payment-name { font-size:13px; }
 
             /* 16px inputs stop iOS from zooming the page when a field is tapped */
-            .address-form input, .address-select, .voucher-form input, .pay-field input { font-size:16px; }
+            .address-form input, .address-form select, .address-select, .voucher-form input, .pay-field input { font-size:16px; }
             .pay-panel { padding:14px 12px; }
             .address-form > div { flex-wrap:wrap; }
             .btn-sm { padding:10px 16px; }
@@ -209,13 +212,17 @@
                     <div class="loader"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading address...</div>
                 </div>
                 <div id="newAddressForm" class="address-form">
-                    <input type="text" id="addrName" placeholder="Full Name">
-                    <input type="text" id="addrPhone" placeholder="Phone Number">
-                    <input type="text" id="addrStreet" placeholder="Street, Barangay, City, Province">
-                    <input type="text" id="addrZip" placeholder="ZIP Code">
+                    <input type="text" id="addrName" placeholder="Full Name" autocomplete="name">
+                    <input type="text" id="addrPhone" placeholder="Contact Number (09XXXXXXXXX)" inputmode="numeric" maxlength="11" autocomplete="tel">
+                    <input type="text" id="addrStreet" placeholder="House No. / Street, Subdivision" autocomplete="address-line1">
+                    <select id="addrProvince"><option value="">Loading provinces...</option></select>
+                    <select id="addrCity" disabled><option value="">Select province first</option></select>
+                    <select id="addrBarangay" disabled><option value="">Select city / municipality first</option></select>
+                    <input type="text" id="addrZip" placeholder="ZIP Code (4 digits)" inputmode="numeric" maxlength="4" autocomplete="postal-code">
+                    <div id="addrFormError" class="address-form-error" role="alert"></div>
                     <div style="display:flex;gap:8px;">
                         <button class="btn-sm btn-yellow" onclick="saveNewAddress()">Save Address</button>
-                        <button class="btn-sm btn-outline" onclick="document.getElementById('newAddressForm').style.display='none'">Cancel</button>
+                        <button class="btn-sm btn-outline" onclick="document.getElementById('newAddressForm').style.display='none'; resetAddressForm();">Cancel</button>
                     </div>
                 </div>
             </div>
@@ -517,33 +524,196 @@
             renderAddresses();
         }
 
+        /* ---- Address form: Province -> City / Municipality -> Barangay (same data source as the registration page) ----
+           Official Philippine Standard Geographic Code (PSGC) API. If it can't be reached, the affected
+           dropdowns turn into normal text boxes so an address can still be added. */
+        const PSGC_API = 'https://psgc.gitlab.io/api';
+        const NCR_CODE = '130000000';
+        const psgcCache = {};
+        const ADDR_IDS = { province: 'addrProvince', city: 'addrCity', barangay: 'addrBarangay' };
+        const ADDR_TEXT = {
+            province: ['Select province', 'Province'],
+            city: ['Select city / municipality', 'City / Municipality'],
+            barangay: ['Select barangay', 'Barangay']
+        };
+        let provincesLoaded = false;
+
+        function addrEl(key) { return document.getElementById(ADDR_IDS[key]); }
+
+        async function psgcGet(path) {
+            if (psgcCache[path]) return psgcCache[path];
+            const res = await fetch(PSGC_API + path);
+            if (!res.ok) throw new Error('PSGC ' + res.status);
+            const data = await res.json();
+            if (!Array.isArray(data) || !data.length) throw new Error('PSGC empty');
+            psgcCache[path] = data;
+            return data;
+        }
+
+        function lockAddrSelect(key, text) {
+            const sel = addrEl(key);
+            if (!sel || sel.tagName !== 'SELECT') return;
+            sel.innerHTML = '';
+            sel.add(new Option(text, ''));
+            sel.value = '';
+            sel.disabled = true;
+        }
+
+        function fillAddrSelect(key, items) {
+            const sel = addrEl(key);
+            sel.innerHTML = '';
+            sel.add(new Option(ADDR_TEXT[key][0], ''));
+            items.slice().sort((x, y) => x.name.localeCompare(y.name)).forEach(function (item) {
+                const opt = new Option(item.name, item.name);
+                opt.dataset.code = item.code;
+                sel.add(opt);
+            });
+            sel.disabled = false;
+        }
+
+        function addrCode(key) {
+            const sel = addrEl(key);
+            const opt = sel && sel.selectedOptions ? sel.selectedOptions[0] : null;
+            return opt ? (opt.dataset.code || '') : '';
+        }
+
+        // The address service can't be reached: this dropdown (and the ones after it) become text boxes
+        function addrManualEntry(fromKey) {
+            const order = ['province', 'city', 'barangay'];
+            order.slice(order.indexOf(fromKey)).forEach(function (key) {
+                const old = addrEl(key);
+                if (!old || old.tagName !== 'SELECT') return;
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.id = ADDR_IDS[key];
+                input.placeholder = ADDR_TEXT[key][1];
+                old.replaceWith(input);
+            });
+        }
+
+        async function loadAddrProvinces() {
+            try {
+                const provinces = await psgcGet('/provinces.json');
+                // Metro Manila has no provinces in PSGC (it is made of districts), so list it as its own entry
+                const list = provinces.map(function (p) { return { code: p.code, name: p.name }; });
+                list.push({ code: NCR_CODE, name: 'Metro Manila (NCR)' });
+                fillAddrSelect('province', list);
+                provincesLoaded = true;
+            } catch (e) {
+                addrManualEntry('province');
+            }
+        }
+
+        async function loadAddrCities() {
+            const code = addrCode('province');
+            lockAddrSelect('city', 'Loading cities / municipalities...');
+            lockAddrSelect('barangay', 'Select city / municipality first');
+            try {
+                const path = code === NCR_CODE
+                    ? '/regions/' + NCR_CODE + '/cities-municipalities.json'
+                    : '/provinces/' + code + '/cities-municipalities.json';
+                fillAddrSelect('city', await psgcGet(path));
+            } catch (e) {
+                addrManualEntry('city');
+            }
+        }
+
+        async function loadAddrBarangays() {
+            const code = addrCode('city');
+            lockAddrSelect('barangay', 'Loading barangays...');
+            try {
+                fillAddrSelect('barangay', await psgcGet('/cities-municipalities/' + code + '/barangays.json'));
+            } catch (e) {
+                addrManualEntry('barangay');
+            }
+        }
+
+        document.getElementById('addrProvince').addEventListener('change', function () {
+            if (this.tagName !== 'SELECT') return;
+            if (!this.value) {
+                lockAddrSelect('city', 'Select province first');
+                lockAddrSelect('barangay', 'Select city / municipality first');
+                return;
+            }
+            loadAddrCities();
+        });
+        // the city box can be replaced by a text box, so listen on the form and check which field changed
+        document.getElementById('newAddressForm').addEventListener('change', function (e) {
+            if (e.target.id !== 'addrCity' || e.target.tagName !== 'SELECT') return;
+            if (!e.target.value) {
+                lockAddrSelect('barangay', 'Select city / municipality first');
+                return;
+            }
+            loadAddrBarangays();
+        });
+        document.getElementById('addrPhone').addEventListener('input', function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11); });
+        document.getElementById('addrZip').addEventListener('input', function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4); });
+
+        function setAddrError(msg, fieldId) {
+            document.querySelectorAll('#newAddressForm .field-bad').forEach(function (el) { el.classList.remove('field-bad'); });
+            document.getElementById('addrFormError').textContent = msg || '';
+            const el = fieldId && document.getElementById(fieldId);
+            if (el) { el.classList.add('field-bad'); el.focus(); }
+        }
+
+        function resetAddressForm() {
+            ['addrName', 'addrPhone', 'addrStreet', 'addrZip'].forEach(function (id) { document.getElementById(id).value = ''; });
+            if (addrEl('province').tagName === 'SELECT') {
+                addrEl('province').value = '';
+                lockAddrSelect('city', 'Select province first');
+                lockAddrSelect('barangay', 'Select city / municipality first');
+            } else {
+                ['province', 'city', 'barangay'].forEach(function (k) { if (addrEl(k)) addrEl(k).value = ''; });
+            }
+            setAddrError('');
+        }
+
         function showNewAddressForm() {
             document.getElementById('newAddressForm').style.display = 'flex';
+            const nameEl = document.getElementById('addrName');
+            if (!nameEl.value && fullName) nameEl.value = fullName;
+            if (!provincesLoaded && addrEl('province').tagName === 'SELECT') loadAddrProvinces();
         }
 
         function saveNewAddress() {
+            const v = function (id) { return document.getElementById(id).value.trim(); };
+            // Every field is required, same rules as creating an account
+            if (!v('addrName')) { setAddrError('Full name is required.', 'addrName'); return; }
+            if (!/^09\d{9}$/.test(v('addrPhone'))) { setAddrError('Contact number must contain 11 digits and start with 09.', 'addrPhone'); return; }
+            if (!v('addrStreet')) { setAddrError('House no. / street is required.', 'addrStreet'); return; }
+            if (!v('addrProvince')) { setAddrError('Please select a province.', 'addrProvince'); return; }
+            if (!v('addrCity')) { setAddrError('Please select a city / municipality.', 'addrCity'); return; }
+            if (!v('addrBarangay')) { setAddrError('Please select a barangay.', 'addrBarangay'); return; }
+            if (!/^\d{4}$/.test(v('addrZip'))) { setAddrError('ZIP code must be 4 digits.', 'addrZip'); return; }
+            setAddrError('');
+
             const body = {
                 userId: userId,
-                recipientName: document.getElementById('addrName').value,
-                phone: document.getElementById('addrPhone').value,
-                streetAddress: document.getElementById('addrStreet').value,
-                zipCode: document.getElementById('addrZip').value,
+                recipientName: v('addrName'),
+                phone: v('addrPhone'),
+                // same format the registration page saves: street, Brgy. X, city, province
+                streetAddress: [v('addrStreet'), 'Brgy. ' + v('addrBarangay').replace(/^brgy\.?\s*/i, ''), v('addrCity'), v('addrProvince')].join(', '),
+                zipCode: v('addrZip'),
                 isDefault: addresses.length === 0
             };
-            if (!body.streetAddress) { alert('Please enter a street address.'); return; }
             fetch('/api/addresses/user/' + userId, {
                 method: 'POST',
                 headers: Object.assign({ 'Content-Type': 'application/json' }, authHeader()),
                 body: JSON.stringify(body)
             })
-            .then(r => r.ok ? r.json() : Promise.reject('Failed to save address'))
+            .then(r => r.ok ? r.json() : r.text().then(function (txt) {
+                let m = 'Could not save address. Please try again.';
+                try { const j = JSON.parse(txt); m = j.message || j.error || m; } catch (e) {}
+                return Promise.reject(m);
+            }))
             .then(addr => {
                 addresses.push(addr);
                 selectedAddressId = addr.addressId || addr.id;
                 document.getElementById('newAddressForm').style.display = 'none';
+                resetAddressForm();
                 renderAddresses();
             })
-            .catch(() => alert('Could not save address. Please try again.'));
+            .catch(err => setAddrError(typeof err === 'string' ? err : 'Could not save address. Please try again.'));
         }
 
         // Load the items to check out: the single "buy now" product, or the cart
@@ -828,13 +998,9 @@
             }
 
             if (!shippingAddress) {
-                const manualAddr = document.getElementById('addrStreet')?.value?.trim();
-                if (manualAddr) {
-                    shippingAddress = manualAddr;
-                } else {
-                    alert('Please select or add a shipping address.');
-                    return;
-                }
+                // an address typed into the form but not saved yet does not count: it must be saved first
+                alert('Please select or add a shipping address.');
+                return;
             }
 
             ukayConfirm('Your order will be placed with ' + pay.label + '. Do you want to continue?', {
@@ -873,7 +1039,7 @@
                 sessionStorage.removeItem('checkoutCartIds');
                 ['cardNumber', 'cardName', 'cardExpiry', 'cardCvv'].forEach(function (id) { $id(id).value = ''; });   // wipe card details
                 btn.textContent = 'ORDER PLACED';
-                const orderNumber = order.orderId || order.id;
+                const orderNumber = order.orderNo || order.orderId || order.id;   // the customer's own order number
                 document.getElementById('orderSuccessNumber').textContent = orderNumber ? '#' + orderNumber : 'See My Orders';
                 const dialog = document.getElementById('orderSuccessDialog');
                 dialog.addEventListener('cancel', function (event) {

@@ -74,7 +74,7 @@
             .navbar .nav-left { gap: 16px !important; }
             .navbar .nav-right { gap: 16px !important; }
             .navbar img { height: 28px !important; }
-            .navbar button { font-size: 18px !important; }
+            .navbar button:not(.ukn-panel button) { font-size: 18px !important; }
 
             .cart-container { padding: 12px; gap: 16px; }
             .cart-list h1 { font-size: 20px !important; margin-bottom: 16px !important; }

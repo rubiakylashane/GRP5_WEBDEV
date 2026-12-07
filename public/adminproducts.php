@@ -27,8 +27,6 @@
         .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
         .stat-value { font-size: 26px; font-weight: 800; line-height: 1.1; margin-top: 2px; }
         /* 5 cards: tablet = 3 on top + 2 below (each row fills the width); phone = 2 + 2 + 1 */
-        @media (max-width: 1200px) { .summary { grid-template-columns: repeat(6, minmax(0, 1fr)); } .summary > .stat-card { grid-column: span 2; } .summary > .stat-card:nth-child(n+4) { grid-column: span 3; } }
-        @media (max-width: 700px) { .summary > .stat-card, .summary > .stat-card:nth-child(n+4) { grid-column: span 1; } .summary > .stat-card:last-child { grid-column: 1 / -1; } }
         @media (max-width: 700px) { .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat-card { padding: 14px; gap: 10px; } .stat-icon { width: 38px; height: 38px; font-size: 16px; } .stat-value { font-size: 22px; } }
 
         /* ---- Panel + toolbar ---- */
@@ -46,7 +44,7 @@
 
         /* ---- Table ---- */
         .table-scroll { overflow-x: auto; }
-        .ukp-main .panel .table-scroll table { min-width: 860px; }
+        .ukp-main .panel .table-scroll table { min-width: 720px; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 14px 18px; border-top: 1px solid #f0ecdc; font-size: 13px; text-align: left; vertical-align: middle; }
         th { border-top: none; background: #fbf8ec; color: #6b6551; text-transform: uppercase; letter-spacing: .05em; font-size: 11px; font-weight: 800; padding-top: 12px; padding-bottom: 12px; }

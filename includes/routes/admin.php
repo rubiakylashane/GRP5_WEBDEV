@@ -327,7 +327,7 @@ route('GET', '/api/admin/orders', function () {
     [$limit, $offset] = page_window(500, 1000);
     $rows = q("SELECT o.*, u.full_name AS buyer_name, u.email AS buyer_email FROM orders o
                JOIN users u ON u.user_id = o.buyer_id ORDER BY o.order_id DESC LIMIT $limit OFFSET $offset")->fetchAll();
-    return array_map(fn($r) => map_order($r) + ['buyerName' => $r['buyer_name'], 'buyerEmail' => $r['buyer_email']], $rows);
+    return array_map(fn($r) => map_order($r, false) + ['buyerName' => $r['buyer_name'], 'buyerEmail' => $r['buyer_email']], $rows);
 });
 
 // Sold line items (one row per item bought, delivered orders only) - used by Analytics

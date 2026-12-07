@@ -8,7 +8,7 @@
     <title>Vouchers | Admin | Uky Uky</title>
     <style>
         /* Page-specific bits only - cards, toolbar, table, pills and dialogs come from admin-shell.css */
-        .ukp-main .panel .table-scroll table { min-width: 980px; }
+        .ukp-main .panel .table-scroll table { min-width: 760px; }
         .v-code { font-weight: 800; font-size: 14px; letter-spacing: .04em; color: var(--ink); }
         .v-sub { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
         .v-muted { color: var(--muted); }

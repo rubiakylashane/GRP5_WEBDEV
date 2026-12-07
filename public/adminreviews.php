@@ -26,9 +26,9 @@
         /* ---------- review table (wide screens) ---------- */
         .rv-panel { container-type: inline-size; container-name: rvp; }
         body.admin-shell .rv-table th, body.admin-shell .rv-table td { padding: 14px 16px; }
-        .rv-table .c-prod { width: 24%; min-width: 200px; }
-        .rv-table .c-cust { width: 20%; min-width: 170px; }
-        .rv-table .c-review { min-width: 240px; }
+        .rv-table .c-prod { width: 24%; min-width: 150px; }
+        .rv-table .c-cust { width: 20%; min-width: 130px; }
+        .rv-table .c-review { min-width: 180px; }
         .rv-table .c-status { width: 1%; white-space: nowrap; }
         .rv-table .c-action { width: 1%; white-space: nowrap; text-align: right; }
         @container rvp (min-width: 960px) {

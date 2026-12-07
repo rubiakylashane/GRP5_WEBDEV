@@ -659,7 +659,7 @@
                 card.className = 'order-card';
                 card.innerHTML = `
                     <div class="order-header">
-                        <span>Order #${esc(orderId)}${placed ? ' <span class="order-date">· ' + esc(placed) + '</span>' : ''}</span>
+                        <span>Order #${esc(order.orderNo || orderId)}${placed ? ' <span class="order-date">· ' + esc(placed) + '</span>' : ''}</span>
                         <span class="order-status status-${status.toLowerCase()}">${esc(status)}</span>
                     </div>
                     <div class="order-body">
@@ -672,7 +672,7 @@
                         </div>
                     </div>
                     ${(order.totalAmount != null || status === 'PENDING') ? `<div class="order-footer">
-                        ${status === 'PENDING' ? `<span class="cancel-hint">You can cancel while the order is still pending.</span><button type="button" class="cancel-order-btn" onclick="cancelOrder(${Number(orderId)}, this)">Cancel order</button>` : ''}
+                        ${status === 'PENDING' ? `<span class="cancel-hint">You can cancel while the order is still pending.</span><button type="button" class="cancel-order-btn" onclick="cancelOrder(${Number(orderId)}, this, ${Number(order.orderNo || orderId)})">Cancel order</button>` : ''}
                         ${order.totalAmount != null ? `<span>Order total <strong>${money(order.totalAmount)}</strong></span>` : ''}
                     </div>` : ''}
                 `;
@@ -742,10 +742,11 @@
 
         // Customer cancellation: allowed only while the order is PENDING (the server enforces this too).
         // Items go back to stock and any voucher used on the order is returned.
-        function cancelOrder(orderId, btn) {
+        function cancelOrder(orderId, btn, orderNo) {
+            const shownNo = orderNo || orderId;   // the customer's own order number; orderId is the real id used by the API
             const ask = window.ukayConfirm
-                ? window.ukayConfirm('Cancel order #' + orderId + '? The items go back to stock. This cannot be undone.', { title: 'Cancel order', confirmText: 'CANCEL ORDER', cancelText: 'KEEP ORDER' })
-                : Promise.resolve(window.confirm('Cancel order #' + orderId + '?'));
+                ? window.ukayConfirm('Cancel order #' + shownNo + '? The items go back to stock. This cannot be undone.', { title: 'Cancel order', confirmText: 'CANCEL ORDER', cancelText: 'KEEP ORDER' })
+                : Promise.resolve(window.confirm('Cancel order #' + shownNo + '?'));
             ask.then(function (yes) {
                 if (!yes) return;
                 btn.disabled = true;
@@ -761,7 +762,7 @@
                         });
                         closeOrderDetails();
                         renderOrders(filterOrders(allOrders, activeTab));
-                        ukayToast('Order #' + orderId + ' was cancelled.', { type: 'success' });
+                        ukayToast('Order #' + shownNo + ' was cancelled.', { type: 'success' });
                     })
                     .catch(function (err) {
                         btn.disabled = false;
@@ -865,7 +866,7 @@
             odBody.innerHTML = `
                 <div class="od-head">
                     <div>
-                        <h2 id="odTitle">Order #${esc(orderId)}</h2>
+                        <h2 id="odTitle">Order #${esc(order.orderNo || orderId)}</h2>
                         <div class="od-date">${placed ? 'Placed on ' + esc(placed) : ''}</div>
                     </div>
                     <span class="od-status status-${status.toLowerCase()}">${esc(status)}</span>
@@ -884,7 +885,7 @@
                     ${shipFee != null ? '<div class="od-sum"><span>Shipping fee</span><span>' + money(shipFee) + '</span></div>' : ''}
                     <div class="od-sum total"><span>Order total</span><span>${money(order.totalAmount)}</span></div>
                 </div>
-                ${status === 'PENDING' ? '<div class="od-actions"><button type="button" class="cancel-order-btn" onclick="cancelOrder(' + Number(orderId) + ', this)">Cancel order</button></div>' : ''}
+                ${status === 'PENDING' ? '<div class="od-actions"><button type="button" class="cancel-order-btn" onclick="cancelOrder(' + Number(orderId) + ', this, ' + Number(order.orderNo || orderId) + ')">Cancel order</button></div>' : ''}
             `;
         }
 

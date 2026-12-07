@@ -58,8 +58,8 @@
         .pill.warn { background: var(--gold-soft); border-color: #f3e2ac; } .pill.good { background: var(--gold); border-color: var(--gold-hover); } .pill.bad { background: var(--danger-soft); border-color: #f0c4c0; color: var(--danger); }
         .ov-note { margin-top: auto; font-size: 12.5px; color: #4a4a4a; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
-        @media (max-width: 1200px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (max-width: 1000px) {
+        @media (max-width: 1020px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 1020px) {
             .sales { grid-template-columns: 1fr; }
             .sales-side { border-left: 0; border-top: 1px solid var(--ad-line); }
         }
@@ -166,7 +166,7 @@
         .wk7 .tr i { display: block; width: 100%; height: 0; border-radius: 10px 10px 0 0; background: linear-gradient(180deg, #f6d88a, #e3a21a); transition: height .9s cubic-bezier(.2,.8,.2,1); }
         .wk7 .today .tr i { background: linear-gradient(180deg, #333, #121212); } .wk7 .today .l { color: #000; }
 
-        @media (max-width: 1000px) { .d-hero, .d-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 1020px) { .d-hero, .d-grid { grid-template-columns: 1fr; } }
         @media (max-width: 640px) { .d-hero { padding: 22px 18px; } .d-card { padding: 18px 16px; } .rec li { grid-template-columns: 34px minmax(0, 1fr) auto; } .rec .st { display: none; } .wk7 .tr { height: 110px; } }
         @media (prefers-reduced-motion: reduce) { .dash > *, .sp-line, .chart-wrap svg.anim * { animation: none !important; } .sp-line { stroke-dashoffset: 0; } .rg, .dn-arc, .mini i, .wk7 .tr i { transition: none; } }
     </style>

@@ -125,8 +125,8 @@
         .wk-l { font-size: 11.5px; font-weight: 700; color: var(--muted); }
         .wk-col.top .wk-l { color: #000; }
 
-        @media (max-width: 1100px) { .cat-body { grid-template-columns: 1fr; } .cat-body > .dn { border-right: 0; border-bottom: 1px solid var(--line); } }
-        @media (max-width: 1000px) { .an-grid, .an-hero { grid-template-columns: 1fr; } }
+        @media (max-width: 1020px) { .cat-body { grid-template-columns: 1fr; } .cat-body > .dn { border-right: 0; border-bottom: 1px solid var(--line); } }
+        @media (max-width: 1020px) { .an-grid, .an-hero { grid-template-columns: 1fr; } }
         @media (max-width: 640px) { .an-hero { padding: 22px 18px; } .an-rings svg { width: 140px; height: 140px; } .wk-track { height: 130px; } .wk { gap: 6px; } }
         @media (prefers-reduced-motion: reduce) { .ukp-main > *, .sp-line, .chart-wrap svg.anim * { animation: none !important; } .sp-line { stroke-dashoffset: 0; } .rg, .dn-arc, .tp-bar i, .wk-track i { transition: none; } }
     </style>

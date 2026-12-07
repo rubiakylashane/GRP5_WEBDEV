@@ -25,7 +25,7 @@
         .stat-icon.sold { background: var(--charcoal); color: var(--gold); }
         .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
         .stat-value { font-size: 26px; font-weight: 800; line-height: 1.1; margin-top: 2px; }
-        @media (max-width: 1200px) { .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        
         @media (max-width: 700px) { .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat-card { padding: 14px; gap: 10px; } .stat-icon { width: 38px; height: 38px; font-size: 16px; } .stat-value { font-size: 22px; } }
 
         /* ---- Panel + toolbar ---- */

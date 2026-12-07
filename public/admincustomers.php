@@ -8,7 +8,7 @@
     <title>User Records | Admin | Uky Uky</title>
     <style>
         /* Page-specific bits only - cards, toolbar, table, pills and dialogs come from admin-shell.css (same as Products / Categories) */
-        .ukp-main .panel .table-scroll table { min-width: 860px; }
+        .ukp-main .panel .table-scroll table { min-width: 720px; }
         th:nth-child(1) { width: 36%; }
         .cust-cell { display: flex; align-items: center; gap: 14px; min-width: 0; }
         .cust-avatar { flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 800; letter-spacing: .02em; background: var(--gold-soft); color: var(--charcoal); border: 1px solid #f3e2ac; text-transform: uppercase; }
@@ -54,6 +54,17 @@
             body.admin-shell .panel-head .tools > .add-btn .add-label { display: none; }
             body.admin-shell .panel-head .tools > select { order: 3; flex: 1 1 0 !important; width: auto; min-width: 0; height: 42px; padding: 0 8px; font-size: 13px; text-overflow: ellipsis; }
             body.admin-shell .panel-head .tools input[type="text"] { height: 44px; font-size: 16px; } /* 16px stops iOS zooming in */
+        }
+
+        /* Phones: table still scrolls sideways, but the User column keeps a readable width (name on one line, email under it) */
+        @media (max-width: 900px) {
+            body.admin-shell .ukp-main .panel .table-scroll > table { min-width: 860px; }
+            th:nth-child(1) { width: auto; min-width: 280px; }
+            body.admin-shell td.c-user { min-width: 280px; }
+            .cust-cell { gap: 12px; }
+            .cust-name { overflow-wrap: normal; word-break: normal; }
+            .cust-sub { overflow-wrap: anywhere; line-height: 1.35; }
+            body.admin-shell td.c-contact { white-space: nowrap; }
         }
 
         /* Add / Edit User dialog: compact bottom sheet, Cancel + Save side by side */
@@ -180,16 +191,16 @@
                 const active = user.isActive !== false;
                 const isAdmin = user.role === 'admin';
                 return '<tr class="' + (active ? '' : 'is-off') + '">' +
-                    '<td><div class="cust-cell">' +
+                    '<td class="c-user"><div class="cust-cell">' +
                         '<div class="cust-avatar' + (active ? '' : ' off') + '">' + esc(initials(user.fullName)) + '</div>' +
                         '<div><div class="cust-name">' + esc(user.fullName || '-') + '</div>' +
                         '<div class="cust-sub">' + (user.username ? '@' + esc(user.username) + ' &middot; ' : '') + esc(user.email || '-') + ' &middot; ID ' + user.userId + '</div></div>' +
                     '</div></td>' +
-                    '<td><span class="role-pill' + (isAdmin ? ' admin' : '') + '">' + (isAdmin ? 'Admin' : 'Customer') + '</span></td>' +
-                    '<td>' + (user.contactNo ? esc(user.contactNo) : '<span class="cust-muted">-</span>') + '</td>' +
-                    '<td>' + rowStatusLabel(user) + '</td>' +
-                    '<td>' + (user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '-') + '</td>' +
-                    '<td><div class="row-actions">' + (isAdmin ? '<span class="cust-muted">Protected</span>' : (
+                    '<td class="c-role"><span class="role-pill' + (isAdmin ? ' admin' : '') + '">' + (isAdmin ? 'Admin' : 'Customer') + '</span></td>' +
+                    '<td class="c-contact">' + (user.contactNo ? esc(user.contactNo) : '<span class="cust-muted">-</span>') + '</td>' +
+                    '<td class="c-acct">' + rowStatusLabel(user) + '</td>' +
+                    '<td class="c-date">' + (user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '-') + '</td>' +
+                    '<td class="c-actions"><div class="row-actions">' + (isAdmin ? '<span class="cust-muted">Protected</span>' : (
                         '<button class="btn" onclick="openEdit(' + user.userId + ')">Edit</button>' +
                         (active
                             ? '<button class="btn bad" onclick="toggleStatus(' + user.userId + ', false, this)">Deactivate</button>'

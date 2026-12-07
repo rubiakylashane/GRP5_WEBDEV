@@ -396,10 +396,22 @@ function map_address(array $r): array
     ];
 }
 
-function map_order(array $r): array
+// The order number a CUSTOMER sees ("Order #3" = their 3rd order). It counts only that buyer's own orders,
+// so it starts at 1 for every user. order_id stays the real database id (used by the API, admin pages and shipments).
+function buyer_order_no(int $buyerId, int $orderId): int
 {
+    return (int)q('SELECT COUNT(*) FROM orders WHERE buyer_id = ? AND order_id <= ?', [$buyerId, $orderId])->fetchColumn();
+}
+
+// $orderNo: null = work it out, false = leave it out (admin lists show the real order_id), int = already known.
+function map_order(array $r, int|false|null $orderNo = null): array
+{
+    if ($orderNo === null) {
+        $orderNo = buyer_order_no((int)$r['buyer_id'], (int)$r['order_id']);
+    }
     return [
         'orderId'         => (int)$r['order_id'],
+        'orderNo'         => $orderNo === false ? null : $orderNo,   // customer-facing number (per user)
         'buyerId'         => (int)$r['buyer_id'],
         'orderStatus'     => $r['order_status'],
         'status'          => $r['order_status'],

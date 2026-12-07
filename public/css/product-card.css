@@ -13,7 +13,7 @@
     aspect-ratio: 4 / 5;
     overflow: hidden;
     cursor: pointer;
-    background: #f3f3f3;
+    background: #eee8d6;   /* warm sand: white photo backgrounds blend into it */
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -22,6 +22,7 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    mix-blend-mode: multiply;
 }
 
 /* ---------- Hover overlay ---------- */

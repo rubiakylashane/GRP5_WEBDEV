@@ -505,7 +505,7 @@ function setLoggedIn(user){
             const orderId = o.orderId || o.id || 'N/A';
             const status = o.orderStatus || o.status || 'N/A';
             const $card = $('<div>').addClass('order');
-            $card.append($('<div>').html('<strong>Order #' + orderId + '</strong> — Status: ' + status));
+            $card.append($('<div>').html('<strong>Order #' + (o.orderNo || orderId) + '</strong> — Status: ' + status));
             $card.append($('<div>').text('Shipping: ' + (o.shippingAddress || '')));
             $card.append($('<div>').text('Payment: ' + (o.paymentMethod || '')));
             $card.append($('<div>').text('Total: ₱' + ((o.totalAmount != null) ? o.totalAmount : '0')));
@@ -756,7 +756,7 @@ function setLoggedIn(user){
                     const status = n.isRead ? 'Read' : 'New';
                     $note.append($('<div>').html('<strong>' + n.title + '</strong> (' + status + ')'));
                     $note.append($('<div>').text(n.message || ''));
-                    if(n.relatedOrderId){ $note.append($('<div>').text('Order: #' + n.relatedOrderId)); }
+                    if(n.relatedOrderId){ $note.append($('<div>').text('Order: #' + (n.relatedOrderNo || n.relatedOrderId))); }
                     const $mark = $('<button>').text(n.isRead ? 'Mark read' : 'Mark as read').click(function(){
                         $.ajax({ url: '/api/notifications/' + n.notificationId + '/read', method: 'PUT' })
                             .done(function(){ loadNotifications(); })

@@ -360,8 +360,8 @@ WHERE NOT EXISTS (SELECT 1 FROM users);
 --
 -- New arrivals = products added in the last 7 days (date_added).
 --   * The first 8 are dated NOW(), so they show as new arrivals.
---   * Bags, Accessories and Bottoms samples use the "Shop by category" photos
---     and are dated 30 days back, so they do NOT show as new arrivals.
+--   * Every other sample (including the Bags, Accessories and Bottoms ones) is dated
+--     30 days back, so it does NOT show as a new arrival.
 -- A product can be in more than one category: products.category is the main one,
 -- extra ones go in product_extra_categories (set them on Edit Product).
 -- ---------------------------------------------------------------------
@@ -373,144 +373,370 @@ CREATE TEMPORARY TABLE tmp_demo_products (
     stock_quantity INT,
     size           VARCHAR(20),
     item_condition VARCHAR(30),
+    color          VARCHAR(40),
+    style          VARCHAR(100),
     description    TEXT,
     image_path     VARCHAR(255),
     status         VARCHAR(20),
     date_added     DATETIME
 );
 INSERT INTO tmp_demo_products
-(item_name, category, price, stock_quantity, size, item_condition, description, image_path, status, date_added)
+(item_name, category, price, stock_quantity, size, item_condition, color, style, description, image_path, status, date_added)
 VALUES
 (
     'Rust Plaid Button-Up Shirt',
-    'Shirts', 120, 1, 'M', 'Good',
+    'Shirts',
+    120,
+    1,
+    'M',
+    'Good',
+    NULL,
+    NULL,
     'Rust-colored plaid short-sleeve shirt with a classic button-up design.',
-    '/images/item1.jpg', 'AVAILABLE', NOW()
+    '/images/item1.jpg',
+    'AVAILABLE',
+    NOW()
 ),
 (
     'Fitted Plaid Blouse',
-    'Tops', 80, 1, 'S', 'Like New',
+    'Tops',
+    80,
+    1,
+    'S',
+    'Like New',
+    NULL,
+    NULL,
     'Fitted short-sleeve plaid blouse with a shaped waist and button-front design.',
-    '/images/item2.jpg', 'AVAILABLE', NOW()
+    '/images/item2.jpg',
+    'AVAILABLE',
+    NOW()
 ),
 (
     'Olive Plaid Overshirt',
-    'Outerwear', 150, 1, 'L', 'Good',
+    'Outerwear',
+    150,
+    1,
+    'L',
+    'Good',
+    NULL,
+    NULL,
     'Olive plaid overshirt suitable for casual layered outfits.',
-    '/images/item3.jpg', 'AVAILABLE', NOW()
+    '/images/item3.jpg',
+    'AVAILABLE',
+    NOW()
 ),
 (
     'Beige Mandarin Collar Shirt',
-    'Shirts', 180, 1, 'M', 'Like New',
+    'Shirts',
+    180,
+    1,
+    'M',
+    'Like New',
+    NULL,
+    NULL,
     'Beige short-sleeve shirt featuring a mandarin collar and decorative front closures.',
-    '/images/item4.jpg', 'AVAILABLE', NOW()
+    '/images/item4.jpg',
+    'AVAILABLE',
+    NOW()
 ),
 (
     'Brown Plaid Short-Sleeve Shirt',
-    'Shirts', 60, 1, 'XL', 'Fair',
+    'Shirts',
+    60,
+    1,
+    'XL',
+    'Fair',
+    NULL,
+    NULL,
     'Brown plaid button-up shirt with a relaxed short-sleeve design.',
-    '/images/item5.jpg', 'AVAILABLE', NOW()
+    '/images/item5.jpg',
+    'AVAILABLE',
+    NOW()
 ),
 (
     'Black Ruffled Mini Dress',
-    'Tops', 130, 1, 'M', 'Like New',
+    'Tops',
+    130,
+    1,
+    'M',
+    'Like New',
+    NULL,
+    NULL,
     'Black mini dress featuring short sleeves, a fitted waist and a ruffled hem.',
-    '/images/item6.jpg', 'AVAILABLE', NOW()
+    '/images/item6.jpg',
+    'AVAILABLE',
+    NOW()
 ),
 (
     'Green Striped Rugby Shirt',
-    'Shirts', 100, 1, 'S', 'Good',
+    'Shirts',
+    100,
+    1,
+    'S',
+    'Good',
+    NULL,
+    NULL,
     'Green and white striped long-sleeve rugby shirt with a contrasting collar.',
-    '/images/item7.jpg', 'AVAILABLE', NOW()
+    '/images/item7.jpg',
+    'AVAILABLE',
+    NOW()
 ),
 (
     'Dark Brown Wide-Leg Trousers',
-    'Bottoms', 90, 1, 'M', 'Good',
+    'Bottoms',
+    90,
+    1,
+    'M',
+    'Good',
+    NULL,
+    NULL,
     'Dark brown wide-leg trousers suitable for casual and everyday styling.',
-    '/images/item8.jpg', 'AVAILABLE', NOW()
-),
-(
-    'Brown Charm Shoulder Bag',
-    'Bags', 199, 1, 'One Size', 'Good',
-    'Brown shoulder bag with multiple front pockets, a ribbon and playful charms.',
-    '/images/bags.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
-),
-(
-    'Black Wrap Sunglasses',
-    'Accessories', 50, 1, 'One Size', 'Like New',
-    'Black wrap-around sunglasses with a sleek, sporty frame.',
-    '/images/accessories.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
-),
-(
-    'Gray Star Denim Shorts',
-    'Bottoms', 99, 1, 'M', 'Good',
-    'Washed gray denim shorts with a star patch and a zip cargo pocket.',
-    '/images/bottoms.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+    '/images/item8.jpg',
+    'AVAILABLE',
+    NOW()
 ),
 (
     'Vintage Layered Ruffle Top',
-    'Tops', 145, 1, 'M', 'Good',
+    'Tops',
+    145,
+    1,
+    'M',
+    'Good',
+    NULL,
+    NULL,
     'Gray fitted top with a black lace-trimmed neckline, paired with a layered black skirt. Pre-loved and suitable for casual or dressed-up styling.',
-    '/images/item9.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+    '/images/item9.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
 ),
 (
     'Blue Wide-Leg Denim Jeans',
-    'Bottoms', 160, 1, 'M', 'Good',
+    'Bottoms',
+    160,
+    1,
+    'M',
+    'Good',
+    NULL,
+    NULL,
     'Pre-loved blue wide-leg denim jeans with a relaxed fit and gently worn finish. The listing photo shows the jeans only.',
-    '/images/jeans-only.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+    '/images/jeans-only.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
 ),
 (
     'Vintage Dark Toggle Jacket',
-    'Outerwear', 220, 1, 'M', 'Good',
+    'Outerwear',
+    220,
+    1,
+    'M',
+    'Good',
+    NULL,
+    NULL,
     'Dark charcoal vintage-style jacket with a stand collar and traditional toggle closures. A versatile layering piece.',
-    '/images/item11.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+    '/images/item11.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
 ),
 (
     'White Casual Button Shirt',
-    'Shirts', 110, 1, 'L', 'Good',
+    'Shirts',
+    110,
+    1,
+    'L',
+    'Good',
+    NULL,
+    NULL,
     'Light-colored short-sleeve button shirt with a relaxed fit and subtle chest pocket detail.',
-    '/images/item12.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
-),
-(
-    'Burgundy Textured Blouse',
-    'Tops', 95, 1, 'S', 'Good',
-    'Burgundy short-sleeve blouse with a textured finish, collared neckline and button-front detail.',
-    '/images/item13.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
-),
-(
-    'Gray Relaxed Button-Up Shirt',
-    'Shirts', 125, 1, 'M', 'Like New',
-    'Gray short-sleeve button-up shirt with a clean, minimalist look. Gently used and in very good condition.',
-    '/images/item14.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+    '/images/item12.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
 ),
 (
     'Beige Everyday Overshirt',
-    'Outerwear', 190, 1, 'L', 'Like New',
+    'Outerwear',
+    190,
+    1,
+    'L',
+    'Like New',
+    NULL,
+    NULL,
     'Beige long-sleeve overshirt with a contrasting collar and simple button closure. Easy to layer over everyday outfits.',
-    '/images/outerwear.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+    '/images/outerwear.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
 ),
 (
-    'Dusty Rose Short-Sleeve Blouse',
-    'Tops', 105, 1, 'M', 'Good',
-    'Dusty rose short-sleeve blouse with a collared neckline and a softly structured silhouette.',
-    '/images/tops.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+    'Washed Gray Graphic Wide-Leg Jeans',
+    'Bottoms',
+    185,
+    1,
+    'M',
+    'Good',
+    'Gray',
+    'Streetwear, wide-leg',
+    'Faded gray wide-leg jeans with a dark graphic print down the front of the leg, knee seam details and a relaxed, baggy fit.',
+    '/images/gray-graphic-wide-leg-jeans.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
 ),
 (
-    'Black Athletic Graphic T-Shirt',
-    'Shirts', 95, 1, 'M', 'Good',
-    'Pre-loved black athletic-style graphic T-shirt with white piping and a relaxed short-sleeve fit.',
-    '/images/shirts.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+    'Blue Star Basketball Shorts',
+    'Bottoms',
+    120,
+    1,
+    'M',
+    'Like New',
+    'Blue',
+    'Sportswear, basketball',
+    'Royal blue pinstripe athletic shorts with a large white star on each leg, orange and white trim, an elastic waistband and a white drawstring.',
+    '/images/blue-star-basketball-shorts.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
 ),
 (
-    'Gray Plaid Short-Sleeve Blouse',
-    'Tops', 115, 1, 'M', 'Good',
-    'Pre-loved gray plaid short-sleeve blouse with a relaxed shape and button-front detail.',
-    '/images/item16.jpg', 'AVAILABLE', DATE_SUB(NOW(), INTERVAL 30 DAY)
+    'Black Red-Embroidered Wide-Leg Jeans',
+    'Bottoms',
+    195,
+    1,
+    'M',
+    'Good',
+    'Black',
+    'Streetwear, wide-leg',
+    'Black wide-leg jeans with red contrast stitching and red embroidered skeleton and cross graphics on the back pocket and leg.',
+    '/images/black-red-embroidered-jeans.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Camo Denim Bermuda Shorts',
+    'Bottoms',
+    110,
+    1,
+    'M',
+    'Good',
+    'Camo gray',
+    'Casual, Bermuda',
+    'Dark gray camouflage-print denim shorts in a longer Bermuda cut, with a zip fly, button closure and five-pocket styling.',
+    '/images/camo-denim-bermuda-shorts.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Tiered Maxi Skirt',
+    'Bottoms',
+    140,
+    1,
+    'M',
+    'Like New',
+    'Light blue / White',
+    'Casual, tiered',
+    'Flowy tiered maxi skirt with an elastic waistband and gathered layers. The listing photo shows the light blue and white versions together.',
+    '/images/tiered-maxi-skirt.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Brown Ruched Bear-Charm Shoulder Bag',
+    'Bags',
+    175,
+    1,
+    'One Size',
+    'Good',
+    'Brown',
+    'Casual, shoulder bag',
+    'Brown suede-look shoulder bag with a ruched top handle, a subtle leopard-print texture and a plush bear charm.',
+    '/images/brown-bear-charm-shoulder-bag.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Maroon Hobo Crossbody Bag',
+    'Bags',
+    165,
+    1,
+    'One Size',
+    'Good',
+    'Maroon',
+    'Casual, hobo crossbody',
+    'Slouchy maroon hobo bag with a wide adjustable red shoulder strap, a front pocket and braided cord charms. Can be worn crossbody or on the shoulder.',
+    '/images/maroon-hobo-crossbody-bag.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Light Blue Butterfly Tote Bag',
+    'Bags',
+    210,
+    1,
+    'One Size',
+    'Like New',
+    'Light blue',
+    'Casual, tote',
+    'Pale blue textured tote bag with braided handles, small metal butterfly accents and a plush smiling cloud charm.',
+    '/images/light-blue-butterfly-tote-bag.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Silver Rectangle Sunglasses',
+    'Accessories',
+    55,
+    1,
+    'One Size',
+    'Like New',
+    'Silver',
+    'Retro, rectangle frame',
+    'Slim rectangular sunglasses with thin silver metal frames and dark tinted lenses.',
+    '/images/silver-rectangle-sunglasses.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Black Star Detail Sunglasses',
+    'Accessories',
+    65,
+    1,
+    'One Size',
+    'Like New',
+    'Black',
+    'Streetwear, rectangle frame',
+    'Thick black rectangular sunglasses with dark gray lenses and a silver star-shaped metal detail on each temple.',
+    '/images/black-star-detail-sunglasses.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Navy Cat Graphic T-Shirt',
+    'Shirts',
+    90,
+    1,
+    'M',
+    'Good',
+    'Navy',
+    'Graphic tee, streetwear',
+    'Faded navy short-sleeve T-shirt with a large black and white cat face graphic on the front and a relaxed fit.',
+    '/images/navy-cat-graphic-tee.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
+),
+(
+    'Black Layered Bow Top',
+    'Tops',
+    130,
+    1,
+    'S',
+    'Like New',
+    'Black / White',
+    'Layered look, polka dot',
+    'Black long-sleeve top with a tie-front bow, layered over a white polka-dot camisole with a ruffled hem for a two-piece look.',
+    '/images/black-layered-bow-top.jpg',
+    'AVAILABLE',
+    DATE_SUB(NOW(), INTERVAL 30 DAY)
 );
 
 -- Copy the demo products only if the catalog is empty, then discard the staging table
-INSERT INTO products (item_name, category, price, stock_quantity, size, item_condition, description, image_path, status, date_added)
-SELECT item_name, category, price, stock_quantity, size, item_condition, description, image_path, status, date_added
+INSERT INTO products (item_name, category, price, stock_quantity, size, item_condition, color, style, description, image_path, status, date_added)
+SELECT item_name, category, price, stock_quantity, size, item_condition, color, style, description, image_path, status, date_added
 FROM tmp_demo_products
 WHERE NOT EXISTS (SELECT 1 FROM products);
 DROP TEMPORARY TABLE IF EXISTS tmp_demo_products;
