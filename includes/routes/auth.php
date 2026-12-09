@@ -652,7 +652,9 @@ route('POST', '/api/auth/forgot-password', function () {
     }
     audit_user((int)$row['user_id'], 'Requested a password reset code', 'users');
 
-    if (APP_DEBUG || RESET_SHOW_LINK) {
+    // Show the code on screen ONLY when RESET_SHOW_LINK is on (demo / no email server). Never because of APP_DEBUG:
+    // that would let anyone reset any account while debug messages are switched on.
+    if (RESET_SHOW_LINK) {
         $reply['devCode'] = $code;   // demo / local testing only (RESET_SHOW_LINK=1)
     }
     return $reply;
