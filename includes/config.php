@@ -38,6 +38,10 @@ $__cfg = [
     'RESET_SHOW_LINK' => env_or('RESET_SHOW_LINK', '0') === '1',
     // Real email sending (forgot password). Leave SMTP_HOST empty to use PHP mail() instead.
     // Gmail: SMTP_HOST smtp.gmail.com, SMTP_PORT 587, SMTP_SECURE 'tls', SMTP_USER = your gmail, SMTP_PASS = a Google "App Password".
+    // Gmail API (sends over HTTPS, preferred when set). See README > Forgot Password.
+    'GMAIL_CLIENT_ID'     => env_or('GMAIL_CLIENT_ID', ''),
+    'GMAIL_CLIENT_SECRET' => env_or('GMAIL_CLIENT_SECRET', ''),
+    'GMAIL_REFRESH_TOKEN' => env_or('GMAIL_REFRESH_TOKEN', ''),
     'SMTP_HOST'   => env_or('SMTP_HOST', ''),
     'SMTP_PORT'   => env_or('SMTP_PORT', '587'),
     'SMTP_SECURE' => env_or('SMTP_SECURE', 'tls'),

@@ -63,7 +63,8 @@
         <!-- ============ STEP 2: type the code ============ -->
         <section id="panelVerify" class="fp-panel" hidden>
             <h1>Check your email</h1>
-            <p class="fp-sub">If an account is registered with <strong id="whoEl"></strong>, we sent it a 6-digit code. Check your inbox and spam folder.</p>
+            <p class="fp-sub">If an account is registered with <strong id="whoEl"></strong>, we sent it a 6-digit code. Check your inbox.</p>
+            <div class="fp-alert fp-alert--info fp-spam-note" role="note"><strong>Can’t find it?</strong> Check your <strong>Spam</strong> or <strong>Junk</strong> folder (in Gmail, also check Promotions). If it’s there, mark it as <strong>Not spam</strong> so our next emails reach your inbox.</div>
 
             <form id="verifyForm" novalidate>
                 <label class="fp-label" id="otpLabel" for="otp1">6-digit code</label>

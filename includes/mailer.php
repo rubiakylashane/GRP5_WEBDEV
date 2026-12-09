@@ -1,7 +1,9 @@
 <?php
-// Sends plain-text email. Two ways, tried in this order:
-//   1. SMTP (Gmail, Brevo, ...) when SMTP_HOST + SMTP_USER are set in includes/config.local.php  -> works from XAMPP and from hosts without mail()
-//   2. PHP mail()                                                                                -> works on some web hosts (e.g. InfinityFree)
+// Sends email. Three ways, tried in this order:
+//   1. Gmail API (HTTPS, port 443) when GMAIL_CLIENT_ID + GMAIL_CLIENT_SECRET + GMAIL_REFRESH_TOKEN are set
+//      in includes/config.local.php  -> works on hosts that block SMTP ports
+//   2. SMTP (Gmail, Brevo, ...) when SMTP_HOST + SMTP_USER are set in includes/config.local.php  -> works from XAMPP and from hosts without mail()
+//   3. PHP mail()                                                                                -> works on some web hosts
 // Nothing here needs Composer / PHPMailer. Returns true when the mail server accepted the message.
 
 // Content-Type header(s) + body. With $html it is a multipart message: phones/clients that can't show HTML use the plain-text part.
@@ -89,9 +91,93 @@ function smtp_send(string $to, string $subject, string $body, ?string $html = nu
     }
 }
 
+// ---------- Gmail API ----------
+function gmail_api_ready(): bool
+{
+    return defined('GMAIL_CLIENT_ID') && GMAIL_CLIENT_ID !== ''
+        && defined('GMAIL_CLIENT_SECRET') && GMAIL_CLIENT_SECRET !== ''
+        && defined('GMAIL_REFRESH_TOKEN') && GMAIL_REFRESH_TOKEN !== '';
+}
+
+// POST with cURL and return [http status, decoded JSON].
+function gmail_http_post(string $url, $body, array $headers): array
+{
+    if (!function_exists('curl_init')) {
+        throw new RuntimeException('cURL is not available on this server.');
+    }
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => $body,
+        CURLOPT_HTTPHEADER     => $headers,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_CONNECTTIMEOUT => 10,
+    ]);
+    $raw = curl_exec($ch);
+    if ($raw === false) {
+        $err = curl_error($ch);
+        curl_close($ch);
+        throw new RuntimeException('Gmail API request failed: ' . $err);
+    }
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return [$status, json_decode($raw, true) ?: ['raw' => substr($raw, 0, 300)]];
+}
+
+// Exchange the long-lived refresh token for a short-lived access token (valid ~1 hour).
+function gmail_access_token(): string
+{
+    static $token = null;
+    if ($token !== null) {
+        return $token;
+    }
+    [$status, $data] = gmail_http_post('https://oauth2.googleapis.com/token', http_build_query([
+        'client_id'     => GMAIL_CLIENT_ID,
+        'client_secret' => GMAIL_CLIENT_SECRET,
+        'refresh_token' => GMAIL_REFRESH_TOKEN,
+        'grant_type'    => 'refresh_token',
+    ]), ['Content-Type: application/x-www-form-urlencoded']);
+    if ($status !== 200 || empty($data['access_token'])) {
+        // invalid_grant = the refresh token expired or was revoked (make a new one)
+        throw new RuntimeException('Gmail token error: ' . ($data['error'] ?? $status) . ' ' . ($data['error_description'] ?? ''));
+    }
+    return $token = $data['access_token'];
+}
+
+function gmail_api_send(string $to, string $subject, string $body, ?string $html = null): bool
+{
+    [$typeHeaders, $payload] = mail_payload($body, $html);
+    $from = MAIL_FROM;
+    $mime = 'From: ' . SITE_NAME . " <$from>\r\n"
+        . "To: <$to>\r\n"
+        . 'Subject: =?UTF-8?B?' . base64_encode($subject) . "?=\r\n"
+        . 'Date: ' . date('r') . "\r\n"
+        . "MIME-Version: 1.0\r\n"
+        . $typeHeaders . "\r\n"
+        . preg_replace('/\r\n|\r|\n/', "\r\n", $payload);
+    $raw = rtrim(strtr(base64_encode($mime), '+/', '-_'), '=');   // base64url, as the API expects
+    [$status, $data] = gmail_http_post(
+        'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+        json_encode(['raw' => $raw]),
+        ['Authorization: Bearer ' . gmail_access_token(), 'Content-Type: application/json']
+    );
+    if ($status !== 200 || empty($data['id'])) {
+        throw new RuntimeException('Gmail API send error ' . $status . ': ' . ($data['error']['message'] ?? json_encode($data)));
+    }
+    return true;
+}
+
 function send_mail(string $to, string $subject, string $body, ?string $html = null): bool
 {
     $to = trim(preg_replace('/[\r\n<>]+/', '', $to));   // no header injection
+    if (gmail_api_ready()) {
+        try {
+            return gmail_api_send($to, $subject, $body, $html);
+        } catch (Throwable $e) {
+            error_log('[ukay-mail] Gmail API: ' . $e->getMessage() . ' (trying SMTP next)');
+        }
+    }
     if (SMTP_HOST !== '' && SMTP_USER !== '') {
         try {
             return smtp_send($to, $subject, $body, $html);

@@ -22,3 +22,10 @@ define('JWT_SECRET', 'PALITAN-MO-ITO-NG-RANDOM-64-CHARACTERS');
 // define('SMTP_PASS', 'abcd efgh ijkl mnop');
 // define('MAIL_FROM', 'yourshop@gmail.com');             // Gmail requires this to be the same address as SMTP_USER
 // define('EMAIL_DNS_CHECK', true);                        // signup also checks the email domain exists
+
+// Gmail API (recommended on hosting: sends over HTTPS, so blocked SMTP ports don't matter).
+// Needs a Google Cloud OAuth client + a refresh token with the gmail.send scope for the shop Gmail.
+// MAIL_FROM must be that same Gmail address.
+// define('GMAIL_CLIENT_ID', 'xxxxxxxx.apps.googleusercontent.com');
+// define('GMAIL_CLIENT_SECRET', 'GOCSPX-xxxxxxxx');
+// define('GMAIL_REFRESH_TOKEN', '1//0xxxxxxxx');

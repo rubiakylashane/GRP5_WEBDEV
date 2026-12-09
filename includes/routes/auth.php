@@ -630,7 +630,7 @@ function find_valid_reset(string $token): array
 route('POST', '/api/auth/forgot-password', function () {
     $b = body_json();
     $login = strtolower((string)str_field($b, array_key_exists('login', $b) ? 'login' : 'email', 150, true));
-    $reply = ['message' => 'If an account matches, we sent a 6-digit code to its email. Check your inbox and spam folder - the code works for ' . (int)(RESET_CODE_TTL / 60) . ' minutes.'];
+    $reply = ['message' => 'If an account matches, we sent a 6-digit code to its email. Check your inbox, and your Spam or Junk folder if you don\'t see it - the code works for ' . (int)(RESET_CODE_TTL / 60) . ' minutes.'];
 
     $row = find_reset_user($login);
     if (!$row) {
